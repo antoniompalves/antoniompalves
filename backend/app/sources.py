@@ -27,7 +27,6 @@ from typing import Any, Optional
 from urllib.parse import urlparse
 
 import httpx
-from bs4 import BeautifulSoup
 
 log = logging.getLogger(__name__)
 
@@ -93,6 +92,7 @@ def extract_urls(text: str) -> list[str]:
 
 
 def find_json_ld_recipe(html: str) -> Optional[dict[str, Any]]:
+    from bs4 import BeautifulSoup
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup.find_all("script", type="application/ld+json"):
         try:
@@ -125,6 +125,7 @@ def _walk_for_recipe(node: Any) -> Optional[dict[str, Any]]:
 
 
 def visible_text(html: str, limit: int = 30_000) -> str:
+    from bs4 import BeautifulSoup
     soup = BeautifulSoup(html, "html.parser")
     for t in soup(["script", "style", "noscript", "svg", "nav", "footer", "header", "form"]):
         t.decompose()
@@ -133,6 +134,7 @@ def visible_text(html: str, limit: int = 30_000) -> str:
 
 
 def og_meta(html: str) -> dict[str, str]:
+    from bs4 import BeautifulSoup
     soup = BeautifulSoup(html, "html.parser")
     out = {}
     for m in soup.find_all("meta"):

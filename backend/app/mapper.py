@@ -7,7 +7,10 @@ import logging
 import os
 from typing import Optional
 
-import anthropic
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # imported lazily: the SDK adds seconds to a cold start
+    import anthropic
 from pydantic import BaseModel, Field
 
 from . import costing
@@ -42,6 +45,7 @@ def map_with_llm(store, names: list[str], client: Optional[anthropic.Anthropic] 
         return 0
     keys = sorted(costing.reference()["by_key"])
     try:
+        import anthropic
         client = client or anthropic.Anthropic()
         resp = client.messages.parse(
             model=MODEL, max_tokens=4000,

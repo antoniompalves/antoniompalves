@@ -10,7 +10,10 @@ import json
 import os
 from typing import Literal, Optional
 
-import anthropic
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # imported lazily: the SDK adds seconds to a cold start
+    import anthropic
 from pydantic import BaseModel, Field
 
 from .extractor import MODEL, ExtractionError
@@ -63,6 +66,7 @@ class BimbyConversion(BaseModel):
 
 
 def convert(recipe: Recipe, model: Model = "TM6", client: Optional[anthropic.Anthropic] = None) -> BimbyConversion:
+    import anthropic
     client = client or anthropic.Anthropic()
     src = recipe.model_dump(include={"title", "description", "servings", "prep_minutes", "cook_minutes", "total_minutes", "ingredients", "steps"})
     for s in src["steps"]:

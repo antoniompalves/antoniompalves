@@ -1,5 +1,5 @@
 // Caches the app shell so it opens instantly; API calls always go to the network.
-const SHELL = "gohan-v74";
+const SHELL = "gohan-v75";
 const ASSETS = ["/", "/static/app.js", "/static/motion.js", "/static/social.js", "/static/timers.js", "/static/handsfree.js", "/static/app.css", "/static/manifest.webmanifest", "/static/icon.svg"];
 self.addEventListener("install", e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
@@ -8,11 +8,28 @@ self.addEventListener("activate", e => e.waitUntil(
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  // Versioned assets (?v=...) never change: serve from cache, fetch once.
+  if (url.pathname.startsWith("/static/") && (url.searchParams.has("v") || url.pathname.startsWith("/static/demo/"))) {
+    e.respondWith(caches.open(SHELL).then(async c => {
+      const hit = await c.match(e.request);
+      if (hit) return hit;
+      const r = await fetch(e.request);
+      if (r.ok) c.put(e.request, r.clone());
+      return r;
+    }));
+    return;
+  }
+  // The page itself: network first (to pick up new versions) but never wait more than 3 s on a slow server.
   if (url.pathname === "/" || url.pathname.startsWith("/static/")) {
-    // network-first so updates show up, cache as offline fallback
-    e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
-      const copy = r.clone(); caches.open(SHELL).then(c => c.put(url.pathname === "/" ? "/" : e.request, copy)); return r;
-    }).catch(() => caches.match(url.pathname === "/" ? "/" : e.request)));
+    const key = url.pathname === "/" ? "/" : e.request;
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const fallback = setTimeout(async () => { const hit = await caches.match(key); if (hit && !done) { done = true; resolve(hit); } }, 3000);
+      fetch(e.request, { cache: "no-cache" }).then(r => {
+        if (r.ok) { const copy = r.clone(); caches.open(SHELL).then(c => c.put(key, copy)); }
+        if (!done) { done = true; clearTimeout(fallback); resolve(r); }
+      }).catch(async () => { if (!done) { done = true; clearTimeout(fallback); resolve((await caches.match(key)) || Response.error()); } });
+    }));
   }
 });
 

@@ -181,6 +181,7 @@ async function openAddToListSheet(r, servings) {
 // ---------------------------------------------------------------- auth
 function signOut() {
   store.set("session", "");
+  cacheClear();
   state.me = null; state.recipes = [];
   stream?.close(); stream = null;
   renderAuth();

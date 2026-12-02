@@ -5,7 +5,10 @@ import json
 import os
 from typing import Optional
 
-import anthropic
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # imported lazily: the SDK adds seconds to a cold start
+    import anthropic
 
 from .models import RecipeDraft
 from .schemas import XDraft
@@ -105,6 +108,7 @@ class ExtractionError(RuntimeError):
 def extract_recipe(
     mat: SourceMaterial, client: Optional[anthropic.Anthropic] = None
 ) -> RecipeDraft:
+    import anthropic
     client = client or anthropic.Anthropic()
     response = client.beta.messages.parse(
         model=MODEL,

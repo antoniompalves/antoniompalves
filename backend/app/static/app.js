@@ -43,8 +43,12 @@ async function api(path, opts = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-const loadRecipes = async () => { state.recipes = await api("/recipes?scope=all"); };
-const loadMe = async () => { state.me = await api("/me"); updateBadge(); };
+// Last good copy of /me and /recipes lives on the device, so the app opens instantly and refreshes behind.
+const cacheSet = (k, v) => { try { localStorage.setItem("cache:" + k, JSON.stringify(v)); } catch {} };
+const cacheGet = k => { try { return JSON.parse(localStorage.getItem("cache:" + k) || "null"); } catch { return null; } };
+const cacheClear = () => { try { ["me", "recipes"].forEach(k => localStorage.removeItem("cache:" + k)); } catch {} };
+const loadRecipes = async () => { state.recipes = await api("/recipes?scope=all"); cacheSet("recipes", state.recipes); };
+const loadMe = async () => { state.me = await api("/me"); cacheSet("me", state.me); updateBadge(); };
 
 // --------------------------------------------------------------- imports
 function normaliseInput({ url, text }) {
@@ -1238,6 +1242,23 @@ async function boot() {
   const sharedUrl = qs.get("url"), sharedText = qs.get("text");
   if (sharedUrl || sharedText) history.replaceState(null, "", "/" + location.hash);
   if (store.get("session", "")) {
+    const cachedMe = cacheGet("me"), cachedRecipes = cacheGet("recipes");
+    if (cachedMe && cachedRecipes) {
+      // instant: draw from the device copy, then refresh quietly
+      state.me = cachedMe; state.recipes = cachedRecipes; updateBadge();
+      route();
+      const before = JSON.stringify([state.me, state.recipes.map(r => [r.id, r.title, r.thumbnail_url, r.favorite, r.stats])]);
+      Promise.all([loadMe(), loadRecipes()]).then(() => {
+        connectStream(); syncPush();
+        const after = JSON.stringify([state.me, state.recipes.map(r => [r.id, r.title, r.thumbnail_url, r.favorite, r.stats])]);
+        if (after !== before && currentRoute() === "/" && !document.body.classList.contains("sheet-open")) {
+          const y = scrollY; renderLibrary(); scrollTo(0, y);
+        }
+        if (state.pending.length) pollPending();
+      }).catch(e => { if (e.message !== "unauthorized") toast("Sem ligação: a mostrar as receitas guardadas"); });
+      if (sharedUrl || sharedText) startImport({ url: sharedUrl, text: sharedText });
+      return;
+    }
     try { await Promise.all([loadMe(), loadRecipes()]); connectStream(); syncPush(); }
     catch (e) { if (e.message !== "unauthorized") toast(e.message); }
   }

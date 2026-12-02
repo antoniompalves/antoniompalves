@@ -58,6 +58,11 @@ O comando Python da app aparece no topo de *Setup Python App* ("Enter to the vir
 | A cada hora, ao domingo (`0 * * * 0`) | `cd ~/gohan && ~/virtualenv/gohan/3.12/bin/python cron.py weekly` |
 | Todos os dias às 4:15 (`15 4 * * *`) | `cd ~/gohan && ~/virtualenv/gohan/3.12/bin/python cron.py backup` |
 
+| A cada 5 minutos (`*/5 * * * *`) | `curl -s -o /dev/null https://gohan.oteudominio.pt/health` |
+
+O último mantém a app acordada: o alojamento desliga-a quando fica parada e a primeira abertura seguinte
+demora vários segundos a arrancar.
+
 O resumo semanal só é enviado uma vez, ao domingo a partir das 18h. As cópias ficam em
 `~/gohan-data/backups/` (as últimas 14). Descarrega-as de vez em quando pelo File Manager.
 
@@ -65,6 +70,12 @@ O resumo semanal só é enviado uma vez, ao domingo a partir das 18h. As cópias
 
 1. Carrega e extrai o zip novo por cima de `~/gohan` (o `.env` e os dados não são substituídos).
 2. *Setup Python App* → **Run Pip Install** (se mudou o `requirements`) → **Restart**.
+
+## Velocidade
+
+- A app copia sozinha os ficheiros estáticos (CSS, JS, fotos) para a pasta pública do subdomínio ao arrancar,
+  e o LiteSpeed serve-os diretamente, comprimidos e com cache longa. Não precisas de fazer nada.
+- No telemóvel, a app abre logo com as receitas guardadas no próprio aparelho e atualiza em segundo plano.
 
 ## Diferenças em relação ao servidor com Docker
 

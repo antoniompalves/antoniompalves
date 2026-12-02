@@ -34,13 +34,23 @@ def create_app(db_path: Optional[str] = None, runner=run_job, notifier_factory=N
     docs = os.getenv("ENABLE_DOCS") == "1"  # API docs off in production unless asked for
     from concurrent.futures import ThreadPoolExecutor
     import_pool = ThreadPoolExecutor(max_workers=int(os.getenv("IMPORT_WORKERS", "2")), thread_name_prefix="import")
+    from starlette.middleware.gzip import GZipMiddleware
     app = FastAPI(title="Gohan", docs_url="/docs" if docs else None, redoc_url=None, openapi_url="/openapi.json" if docs else None)
+    app.add_middleware(GZipMiddleware, minimum_size=1200, compresslevel=5)
     store = Store(db_path)
     current_user, signup, login, logout = make_auth(store)
     U = Depends(current_user)
 
     STATIC = os.path.join(os.path.dirname(__file__), "static")
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    # Static files: versioned URLs (?v=...) can be cached for a year; everything else for a day.
+    class CachedStatic(StaticFiles):
+        def file_response(self, full_path, stat_result, scope, status_code=200):
+            resp = super().file_response(full_path, stat_result, scope, status_code)
+            resp.headers["Cache-Control"] = ("public, max-age=31536000, immutable" if scope.get("query_string")
+                                             else "public, max-age=86400")
+            return resp
+
+    app.mount("/static", CachedStatic(directory=STATIC), name="static")
     os.makedirs(social.UPLOAD_DIR, exist_ok=True)
     app.mount("/uploads", StaticFiles(directory=social.UPLOAD_DIR), name="uploads")
 
