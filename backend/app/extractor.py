@@ -28,7 +28,7 @@ on-screen text in frames > caption > spoken transcript.
 - Captions and transcripts are informal ("a splash of soy", "like two cups"). Convert them \
 into concrete ingredients and imperative, numbered-style steps, keeping the creator's amounts.
 - When an amount or time is not stated, you may give a sensible estimate, but list that \
-field in inferred_fields and lower confidence accordingly.
+what you estimated in inferred_fields as short plain European Portuguese phrases for a cook (e.g. "o número de doses", "as quantidades dos ingredientes", "a temperatura da air fryer"), never field names, and lower confidence accordingly.
 - Ignore sponsorships, hashtags, "follow for more", and discount codes. Put a few useful \
 hashtag-style topics in tags (lowercase, no '#').
 - Bimby/Thermomix recipes: include the tag "bimby" and keep the machine settings in each \

@@ -650,6 +650,27 @@ const peek = (() => {
   };
 })();
 
+// "servings, prep_minutes, kcal_per_serving" -> "o número de doses, o tempo de preparação e as calorias"
+const FIELD_NAMES = {
+  servings: "o número de doses", prep_minutes: "o tempo de preparação", cook_minutes: "o tempo de confeção",
+  total_minutes: "o tempo total", kcal_per_serving: "as calorias", nutrition_estimate: "as calorias", calories: "as calorias",
+  quantities: "as quantidades", quantity: "as quantidades", ingredients: "os ingredientes", steps: "os passos",
+  title: "o título", description: "a descrição", cuisine: "o tipo de cozinha", meal_type: "o tipo de refeição",
+  tags: "as etiquetas", bimby: "os programas da Bimby", timestamps: "os tempos do vídeo", video_second: "os tempos do vídeo",
+};
+function estimatedText(fields) {
+  const seen = new Set(), parts = [];
+  for (const f of fields || []) {
+    const k = String(f).trim(); if (!k) continue;
+    let label = FIELD_NAMES[k] || FIELD_NAMES[k.toLowerCase()];
+    if (!label) label = /_/.test(k) ? null : k.charAt(0).toLowerCase() + k.slice(1);  // pt text from the AI passes through
+    if (label && !seen.has(label)) { seen.add(label); parts.push(label); }
+  }
+  if (!parts.length) return "Alguns detalhes foram estimados pela IA. Confirma antes de cozinhar.";
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}` : parts[0];
+  return `A IA estimou ${list}, porque não estava${parts.length > 1 ? "m" : ""} na publicação. Confirma antes de cozinhar.`;
+}
+
 // ---------------------------------------------------------------- detail
 async function renderDetail(id) {
   let r;
@@ -778,7 +799,7 @@ async function renderDetail(id) {
         <div class="hero-text">
           <h2>${esc(r.title)}</h2>
           ${r.source_url ? `<a class="source glass-photo" href="${esc(r.source_url)}" target="_blank" rel="noopener">
-            <span class="av">${esc(author.replace(/^@/, "").charAt(0).toUpperCase())}</span>${esc(author)} · ${esc(platformName(r.source_platform))}</a>`
+            <span class="av">${esc(author.replace(/^@/, "").charAt(0).toUpperCase())}</span>${author === platformName(r.source_platform) ? `Ver no ${esc(author)}` : `${esc(author)} · ${esc(platformName(r.source_platform))}`}</a>`
             : `<span class="source glass-photo"><span class="av">${esc(author.charAt(0).toUpperCase())}</span>Receita ${esc(author)}${r.cuisine ? ` · cozinha ${esc(r.cuisine.toLowerCase())}` : ""}</span>`}
         </div>
       </div>
@@ -795,7 +816,7 @@ async function renderDetail(id) {
         <button class="icon-glass glass" id="groBtn" aria-label="Adicionar a uma lista de compras">${I.cart}</button>
       </div>
       ${sharedLine()}
-      ${r.confidence < 0.7 ? `<div class="notice glass">${I.sparkle}<span>Alguns detalhes foram estimados pela IA${r.inferred_fields.length ? ` (${esc(r.inferred_fields.join(", "))})` : ""}. Confirma antes de cozinhar.</span></div>` : ""}
+      ${r.confidence < 0.7 ? `<div class="notice glass">${I.sparkle}<span>${estimatedText(r.inferred_fields)}</span></div>` : ""}
       ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ""}
       <section class="section glass">
         <div class="section-head"><h3>Ingredientes</h3>
