@@ -71,6 +71,13 @@ O resumo semanal só é enviado uma vez, ao domingo a partir das 18h. As cópias
 1. Carrega e extrai o zip novo por cima de `~/gohan` (o `.env` e os dados não são substituídos).
 2. *Setup Python App* → **Run Pip Install** (se mudou o `requirements`) → **Restart**.
 
+## Fotos das receitas
+
+As fotos das receitas importadas ficam guardadas em `~/gohan-data/uploads` (entram nas cópias de segurança).
+Os links do Instagram e do TikTok expiram passados alguns dias, por isso a app descarrega a foto no momento
+da importação. Para recuperar fotos de receitas antigas: *Execute python script* → `cron.py photos`.
+Se a publicação já não tiver a foto, abre a receita e usa **Mudar foto**.
+
 ## Velocidade
 
 - A app copia sozinha os ficheiros estáticos (CSS, JS, fotos) para a pasta pública do subdomínio ao arrancar,

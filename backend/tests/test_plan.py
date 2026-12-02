@@ -182,3 +182,31 @@ def test_custom_ingredient_price_and_kcal(env):
     # brie is in the reference table now
     from app import costing
     assert costing.match_key("queijo brie", {})[0] == "queijo brie"
+
+
+def test_imported_photo_is_kept_locally(env, monkeypatch, tmp_path):
+    import base64
+    from app import photos, social
+    monkeypatch.setattr(social, "UPLOAD_DIR", str(tmp_path / "up"))
+    jpeg = b"\xff\xd8\xff\xe0" + b"0" * 2000
+
+    class R:
+        status_code = 200
+        headers = {"content-type": "image/jpeg"}
+        content = jpeg
+
+    class C:
+        def __init__(self, **kw): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def get(self, url): return R()
+    monkeypatch.setattr(photos.httpx, "Client", C)
+    assert photos.save_photo("https://scontent.cdninstagram.com/x.jpg?oe=1", "abc") == "/uploads/recipe-abc.jpg"
+    assert (tmp_path / "up" / "recipe-abc.jpg").read_bytes() == jpeg
+    assert photos.save_photo("/static/demo/x.jpg", "abc") is None  # already local
+    # owner can replace the photo
+    ana = env.signup("Ana")
+    rid = import_recipe(env, ana, "Pao")
+    data = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
+    r = env.client.put(f"/recipes/{rid}/photo", json={"photo": data}, headers=ana)
+    assert r.status_code == 200 and r.json()["thumbnail_url"].startswith("/uploads/")

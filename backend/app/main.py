@@ -11,6 +11,7 @@ Realtime:   GET /stream (Server-Sent Events)
 """
 from __future__ import annotations
 
+import logging
 import os
 import uuid
 from typing import Optional
@@ -190,6 +191,19 @@ def create_app(db_path: Optional[str] = None, runner=run_job, notifier_factory=N
         return job
 
     app.state.store = store
+    # Recipes imported before photos were stored locally: bring their pictures home, once, in the background.
+    if weekly and os.getenv("PHOTO_REPAIR", "1") == "1":
+        import threading
+
+        def _repair():
+            import time
+            time.sleep(15)
+            try:
+                from .photos import repair_all
+                repair_all(store, verbose=False)  # recipes already local are skipped quickly
+            except Exception:
+                logging.getLogger(__name__).exception("photo repair failed")
+        threading.Thread(target=_repair, name="photo-repair", daemon=True).start()
     app.state.notifier = notifier
     return app
 

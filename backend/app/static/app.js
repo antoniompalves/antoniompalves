@@ -161,9 +161,12 @@ function placeholder(seed, extraClass = "") {
   const a = 8 + (h % 40), b = (a + 25 + (h >> 8) % 30) % 360;
   return `<div class="ph ${extraClass}" style="background:linear-gradient(150deg,hsl(${a} 85% 68%),hsl(${b} 75% 48%))">${I.fork}</div>`;
 }
+// If a picture can't load, show the illustrated plate instead of an empty box.
+const artFor = r => { let h = 0; for (const c of String(r.id || r.title)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `/art/x.svg?e=${encodeURIComponent("🍽️")}&h=${h % 50 + 10}`; };
+const imgFallback = r => `this.onerror=null;this.src='${artFor(r)}'`;
 const photo = (r, cls) => r.thumbnail_url
-  ? `<img class="${cls}" loading="lazy" referrerpolicy="no-referrer" src="${esc(r.thumbnail_url)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph-fallback'}))">`
-  : placeholder(r.id || r.title);
+  ? `<img class="${cls}" loading="lazy" referrerpolicy="no-referrer" src="${esc(r.thumbnail_url)}" alt="" onerror="${imgFallback(r)}">`
+  : `<img class="${cls}" loading="lazy" src="${artFor(r)}" alt="">`;
 
 // ---------------------------------------------------------------- routing + screen transitions
 const view = $("#view"), title = $("#title");
@@ -795,7 +798,7 @@ async function renderDetail(id) {
     const author = r.author || platformName(r.source_platform);
     view.innerHTML = `<div class="detail">
       <div class="hero"><i class="wave-layer" aria-hidden="true"></i>
-        ${r.thumbnail_url ? `<img src="${esc(r.thumbnail_url)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : placeholder(r.id)}
+        <img src="${esc(r.thumbnail_url || artFor(r))}" referrerpolicy="no-referrer" alt="" onerror="${imgFallback(r)}">
         <div class="hero-text">
           <h2>${esc(r.title)}</h2>
           ${r.source_url ? `<a class="source glass-photo" href="${esc(r.source_url)}" target="_blank" rel="noopener">
@@ -854,10 +857,21 @@ async function renderDetail(id) {
         <input id="colInput" placeholder="ex.: Jantar, Marmitas" value="${esc(r.collections.join(", "))}" aria-label="Coleções, separadas por vírgulas">
         ${r.tags.length ? `<div class="tags" style="margin-top:.8rem">${r.tags.map(t => `<span class="glass">#${esc(t)}</span>`).join("")}</div>` : ""}
       </section>
+      ${r.is_owner ? `<label class="btn-outline photo-pick">${I.camera}Mudar foto<input type="file" accept="image/*" id="photoPick" hidden></label>` : ""}
       ${r.is_owner ? `<button class="danger-link" id="delBtn">${I.trash}Eliminar receita</button>` : ""}
     </div>`;
 
     $("#bimbyBtn") && ($("#bimbyBtn").onclick = () => openBimbySheet(r));
+    $("#photoPick") && ($("#photoPick").onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        toast("A enviar a foto…");
+        const out = await api(`/recipes/${r.id}/photo`, { method: "PUT", body: { photo: await resizeImage(f, 1200) } });
+        r = { ...r, thumbnail_url: out.thumbnail_url };
+        state.recipes = state.recipes.map(x => x.id === r.id ? { ...x, thumbnail_url: out.thumbnail_url } : x); cacheSet("recipes", state.recipes);
+        const y = scrollY; draw(); scrollTo(0, y); toast("Foto atualizada");
+      } catch (err) { toast(err.message); }
+    });
     view.querySelectorAll("[data-i]").forEach(cb => cb.onchange = () => {
       const i = +cb.dataset.i; cb.checked ? checked.add(i) : checked.delete(i);
       cb.closest(".ing").classList.toggle("done", cb.checked); store.set(`checked:${id}`, [...checked]);

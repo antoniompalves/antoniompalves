@@ -56,6 +56,10 @@ class StarterIn(BaseModel):
     share: bool = True
 
 
+class PhotoIn(BaseModel):
+    photo: str = Field(max_length=12_000_000)
+
+
 class BimbyIn(BaseModel):
     model: Literal["TM5", "TM6", "TM7"] = "TM6"
 
@@ -445,6 +449,15 @@ def make_router(store: Store, current_user, notifier=None) -> APIRouter:
         with open(os.path.join(UPLOAD_DIR, name), "wb") as f:
             f.write(raw)
         return f"/uploads/{name}"
+
+    @r.put("/recipes/{rid}/photo")
+    def set_recipe_photo(rid: str, body: PhotoIn, user=U) -> dict:
+        """The owner replaces the recipe's picture (e.g. when the original post's image is gone)."""
+        rec = require_owner(user["id"], rid)
+        url = save_photo(body.photo)
+        store.save_recipe(rec.model_copy(update={"thumbnail_url": url}))
+        broker.publish(audience_for_recipe(rid), {"kind": "recipe", "id": rid})
+        return {"thumbnail_url": url}
 
     @r.post("/recipes/{rid}/cooks", status_code=201)
     def add_cook(rid: str, body: CookIn, user=U) -> dict:

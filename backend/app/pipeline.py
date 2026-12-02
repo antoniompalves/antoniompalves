@@ -69,6 +69,11 @@ def import_recipe(
         video_url=mat.video_url,
         created_at=now(),
     )
+    # keep the picture on our server: social-media thumbnail links expire after a few days
+    from .photos import save_photo
+    local = save_photo(recipe.thumbnail_url, recipe.id, recipe.source_url)
+    if local:
+        recipe = recipe.model_copy(update={"thumbnail_url": local})
     store.save_recipe(recipe, owner_id)
     return recipe
 

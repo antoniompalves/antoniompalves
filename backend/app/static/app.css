@@ -2153,3 +2153,6 @@ html:root #bimbySec .seg, html:root[data-theme] #bimbySec .seg { margin: 0; padd
 
 .fix-link { display: inline; padding: 0; min-height: 0; font: inherit; font-weight: 700; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; background: none; }
 .fix-link:hover { background: none; }
+
+.photo-pick { display: flex; width: fit-content; margin: 1.25rem auto 0; cursor: pointer; }
+.photo-pick svg { width: 1.1rem; height: 1.1rem; }
