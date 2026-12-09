@@ -127,6 +127,9 @@ export interface Channel {
   /** Planner mode: a profile added by hand (no connection), with its address. */
   manual?: boolean
   url?: string
+  /** When `followers` was last read or logged, and how (server/stats/channels.ts). */
+  followersAt?: ISODate
+  followersSource?: 'own' | 'public' | 'manual'
 }
 
 /**

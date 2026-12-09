@@ -7,6 +7,9 @@ import type { Connection } from '../providers/types.ts'
 import type { Job } from '../store.ts'
 import type { Hub } from '../workspace/hub.ts'
 import { readStats } from './read.ts'
+import { readFollowers } from './channels.ts'
+import { buildHistory, historyDays } from '../../src/data/history.ts'
+import type { FollowerDay, PostDay } from '../../src/data/history.ts'
 
 /**
  * Keeps live posts' numbers fresh: every few minutes, the posts and creator
@@ -17,6 +20,8 @@ import { readStats } from './read.ts'
  */
 
 export type StatsKind = 'post' | 'deliverable'
+
+type FollowerSource = 'own' | 'public' | 'manual'
 
 export interface StatsDeps {
   db: Db
@@ -71,12 +76,73 @@ export function createStats(deps: StatsDeps) {
     return s
   }
 
+  /** Rebuilds the channels' history from everything recorded, and gives each profile its latest count. */
+  async function rebuild() {
+    await deps.hub.sync()
+    const ws = deps.hub.ws!
+    const today = new Date(deps.now()).toISOString().slice(0, 10)
+    const from = historyDays(today)[0]!
+    const rows = await deps.db.all<{ kind: string; id: string; day: string; data: string }>("SELECT kind, id, day, data FROM kt_stats WHERE kind IN ('channel', 'post') AND day >= ? ORDER BY day ASC", [from])
+    const followers: FollowerDay[] = []
+    const latest: Record<string, { count: number; at: string; source: FollowerSource }> = {}
+    const posts: PostDay[] = []
+    const postOf = new Map(ws.posts.map((p) => [p.id, p]))
+    const eng = (d: { likes?: number; comments?: number; shares?: number; saves?: number }) => (d.likes ?? 0) + (d.comments ?? 0) + (d.shares ?? 0) + (d.saves ?? 0)
+    for (const r of rows) {
+      const d = JSON.parse(r.data)
+      if (r.kind === 'channel') {
+        followers.push({ channelId: r.id, day: r.day, followers: d.followers })
+        latest[r.id] = { count: d.followers, at: d.at ?? `${r.day}T12:00:00.000Z`, source: d.source ?? 'own' }
+      } else {
+        const p = postOf.get(r.id)
+        if (!p) continue
+        posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day: r.day, views: d.views, engagements: eng(d) })
+      }
+    }
+    // Numbers typed in by hand count too, on the day they were logged.
+    for (const p of ws.posts)
+      if (p.liveStats?.source === 'manual' && !p.liveStats.error) {
+        const day = p.liveStats.at.slice(0, 10)
+        if (!posts.some((x) => x.postId === p.id && x.day === day)) posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day, views: p.liveStats.views, engagements: eng(p.liveStats) })
+      }
+    // Nothing recorded yet (a new or sample workspace): leave its history as it is.
+    if (!followers.length && !posts.length) return false
+    const analytics = buildHistory({ channels: ws.channels, followers, posts, today, heat: ws.analytics.heat })
+    await deps.hub.apply(SYSTEM, [{ type: 'history', analytics, followers: latest }])
+    return true
+  }
+
+  /** Once a day (whichever process gets there first): every profile's follower count, then the rebuild. */
+  async function channelsDaily() {
+    const day = new Date(deps.now()).toISOString().slice(0, 10)
+    const first = await deps.db.run(deps.db.dialect === 'mysql' ? 'INSERT IGNORE INTO kt_meta (k, v) VALUES (?, ?)' : 'INSERT OR IGNORE INTO kt_meta (k, v) VALUES (?, ?)', [`channels:${day}`, String(deps.now())])
+    if (!first.changes) return 0
+    await deps.db.run("DELETE FROM kt_meta WHERE k LIKE 'channels:%' AND k < ?", [`channels:${new Date(deps.now() - 30 * 86_400_000).toISOString().slice(0, 10)}`])
+    let read = 0
+    for (const c of deps.hub.ws!.channels) {
+      const got = await readFollowers(c, context())
+      if (!got) continue
+      await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'channel', id: c.id, day, data: JSON.stringify({ followers: got.count, source: got.source, at: new Date(deps.now()).toISOString() }) })
+      read++
+    }
+    await rebuild()
+    return read
+  }
+
+  /** A profile's followers typed in (planner mode, or a network Kataru can't read). */
+  async function logFollowers(channelId: string, count: number) {
+    const day = new Date(deps.now()).toISOString().slice(0, 10)
+    await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'channel', id: channelId, day, data: JSON.stringify({ followers: count, source: 'manual', at: new Date(deps.now()).toISOString() }) })
+    await rebuild()
+  }
+
   /** Reads what's due; returns how many were read. */
   async function tick() {
     if (busy || !deps.hub.ready) return 0
     busy = true
     try {
       await deps.hub.sync()
+      await channelsDaily().catch((e) => deps.log(`[stats] channels: ${(e as Error).message}`))
       const now = deps.now()
       const due = targets(deps.hub.ws!)
         .filter((t) => READABLE.includes(parsePostLink(t.link)?.network ?? 'x') && t.prev?.source !== 'manual' && statsDue(t.publishedAt, t.prev ? Date.parse(t.prev.at) : undefined, now))
@@ -110,7 +176,7 @@ export function createStats(deps: StatsDeps) {
     return rows.map((r) => ({ day: r.day, ...(JSON.parse(r.data) as Omit<LiveStats, 'at' | 'source'>) }))
   }
 
-  return { tick, refresh, history }
+  return { tick, refresh, history, rebuild, channelsDaily, logFollowers }
 }
 
 export type Stats = ReturnType<typeof createStats>

@@ -5,6 +5,7 @@ import type {
   Idea,
   KeyDate,
   LiveStats,
+  AnalyticsHistory,
   MediaAsset,
   PostComment,
   Channel,
@@ -74,6 +75,8 @@ export type WorkspaceAction =
   | { type: 'removeChannel'; id: string }
   /** A link's numbers (read by the server, or logged by hand): kept on the post or deliverable, and filling its metrics. */
   | { type: 'liveStats'; kind: 'post' | 'deliverable'; id: string; stats: LiveStats }
+  /** The server's daily rebuild of the channels' history (data/history.ts), with each profile's latest follower count. */
+  | { type: 'history'; analytics: AnalyticsHistory; followers: Record<string, { count: number; at: string; source: 'own' | 'public' | 'manual' }> }
   /** A WhatsApp number or Google location for a brand's inbox: add, or remove by id. */
   | { type: 'saveInboxAccount'; account: InboxAccount }
   | { type: 'removeInboxAccount'; id: string }
@@ -288,6 +291,15 @@ export function reduce(ws: Workspace, action: WorkspaceAction): Workspace {
         }),
       }
     }
+    case 'history':
+      return {
+        ...ws,
+        analytics: action.analytics,
+        channels: ws.channels.map((c) => {
+          const f = action.followers[c.id]
+          return f ? { ...c, followers: f.count, followersAt: f.at, followersSource: f.source } : c
+        }),
+      }
     case 'removeChannel':
       return { ...ws, channels: ws.channels.filter((c) => c.id !== action.id) }
     case 'saveCreator':

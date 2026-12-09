@@ -33,7 +33,7 @@ export interface ReadContext {
 
 type Numbers = Omit<LiveStats, 'at' | 'source' | 'error' | 'remoteId'>
 
-class ReadError extends Error {
+export class ReadError extends Error {
   code: StatsError
   constructor(code: StatsError, message: string = code) {
     super(message)
@@ -46,7 +46,7 @@ const TIKTOK = 'https://open.tiktokapis.com/v2'
 const YOUTUBE = 'https://www.googleapis.com/youtube/v3'
 const PAGES = 4
 
-async function getJson(ctx: ReadContext, url: string, init?: RequestInit): Promise<any> {
+export async function getJson(ctx: ReadContext, url: string, init?: RequestInit): Promise<any> {
   let res: Response
   try {
     res = await ctx.fetch(url, { ...init, signal: AbortSignal.timeout(15_000) })
@@ -64,8 +64,8 @@ async function getJson(ctx: ReadContext, url: string, init?: RequestInit): Promi
   throw new ReadError('failed', err.message ?? `HTTP ${res.status}`)
 }
 
-const q = (params: Record<string, string>) => new URLSearchParams(params).toString()
-const num = (v: unknown) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v))
+export const q = (params: Record<string, string>) => new URLSearchParams(params).toString()
+export const num = (v: unknown) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v))
 const sum = (...vs: (number | undefined)[]) => (vs.every((v) => v === undefined) ? undefined : vs.reduce<number>((s, v) => s + (v ?? 0), 0))
 
 /** Insights rows → { metric: value } (an empty set means "not yet", not zero). */

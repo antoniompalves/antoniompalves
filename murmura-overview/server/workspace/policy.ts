@@ -37,6 +37,8 @@ const RULES: Record<WorkspaceAction['type'], Rule> = {
   channel: ['channels.manage'],
   saveChannel: ['channels.manage'],
   removeChannel: ['channels.manage'],
+  // The server's own daily rebuild.
+  history: 'never',
   // Logged by hand from the post drawer or a creator's deliverable (checked per kind below).
   liveStats: ['post.create', 'post.publish', 'analytics.view', 'creators.manage'],
   saveInboxAccount: ['channels.manage'],

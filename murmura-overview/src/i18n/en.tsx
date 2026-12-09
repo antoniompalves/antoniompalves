@@ -2450,6 +2450,7 @@ export const en = {
       errors: { taken: 'Someone on the team already uses that email.', invalid: 'Enter a name and a valid email.', brands: 'Pick at least one brand.' },
     },
     sync: {
+      restored: (n: number) => (n === 1 ? 'Sending 1 change saved while you were offline' : `Sending ${n} changes saved while you were offline`),
       offline: 'Offline. Your changes will be saved when the connection is back.',
       back: 'Back online, changes saved',
       refused: (why: string) => `Not saved: ${why}`,
@@ -2530,6 +2531,13 @@ export const en = {
     waitingStat: 'Awaiting approval',
     ideasStat: 'New ideas',
     profiles: {
+      followers: 'Followers today',
+      followersTitle: (profile: string) => `Followers · ${profile}`,
+      followersSub: "Today's count from the network. One a day draws the growth charts; Kataru reads it by itself where the account is connected.",
+      followersLine: (count: string, when: string) => `${count} followers, ${when}`,
+      logFollowers: (profile: string) => `Log followers of ${profile}`,
+      followersLogged: 'Followers logged',
+      needFollowers: 'Write the number of followers',
       title: 'Profiles',
       sub: "The brands' accounts on each network, for reference: in planner mode nothing is connected.",
       add: 'Add profile',

@@ -105,6 +105,7 @@ function PlannerOverview({ model, now }: OverviewProps) {
   const waiting = ws.posts.filter((p) => p.status === 'awaiting_approval').length
   const ideas = (ws.ideas ?? []).filter((i) => i.status === 'new').length
   const open = openId ? (ws.posts.find((p) => p.id === openId) ?? null) : null
+  const grows = model.growth(90).series.some((d) => d.value !== 0)
   return (
     <>
       <header className="mb-6 flex flex-wrap items-center gap-x-[clamp(28px,4vw,72px)] gap-y-[18px] max-mobile:mb-[18px] max-mobile:gap-y-3">
@@ -127,6 +128,8 @@ function PlannerOverview({ model, now }: OverviewProps) {
         <ToPostCard now={now} onOpen={setOpenId} onPublish={publish} className="desk:col-span-7" />
         <TeamActivity model={model} now={now} className="desk:col-span-5" />
         <WeekAhead model={model} className="col-span-full" />
+        {/* Followers logged by hand (or read where an account is connected) draw the real curve. */}
+        {grows && <AudienceGrowth model={model} className="col-span-full" />}
       </div>
       <PostDrawer
         post={open}

@@ -4,6 +4,7 @@ import { parsePostLink, statsDue } from '../../src/data/postLinks.ts'
 import type { Post, Workspace } from '../../src/data/types.ts'
 import type { Connection } from '../providers/types.ts'
 import { readStats } from '../stats/read.ts'
+import { buildHistory } from '../../src/data/history.ts'
 import type { ReadContext } from '../stats/read.ts'
 import { Browser, boot, cleanup, freshDb } from './harness.ts'
 
@@ -58,6 +59,8 @@ function fakeApis() {
     if (url.hostname === 'graph.facebook.com') {
       if (p.endsWith('/ig1/media')) return json({ data: [{ id: 'm9', shortcode: 'OTHER' }, { id: 'm1', shortcode: 'IGCODE' }] })
       if (p.endsWith('/m1/insights')) return json({ data: ['views', 'reach', 'likes', 'comments', 'shares', 'saved'].map((name, i) => ({ name, period: 'lifetime', values: [{ value: [5000, 3200, 410, 22, 15, 37][i] }] })) })
+      if (p.endsWith('/ig1') && url.searchParams.get('fields') === 'followers_count') return json({ followers_count: 12500, id: 'ig1' })
+      if (p.endsWith('/page1') && url.searchParams.get('fields') === 'followers_count,fan_count') return json({ followers_count: 4300, fan_count: 4100, id: 'page1' })
       if (p.endsWith('/ig1') && url.searchParams.get('fields')?.startsWith('business_discovery')) return json({ business_discovery: { media: { data: [{ id: 'c1', shortcode: 'CREATOR1', like_count: 900, comments_count: 40 }] } } })
       if (p.endsWith('/page1_777')) return json({ id: 'page1_777', reactions: { summary: { total_count: 88 } }, comments: { summary: { total_count: 9 } }, shares: { count: 4 } })
       if (p.endsWith('/page1_777/insights')) return json({ data: [{ name: 'post_media_view', values: [{ value: 2100 }] }, { name: 'post_total_media_view_unique', values: [{ value: 1500 }] }] })
@@ -72,6 +75,7 @@ function fakeApis() {
       const ids = JSON.parse(String(init?.body)).filters.video_ids as string[]
       return json({ data: { videos: ids[0] === '7300' ? [{ id: '7300', view_count: 12000, like_count: 800, comment_count: 30, share_count: 25 }] : [] }, error: { code: 'ok' } })
     }
+    if (url.hostname === 'www.googleapis.com' && p === '/youtube/v3/channels') return json({ items: url.searchParams.get('forHandle') === '@lumencafe' ? [{ statistics: { subscriberCount: '880', hiddenSubscriberCount: false } }] : [] })
     if (url.hostname === 'www.googleapis.com' && p === '/youtube/v3/videos') return json({ items: url.searchParams.get('id') === 'dQw4w9WgXcQ' ? [{ statistics: { viewCount: '1500000', likeCount: '20000', commentCount: '900' } }] : [] })
     return json({ error: 'not_found' }, 404)
   }) as typeof fetch
@@ -89,7 +93,7 @@ const connections: Connection[] = [
     updatedAt: 0,
     tokens: { accessToken: 'user-token', scopes: [], issuedAt: 0 },
     accounts: [
-      { id: 'instagram:ig1', network: 'instagram', remoteId: 'ig1', name: 'Lumen', token: 'page-token', meta: { pageId: 'page1' } },
+      { id: 'instagram:ig1', network: 'instagram', remoteId: 'ig1', name: 'Lumen', handle: 'lumen.cafe', token: 'page-token', meta: { pageId: 'page1' } },
       { id: 'facebook:page1', network: 'facebook', remoteId: 'page1', name: 'Lumen', token: 'page-token' },
     ],
   },
@@ -188,6 +192,83 @@ test('refresh now, the schedule, history and numbers by hand', async () => {
     // Numbers typed in aren't overwritten by the schedule.
     clock.now += DAY
     assert.equal(await app.kataru.stats.tick(), 0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('history from follower counts and post numbers', () => {
+  const ch = (id: string, network: string, brandId = 'cafe') => ({ id, brandId, network, handle: id, followers: 0 }) as never
+  const h = buildHistory({
+    channels: [ch('c-ig', 'instagram'), ch('c-fb', 'facebook')],
+    followers: [
+      { channelId: 'c-ig', day: '2026-12-01', followers: 1000 },
+      { channelId: 'c-ig', day: '2026-12-03', followers: 1030 },
+      { channelId: 'c-ig', day: '2026-12-09', followers: 1100 },
+      { channelId: 'c-fb', day: '2026-12-08', followers: 500 },
+      { channelId: 'c-fb', day: '2026-12-09', followers: 495 },
+    ],
+    posts: [
+      { postId: 'p', brandId: 'cafe', network: 'instagram', day: '2026-12-08', views: 400, engagements: 30 },
+      { postId: 'p', brandId: 'cafe', network: 'instagram', day: '2026-12-09', views: 1000, engagements: 50 },
+    ],
+    today: '2026-12-09',
+  })
+  const ig = h.series.instagram
+  assert.equal(ig.followers.length, 180)
+  // Gaps carry the last count: +30 shows up on the day it was seen, the rest on the 9th.
+  assert.deepEqual(ig.followers.slice(-9), [0, 0, 30, 0, 0, 0, 0, 0, 70])
+  assert.deepEqual(h.series.facebook.followers.slice(-2), [0, -5])
+  assert.deepEqual(ig.impressions.slice(-2), [400, 600])
+  assert.deepEqual(ig.engagements.slice(-2), [30, 20])
+  assert.equal(h.accounts['c-ig']![7].gained, 70, 'from the 3rd (carried) to the 9th')
+  assert.equal(h.accounts['c-ig']![30].gained, 100)
+  assert.equal(h.accounts['c-ig']![7].impressions, 1000)
+  assert.equal(h.accounts['c-ig']![7].trend.length, 7)
+  assert.equal(h.networkTrends.instagram[30].length, 24)
+  assert.deepEqual(h.networkTrends.x[7], [], 'no profile, no curve')
+})
+
+test('followers every day, by hand, and the rebuilt history', async () => {
+  const { url, db } = await freshDb('sqlite')
+  const { fetch } = fakeApis()
+  const clock = { now: Date.parse('2026-12-08T10:00:00Z') }
+  const app = await boot({ db, url, clock, fetch, env: { YOUTUBE_API_KEY: 'k' }, publisher: () => ({ connections, jobs: [] }) })
+  try {
+    const ana = new Browser(app.base)
+    await ana.post('/api/setup', { code: 'ABCDE-12345', company: 'Lumen', brands: ['Cafe'], name: 'Ana', email: 'ana@lumen.pt', password: PASSWORD })
+    const act = (...actions: unknown[]) => ana.post('/api/workspace/actions', { actions })
+    const ws = async () => (await ana.get('/api/workspace')).body.ws as Workspace
+    const profile = (network: string, handle: string, extra = {}) => ({ id: `ch-cafe-${network}`, brandId: 'cafe', network, handle, followers: 0, status: 'connected', tokenExpiresAt: '2026-12-01T00:00:00Z', connectedById: 'ana', connectedAt: '2026-12-01T00:00:00Z', lastSyncAt: '2026-12-01T00:00:00Z', manual: true, ...extra })
+    await act(
+      { type: 'saveChannel', channel: profile('instagram', '@lumen.cafe') },
+      { type: 'saveChannel', channel: profile('facebook', 'Lumen') },
+      { type: 'saveChannel', channel: profile('youtube', 'Lumen Café', { url: 'https://www.youtube.com/@lumencafe' }) },
+      { type: 'saveChannel', channel: profile('linkedin', 'Lumen') },
+    )
+    // Day 1: read where it can be (Instagram, Facebook through the connection; YouTube with the key).
+    assert.equal(await app.kataru.stats.channelsDaily(), 3)
+    assert.equal(await app.kataru.stats.channelsDaily(), 0, 'once a day')
+    let shared = await ws()
+    const by = (n: string) => shared.channels.find((c) => c.network === n)!
+    assert.deepEqual([by('instagram').followers, by('facebook').followers, by('youtube').followers, by('linkedin').followers], [12500, 4300, 880, 0])
+    assert.deepEqual([by('instagram').followersSource, by('youtube').followersSource], ['own', 'public'])
+
+    // LinkedIn by hand, today and the next day; the history shows the change.
+    let r = await ana.post('/api/stats/channel/ch-cafe-linkedin', { followers: 300 })
+    assert.equal(r.status, 200, JSON.stringify(r.body))
+    assert.equal((await ana.post('/api/stats/channel/ch-cafe-linkedin', { followers: -3 })).status, 400)
+    clock.now += 86_400_000
+    await ana.post('/api/stats/channel/ch-cafe-linkedin', { followers: 340 })
+    shared = await ws()
+    assert.deepEqual([by('linkedin').followers, by('linkedin').followersSource], [340, 'manual'])
+    assert.equal(shared.analytics.series.linkedin.followers.at(-1), 40)
+    assert.equal(shared.analytics.accounts['ch-cafe-linkedin']![7].gained, 40)
+    r = await ana.get('/api/stats/channel/ch-cafe-linkedin')
+    assert.deepEqual(r.body.days.map((d: { day: string; followers: number }) => [d.day, d.followers]), [['2026-12-08', 300], ['2026-12-09', 340]])
+    assert.equal((await ana.post('/api/stats/channel/nope', { followers: 1 })).status, 404)
+    // The history is the server's: nobody can send it.
+    assert.equal((await act({ type: 'history', analytics: shared.analytics, followers: {} })).status, 403)
   } finally {
     await app.close()
   }

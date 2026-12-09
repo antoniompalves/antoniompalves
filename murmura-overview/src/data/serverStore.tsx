@@ -36,6 +36,7 @@ export function ServerWorkspaceProvider({ first, user, session, events, signOut,
         refused: (m, c) => handlers.current.refused(m, c),
         signedOut: (c) => handlers.current.signedOut(c),
         mfaRequired: () => handlers.current.mfaRequired(),
+        restored: (n) => handlers.current.restored?.(n),
       }),
   )
   useEffect(() => {
@@ -62,13 +63,14 @@ export function ServerWorkspaceProvider({ first, user, session, events, signOut,
   }, [])
   const [brandScope, setBrandScope] = useState<string | null>(null)
 
-  // Leaving with changes still on their way: the browser asks first.
+  // Leaving with changes still on their way that this browser can't keep: the browser asks first.
+  const kept = useSyncExternalStore(engine.subscribe, () => engine.persisted)
   useEffect(() => {
-    if (settled) return
+    if (settled || kept) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [settled])
+  }, [settled, kept])
 
   const all = useMemo(() => {
     // A brand they no longer see (access changed) falls back to every brand.

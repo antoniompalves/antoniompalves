@@ -15,6 +15,9 @@ import type { Workspace } from './types'
  *   change appears at once and is corrected if the server refuses it.
  * - Changes go out one batch at a time, in order; a batch lost to a dropped
  *   connection is sent again with the same id (the server applies it once).
+ * - Changes not yet confirmed are also kept in this browser's storage, per
+ *   person and server, so closing the tab or reloading while offline loses
+ *   nothing: they're sent (with the same ids) the next time the app opens.
  * - Everyone's changes come back as patches over a live stream (SSE); when
  *   the stream can't stay open (some proxies) it polls instead. A missed
  *   patch means fetching the whole workspace again.
@@ -40,7 +43,12 @@ export interface SyncEvents {
   signedOut(code: string): void
   /** The workspace now requires two-step verification for this person. */
   mfaRequired(): void
+  /** Changes left from an earlier visit (saved in this browser) are being sent. */
+  restored?(count: number): void
 }
+
+/** How long changes saved in the browser are kept for: the server recognises a batch sent again for as long. */
+export const QUEUE_DAYS = 7
 
 export class SyncEngine {
   confirmed: Workspace
@@ -66,10 +74,52 @@ export class SyncEngine {
   private closed = false
   private events: SyncEvents
 
+  /** Where the changes on their way are kept in this browser (null: storage unavailable). */
+  private storeKey: string | null
+  private stored = false
+  persisted = true
+
   constructor(first: Snapshot, events: SyncEvents) {
     this.confirmed = withDefaults(first.ws)
     this.version = first.version
     this.events = events
+    this.storeKey = `kataru-queue:${apiUrl('/workspace')}:${first.ws.currentUserId}`
+    this.restore()
+  }
+
+  /** Changes saved by an earlier visit go first, as they were. */
+  private restore() {
+    try {
+      const raw = localStorage.getItem(this.storeKey!)
+      if (!raw) return
+      const saved = JSON.parse(raw) as { at: number; pending: Batch[]; outbox: WorkspaceAction[] }
+      if (!(Date.now() - saved.at < QUEUE_DAYS * 86_400_000) || !Array.isArray(saved.pending) || !Array.isArray(saved.outbox)) return localStorage.removeItem(this.storeKey!)
+      this.pending = saved.pending.filter((b) => b && typeof b.id === 'string' && Array.isArray(b.actions))
+      this.outbox = saved.outbox
+      this.stored = true
+      const count = this.pending.reduce((n, b) => n + b.actions.length, 0) + this.outbox.length
+      if (count) queueMicrotask(() => (this.events.restored?.(count), void this.flush()))
+    } catch {
+      this.persisted = false
+    }
+  }
+
+  /** Keeps the changes on their way in this browser (and forgets them once confirmed). */
+  private persist() {
+    if (!this.storeKey || (!this.stored && this.settled)) return
+    try {
+      if (this.settled) {
+        localStorage.removeItem(this.storeKey)
+        this.stored = false
+      } else {
+        localStorage.setItem(this.storeKey, JSON.stringify({ at: Date.now(), pending: this.pending, outbox: this.outbox }))
+        this.stored = true
+      }
+      this.persisted = true
+    } catch {
+      // Storage off or full: the changes still go out while the tab is open.
+      this.persisted = false
+    }
   }
 
   subscribe = (fn: () => void) => {
@@ -77,6 +127,7 @@ export class SyncEngine {
     return () => this.listeners.delete(fn)
   }
   private emit() {
+    this.persist()
     this.listeners.forEach((fn) => fn())
   }
 

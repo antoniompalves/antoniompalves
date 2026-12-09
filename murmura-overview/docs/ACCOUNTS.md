@@ -110,7 +110,11 @@ the demo uses. In server mode:
    sees (`src/data/sync.ts`). A client never receives another brand's posts.
 4. Refused changes are taken back on screen with a short explanation. While
    offline, changes wait and go when the connection is back (a batch lost on the
-   way is sent again with the same id and applied once).
+   way is sent again with the same id and applied once). The changes still on
+   their way are also kept in the browser's storage, per person and server, so
+   closing the tab or reloading while offline loses nothing. They are sent the
+   next time the app opens, with a notice. They are kept for 7 days, and the
+   server recognises a batch sent again for as long.
 
 Undo puts back only the items an action changed (`revertOf`), so it never
 undoes what a teammate did in the meantime.

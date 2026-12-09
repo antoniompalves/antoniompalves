@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, Building2, KeyRound, LogOut, Mail, Plus, RefreshCw, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Building2, KeyRound, LogOut, Mail, Plus, RefreshCw, ShieldCheck, Sparkles, Wifi, X } from 'lucide-react'
 import { Mesh } from '../AppShell'
 import { useToast } from '../Toast'
 import { Button, IconButton, cn } from '../ui'
@@ -104,6 +104,7 @@ export function AuthGate({ initial, sample, children }: { initial: SessionInfo; 
         session={screen.session}
         signOut={signOut}
         events={{
+          restored: (n) => toast({ text: t.auth.sync.restored(n), icon: Wifi }),
           refused: (message, code) => toast({ text: code === 'forbidden' ? (/brand/.test(message) ? t.auth.sync.refusedBrand : t.auth.sync.refusedRole) : t.auth.sync.refused(message), icon: X }),
           signedOut: (code) => void refresh(code === 'suspended' ? t.auth.signIn.errors.suspended : t.auth.signIn.errors.ended),
           mfaRequired: () => setScreen({ name: 'enroll' }),

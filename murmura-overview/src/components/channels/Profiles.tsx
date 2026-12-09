@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ExternalLink, Globe, Link, Lock, Plus, Trash2 } from 'lucide-react'
+import { ExternalLink, Globe, Link, Lock, Plus, Trash2, Users } from 'lucide-react'
 import { Modal } from '../Modal'
 import { PageTitle, Stat } from '../PageHead'
 import { useToast } from '../Toast'
@@ -10,6 +10,7 @@ import { cleanPostUrl } from '../../data/planner'
 import { brandsFor } from '../../data/scope'
 import { NETWORK_LABEL } from '../../data/selectors'
 import { useWorkspace } from '../../data/store'
+import { api } from '../../data/server'
 import type { Channel, NetworkId } from '../../data/types'
 import { useI18n } from '../../i18n'
 
@@ -29,6 +30,8 @@ export function Profiles({ now }: { now: Date }) {
   const manage = can(ws, me, 'channels.manage')
   const lock = lockTitle(t, ws, me, 'channels.manage')
   const [adding, setAdding] = useState<string | null>(null)
+  const [logging, setLogging] = useState<Channel | null>(null)
+  const logs = manage || can(ws, me, 'analytics.view')
   const brands = brandsFor(ws)
   const networks = new Set(ws.channels.map((c) => c.network))
 
@@ -75,13 +78,17 @@ export function Profiles({ now }: { now: Date }) {
                       <NetIcon network={c.network} size="md" />
                       <span className="grid min-w-0 flex-1">
                         <b className="truncate text-xs font-semibold">{c.handle}</b>
-                        <small className="truncate text-2xs text-muted">{NETWORK_LABEL[c.network]}</small>
+                        <small className="truncate text-2xs text-muted">
+                          {NETWORK_LABEL[c.network]}
+                          {c.followersAt ? ` · ${p.followersLine(t.numbers.compact(c.followers), t.dates.ago(c.followersAt, now))}` : ''}
+                        </small>
                       </span>
                       {c.url && (
                         <a href={c.url} target="_blank" rel="noreferrer noopener" aria-label={p.open} title={p.open} className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-well hover:text-text">
                           <ExternalLink size={17} aria-hidden />
                         </a>
                       )}
+                      {logs && <IconButton label={p.logFollowers(`${NETWORK_LABEL[c.network]} ${c.handle}`)} icon={Users} onClick={() => setLogging(c)} />}
                       {manage && <IconButton label={p.remove(`${NETWORK_LABEL[c.network]} ${c.handle}`)} icon={Trash2} onClick={() => remove(c)} />}
                     </li>
                   ))}
@@ -91,6 +98,7 @@ export function Profiles({ now }: { now: Date }) {
           )
         })}
       </div>
+      {logging && <FollowersDialog channel={logging} now={now} onClose={() => setLogging(null)} />}
       {adding && <AddProfileDialog brandId={adding} now={now} onClose={() => setAdding(null)} />}
     </>
   )
@@ -182,6 +190,62 @@ function AddProfileDialog({ brandId: first, now, onClose }: { brandId: string; n
       <label className="grid gap-1.5">
         <span className="px-0.5 text-2xs font-semibold text-muted">{p.url}</span>
         <input type="url" inputMode="url" value={url} onChange={(e) => (setUrl(e.target.value), setError(''))} placeholder="https://" className={field} />
+      </label>
+    </Modal>
+  )
+}
+
+/**
+ * A profile's followers today, typed in from the network: on the server it
+ * becomes that day's point in the channel's history (the growth charts);
+ * in the demo it only updates the count.
+ */
+function FollowersDialog({ channel, now, onClose }: { channel: Channel; now: Date; onClose: () => void }) {
+  const { t } = useI18n()
+  const p = t.planner.profiles
+  const { dispatch, mode } = useWorkspace()
+  const toast = useToast()
+  const [value, setValue] = useState(channel.followersAt ? String(channel.followers) : '')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    const n = Number(value.replace(/[\s.,]/g, ''))
+    if (!value.trim() || !Number.isInteger(n) || n < 0) return setError(p.needFollowers)
+    setBusy(true)
+    try {
+      if (mode === 'server') await api('POST', `/stats/channel/${channel.id}`, { followers: n })
+      else dispatch({ type: 'channel', id: channel.id, patch: { followers: n, followersAt: new Date(now).toISOString(), followersSource: 'manual' } })
+      toast({ text: p.followersLogged, icon: Users })
+      onClose()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={p.followersTitle(`${NETWORK_LABEL[channel.network]} ${channel.handle}`)}
+      sub={p.followersSub}
+      onSubmit={() => void submit()}
+      error={error}
+      size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t.planner.cancel}
+          </Button>
+          <Button type="submit" icon={Users} disabled={busy}>
+            {t.planner.save}
+          </Button>
+        </>
+      }
+    >
+      <label className="grid gap-1.5">
+        <span className="px-0.5 text-2xs font-semibold text-muted">{p.followers}</span>
+        <input inputMode="numeric" autoFocus value={value} onChange={(e) => (setValue(e.target.value), setError(''))} className={`${field} tabular-nums`} />
       </label>
     </Modal>
   )

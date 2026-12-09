@@ -2423,6 +2423,7 @@ export const ptPT: Messages = {
       errors: { taken: 'Alguém da equipa já usa esse email.', invalid: 'Introduza um nome e um email válido.', brands: 'Escolha pelo menos uma marca.' },
     },
     sync: {
+      restored: (n: number) => (n === 1 ? 'A enviar 1 alteração guardada enquanto estava sem ligação' : `A enviar ${n} alterações guardadas enquanto estava sem ligação`),
       offline: 'Sem ligação. As alterações ficam guardadas quando a ligação voltar.',
       back: 'Ligação restabelecida, alterações guardadas',
       refused: (why: string) => `Não guardado: ${why}`,
@@ -2501,6 +2502,13 @@ export const ptPT: Messages = {
     waitingStat: 'À espera de aprovação',
     ideasStat: 'Ideias novas',
     profiles: {
+      followers: 'Seguidores hoje',
+      followersTitle: (profile: string) => `Seguidores · ${profile}`,
+      followersSub: 'O número de hoje, tirado da rede. Um por dia desenha os gráficos de crescimento; nas contas ligadas o Kataru lê-o sozinho.',
+      followersLine: (count: string, when: string) => `${count} seguidores, ${when}`,
+      logFollowers: (profile: string) => `Registar seguidores de ${profile}`,
+      followersLogged: 'Seguidores registados',
+      needFollowers: 'Escreva o número de seguidores',
       title: 'Perfis',
       sub: 'As contas das marcas em cada rede, para referência: no modo de planeamento nada fica ligado.',
       add: 'Adicionar perfil',

@@ -117,6 +117,8 @@ export async function createKataru(config: Config, deps: KataruDeps) {
   const stats = createStats({ db, hub, now, log, fetch: deps.fetch ?? fetch, metaVersion: config.meta.version, youtubeKey: config.youtubeKey || undefined, source: deps.publisher })
   const statsTimer = setInterval(() => void stats.tick(), 10 * MIN)
   statsTimer.unref?.()
+  const firstStats = setTimeout(() => void stats.tick(), 60_000)
+  firstStats.unref?.()
 
   /* ───── helpers ───── */
 
@@ -510,7 +512,8 @@ export async function createKataru(config: Config, deps: KataruDeps) {
     if (seen) return send(res, 200, { from: Number(seen), to: Number(seen), patch: null, duplicate: true })
     try {
       const change = await hub.apply({ userId: m.user.id, memberId: m.member.id }, body.actions as WorkspaceAction[])
-      if (batch) await accounts.putEphemeral(batch, String(change.to), 10 * MIN)
+      // As long as a browser keeps unsent changes (syncEngine QUEUE_DAYS): a batch it sends again is still recognised.
+      if (batch) await accounts.putEphemeral(batch, String(change.to), 7 * 24 * 60 * MIN)
       send(res, 200, change)
     } catch (e) {
       if (e instanceof Refused) throw new HttpError(e.code === 'forbidden' ? 403 : 400, e.code, e.message, { version: hub.version })
@@ -962,6 +965,24 @@ export async function createKataru(config: Config, deps: KataruDeps) {
         return send(res, 200, { ok: true })
       }
     }
+    m = r.match(/^\/stats\/channel\/([\w:.-]{1,100})$/)
+    if (m) {
+      const m_ = await me(req)
+      const channel = hub.view(m_.member.id).ws.channels.find((c) => c.id === m![1])
+      if (!channel) throw new HttpError(404, 'not_found', 'No such profile')
+      if (method === 'GET') {
+        if (!can(m_.ws, m_.member.id, 'analytics.view') && !can(m_.ws, m_.member.id, 'channels.manage')) throw new HttpError(403, 'forbidden', "Your role can't see these numbers")
+        return send(res, 200, { days: await stats.history('channel' as StatsKind, channel.id) })
+      }
+      if (method === 'POST') {
+        if (!can(m_.ws, m_.member.id, 'channels.manage') && !can(m_.ws, m_.member.id, 'analytics.view')) throw new HttpError(403, 'forbidden', "Your role can't log followers")
+        const body = await readJson(req)
+        const count = Number(body.followers)
+        if (!Number.isInteger(count) || count < 0 || count > 5_000_000_000) throw new HttpError(400, 'invalid', 'Followers must be a whole number')
+        await stats.logFollowers(channel.id, count)
+        return send(res, 200, { ok: true })
+      }
+    }
     m = r.match(/^\/stats\/(post|deliverable)\/([\w:.-]{1,100})(\/refresh)?$/)
     if (m) {
       const m_ = await me(req)
@@ -1016,6 +1037,7 @@ export async function createKataru(config: Config, deps: KataruDeps) {
       clearInterval(dailyTimer)
       clearTimeout(firstDaily)
       clearInterval(statsTimer)
+      clearTimeout(firstStats)
       await hub.close()
     },
     sessionHash,

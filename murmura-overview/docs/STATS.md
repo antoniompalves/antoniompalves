@@ -80,6 +80,43 @@ Connections made before this feature lack the insights permissions. Connect
 them again on Channels so the networks ask for the new permissions. Meta and
 TikTok grant these permissions to the public only after App Review.
 
+## The channels' growth
+
+The growth charts on the overview, on Analytics and on Channels now draw
+real history: new followers per day, and views and interactions per day.
+The demo keeps its sample history.
+
+Once a day, the server records each profile's follower count:
+
+- **Read by itself** from the brand's connected accounts: Instagram
+  (`followers_count`), Facebook Page (`followers_count`), Threads
+  (`followers_count` insight) and TikTok (`follower_count`, which needs the
+  `user.info.stats` permission). It also reads YouTube's subscriber count from
+  a connected channel, or, with `YOUTUBE_API_KEY`, from the profile's link or
+  @handle (public).
+- **Typed in** on Profiles with the "Log followers" button. This covers
+  LinkedIn, X, Pinterest, and every network except YouTube in planner mode.
+  One a day is enough. A gap is filled with the last count, so the growth
+  shows on the day a new count arrives.
+
+A profile is matched to its connected account by network and handle, or by
+page name.
+
+Every count goes into `kt_stats` (kind `channel`). The views and interactions
+per day come from the post numbers already recorded: how much each running
+total grew that day, by network and by brand.
+
+After the daily read, and after each count typed in, the server rebuilds the
+last 180 days from these records and sends them to everyone. The rebuild
+covers new followers, views and interactions per day per network, gains and
+curves per profile for 7, 30 and 90 days, and each profile's latest count. It
+only replaces the history once there is something recorded, so a sample
+workspace keeps its sample charts until real numbers arrive.
+
+`POST /api/stats/channel/{id}` with `{ followers }` logs a count, and needs
+`channels.manage` or `analytics.view`. `GET /api/stats/channel/{id}` returns
+the days.
+
 ## API
 
 - `POST /api/stats/{post|deliverable}/{id}/refresh` reads the link now and
