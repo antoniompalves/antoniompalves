@@ -31,7 +31,7 @@ return [
     // Sister brand for individuals (B2C)
     'b2c_name'       => 'Treino Inteligência Emocional',
     'b2c_url'        => 'https://treinointeligenciaemocional.com/',
-    'b2c_agenda_url' => 'https://treinointeligenciaemocional.com/agenda-2/', // update when the new B2C site goes live
+    'b2c_agenda_url' => 'https://treinointeligenciaemocional.com/agenda-formativa/',
 
     // Sister brand for children, families and schools
     'kids_name'      => 'Emoty Games',

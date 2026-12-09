@@ -1,34 +1,25 @@
 <?php
 /**
- * "Formação com App": training programme with the practice app + management report.
- * Same 8-part structure as every programme page (see templates/course.php); copy in content/app-programme.php.
- * @var array $course  this programme's entry in content/courses.php
+ * The follow-up app page: the app every programme uses (common base + each programme's modules) and the management report.
+ * Same 8-part structure as the programme pages (see templates/course.php); copy in content/app-programme.php.
+ * Parts 3–4 show the 8-session Emotional Intelligence path as an example.
+ * @var array $course  the app's entry in content/courses.php ('listed' => false)
  */
 $P = require ROOT . '/content/app-programme.php';
 $L = lang();
 $ids = chapter_ids();
-$site = rtrim(absolute(url('home', cfg('default_lang'))), '/');
 $img = fn(string $n) => asset('assets/img/app/' . $n . '.webp');
 $GLOBALS['page_title_full'] = t('seo.programme.title');
 $GLOBALS['page_desc'] = t('seo.programme.desc');
-$GLOBALS['jsonld'][] = [
-    '@type' => 'Course',
-    'name' => t('programme.name'),
-    'description' => t('seo.programme.desc'),
-    'url' => absolute(url('courses', null, $course['slug'][$L])),
-    'inLanguage' => 'pt-PT',
-    'provider' => ['@id' => $site . '/#org'],
-    'instructor' => ['@id' => $site . '/#paulo'],
-    'educationalLevel' => 'Professional',
-    'about' => $L === 'pt' ? 'Inteligência Emocional' : 'Emotional Intelligence',
-    'syllabusSections' => array_map(fn($s, $i) => ['@type' => 'Syllabus', 'name' => ($i + 1) . '. ' . tr($s)], $P['sessions'], array_keys($P['sessions'])),
-    'hasCourseInstance' => [['@type' => 'CourseInstance', 'courseMode' => ['Onsite', 'Online', 'Blended'], 'instructor' => ['@id' => $site . '/#paulo']]],
-];
 $GLOBALS['jsonld'][] = [
     '@type' => 'FAQPage',
     'mainEntity' => array_map(fn($f) => ['@type' => 'Question', 'name' => tr($f[0]), 'acceptedAnswer' => ['@type' => 'Answer', 'text' => tr($f[1])]], $P['faq']),
 ];
 $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '</p>';
+// Programmes with their own page, by id (for the modules block and the links under each challenge)
+$progs = [];
+foreach (programmes() as $c) if (!empty($c['detail'])) $progs[$c['id']] = $c;
+$prog_link = fn(array $c) => '<a class="chip chip-link" href="' . e(url('courses', null, $c['slug'][$L])) . '">' . e(tr($c['short'])) . '</a>';
 ?>
 <section class="hero hero-page hero-app">
   <div class="hero-glow" aria-hidden="true"></div>
@@ -85,11 +76,43 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
       </div>
     </div>
   </section>
+
+  <section class="section section-paper" id="<?= $L === 'pt' ? 'base-comum' : 'common-base' ?>">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow"><?= e(t('programme.base.k')) ?></p>
+        <h2 class="display"><?= e(t('programme.base.h')) ?></h2>
+        <p class="section-lead"><?= e(t('programme.base.p')) ?></p>
+      </header>
+      <div class="care base">
+        <div class="care-col reveal">
+          <h3 class="care-k"><?= e(t('programme.base.a')) ?></h3>
+          <ul class="care-list">
+            <?php foreach ($P['base'] as [$ic, $h, $p]): ?>
+              <li><span class="pillar-ic"><?= icon($ic, 20) ?></span><div><h4><?= e(tr($h)) ?></h4><p><?= e(tr($p)) ?></p></div></li>
+            <?php endforeach; ?>
+          </ul>
+        </div>
+        <div class="care-col reveal">
+          <h3 class="care-k"><?= e(t('programme.base.b')) ?></h3>
+          <ul class="base-progs">
+            <?php foreach ($progs as $c): $sk = programme_data($c['id'])['skills'][$L] ?? []; ?>
+              <li>
+                <a class="base-prog" href="<?= e(url('courses', null, $c['slug'][$L])) ?>"><?= e(tr($c['title'])) ?> <?= icon('arrow', 15) ?></a>
+                <?php if ($sk): ?><ul class="chips"><?php foreach ($sk as $k): ?><li class="chip"><?= e($k) ?></li><?php endforeach; ?></ul><?php endif; ?>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+          <p class="fineprint base-note"><?= e(t('programme.base.note')) ?></p>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <!-- 2 · Business challenges (sourced) → how the programme answers -->
 <div class="chapter" id="<?= e($ids[1]) ?>" data-chapter>
-  <section class="section section-paper">
+  <section class="section">
     <div class="wrap">
       <?= chapter_head(2, t('programme.ch.h'), t('programme.ch.p')) ?>
       <div class="chall">
@@ -99,10 +122,11 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
             <h3><?= e(tr($c['h'])) ?></h3>
             <p class="chall-fact"><strong><?= e(tr($c['n'])) ?></strong> <?= e(tr($c['fact'])) ?> <a class="src" href="<?= e($c['url']) ?>" target="_blank" rel="noopener"><?= e($c['src']) ?></a></p>
             <div class="chall-fix">
-              <p class="pain-k"><?= icon('check', 16) ?><?= e(t('programme.problem.fix')) ?></p>
+              <p class="pain-k"><?= icon('check', 16) ?><?= e(t('programme.ch.fix')) ?></p>
               <p><?= e(tr($c['fix'])) ?></p>
-              <?php if ($c['sessions']): ?>
-                <ul class="obj-sessions"><?php foreach ($c['sessions'] as $n): ?><li><b><?= $n ?></b><?= e(tr($P['sessions'][$n - 1])) ?></li><?php endforeach; ?></ul>
+              <?php $links = array_filter(array_map(fn($id) => $progs[$id] ?? null, $c['progs'] ?? [])); if ($links): ?>
+                <p class="chall-progs-k"><?= e(t('programme.ch.progs')) ?></p>
+                <ul class="chips chall-progs"><?php foreach ($links as $pc): ?><li><?= $prog_link($pc) ?></li><?php endforeach; ?></ul>
               <?php endif; ?>
             </div>
           </article>
@@ -114,8 +138,9 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
 
 <!-- 3 · Objectives and skills -->
 <div class="chapter" id="<?= e($ids[2]) ?>" data-chapter>
-  <section class="section">
+  <section class="section section-paper">
     <div class="wrap">
+      <p class="example-tag reveal"><?= icon('spark', 14) ?><?= e(t('programme.example')) ?></p>
       <?= chapter_head(3, t('programme.obj.h'), t('programme.obj.p')) ?>
       <div class="comp">
         <div class="comp-col reveal">
@@ -159,8 +184,9 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
 
 <!-- 4 · Training content: the 8 sessions and the challenge modules -->
 <div class="chapter" id="<?= e($ids[3]) ?>" data-chapter>
-  <section class="section section-paper">
+  <section class="section">
     <div class="wrap">
+      <p class="example-tag reveal"><?= icon('spark', 14) ?><?= e(t('programme.example')) ?></p>
       <?= chapter_head(4, t('programme.cont.h'), t('programme.cont.p')) ?>
       <ol class="sess">
         <?php foreach ($P['sessions'] as $i => $s): ?>
@@ -177,7 +203,7 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
 
 <!-- 5 · Learning methodology: how it works, the participant app, why it holds up -->
 <div class="chapter" id="<?= e($ids[4]) ?>" data-chapter>
-  <section class="section">
+  <section class="section section-paper">
     <div class="wrap">
       <?= chapter_head(5, t('programme.how.h')) ?>
       <ol class="tl">
@@ -192,7 +218,7 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
     </div>
   </section>
 
-  <section class="section section-paper" id="app">
+  <section class="section" id="app">
     <div class="wrap">
       <header class="section-head reveal">
         <p class="eyebrow"><?= e(t('programme.app.k')) ?></p>
@@ -230,7 +256,7 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
     </div>
   </section>
 
-  <section class="section">
+  <section class="section section-paper">
     <div class="wrap">
       <header class="section-head reveal">
         <p class="eyebrow"><?= e(t('programme.problem.k')) ?></p>
@@ -268,7 +294,7 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
 
 <!-- 6 · Format and organisation -->
 <div class="chapter" id="<?= e($ids[5]) ?>" data-chapter>
-  <section class="section section-paper">
+  <section class="section">
     <div class="wrap">
       <?= chapter_head(6, t('programme.fmt.h')) ?>
       <div class="fmt">
@@ -283,7 +309,7 @@ $demo = '<p class="demo-note">' . icon('spark', 14) . e(t('programme.demo')) . '
 
 <!-- 7 · Customisation and follow-up: management dashboard, reports, confidentiality, measurement -->
 <div class="chapter" id="<?= e($ids[6]) ?>" data-chapter>
-  <section class="section">
+  <section class="section section-paper">
     <div class="wrap">
       <?= chapter_head(7, t('programme.care.h'), t('programme.care.p')) ?>
       <?php partial('prog-care', ['diagnosis' => tr($P['diagnosis']['p']), 'diagnosis_h' => tr($P['diagnosis']['h']), 'follow' => []]); ?>

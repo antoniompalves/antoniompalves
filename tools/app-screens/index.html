@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ecrãs de demonstração</title>
-<!-- Demo screens for the "Formação com App" page. Uses the live app stylesheet and logos.
+<!-- Demo screens for the "Formação com App" page. Uses the live app stylesheets (base + EQ Training brand layer) and logos.
      Edit the data arrays in the <script> at the bottom, then run: node shoot.js -->
-<link rel="stylesheet" href="https://formacao.treinointeligenciaemocional.com/assets/css/app.css">
+<link rel="stylesheet" href="https://formacao.eqtraining.pt/assets/css/app.css">
+<link rel="stylesheet" href="https://formacao.eqtraining.pt/assets/css/marca-eq.css">
 <style>
   /* Each screen is captured on its own; fixed elements are pinned inside the frame */
   body { background: #fff; }
   .screen { position: relative; overflow: hidden; background: var(--bg); margin: 0 0 40px; }
   .phone { width: 390px; height: 844px; }
   .phone .conteudo { padding: .9rem .8rem 6rem; }
-  .phone .bottomnav { position: absolute; left: 0; right: 0; bottom: 0; transform: none; max-width: none; border-radius: 0; }
+  .phone .bottomnav { position: absolute; left: 10px; right: 10px; bottom: 10px; transform: none; max-width: none; width: auto; }
   .desk { width: 1280px; }
   .a4wrap { background: #DDE3EC; padding: 0; width: 794px; }
   .a4wrap .a4 { margin: 0; box-shadow: none; width: 794px; min-height: 1123px; }
@@ -22,7 +23,7 @@
   .ola { font-size: .9rem; color: var(--mudo); margin: .2rem 0 .7rem; }
   .ola strong { color: var(--navy); }
   .phone .marca-sub { display: none; }
-  .phone .marca-simbolo { height: 30px; } .phone .marca-letras { height: 26px; }
+  .phone .marca-eq { height: 16px; }
   .phone .display { font-size: 1.45rem; }
   .phone .prog-grelha { flex-direction: column; align-items: stretch; gap: .8rem; }
   .phone .prog-grelha .anel { align-self: center; }
@@ -33,8 +34,9 @@
   .phone .card { padding: .95rem .9rem; }
   .phone .card + .card { margin-top: .8rem; }
   textarea { resize: none; line-height: 1.45; }
-  .demo-tag { position: absolute; top: 10px; right: 10px; z-index: 99; background: rgba(20,38,63,.85); color: #F5B81C; font: 700 10px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; }
-  .phone .demo-tag { top: 20px; right: 64px; }
+  .demo-tag { position: absolute; top: 10px; right: 10px; z-index: 99; background: rgba(6,26,58,.88); color: #7CC0FF; font: 700 10px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; }
+  .phone .demo-tag { top: 80px; right: 12px; }
+  .phone .conteudo { padding-top: 2.6rem; }
   .desk .demo-tag { top: 30px; right: auto; left: 50%; transform: translateX(-50%); }
   .ses-grid { display:grid; grid-template-columns: repeat(8,1fr); gap:.5rem; align-items:end; }
   .ses-grid .adesao-barra { height: 80px; max-width: 48px; }
@@ -57,36 +59,34 @@
 <!-- ============ 1. HOJE (participante) ============ -->
 <section class="screen phone" id="s-hoje">
   <header class="topo"><div class="topo-in">
-    <span class="marca"><img class="marca-simbolo" src="https://formacao.treinointeligenciaemocional.com/assets/img/simbolo-ouro.svg" alt=""><img class="marca-letras" src="https://formacao.treinointeligenciaemocional.com/assets/img/marca-branco.svg" alt=""></span>
-    <nav class="topo-nav"><span class="topo-nome">Ana</span></nav>
+    <span class="marca"><img class="marca-eq" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="" width="159" height="19"><span class="marca-sub">Formação · Paulo Moreira</span></span>
+    <nav class="topo-nav"><details class="menu-nome"><summary><span class="menu-inicial">A</span><span class="topo-nome">Ana</span><span class="menu-seta"></span></summary></details></nav>
   </div></header>
   <main class="conteudo com-bottomnav">
-    <p class="ola">Bom dia, <strong>Ana</strong>. Tens 1 desafio para hoje e 1 por recuperar.</p>
-    <div class="card desafio-card">
-      <div class="carr-topo">
-        <button class="carr-seta" disabled>‹</button>
-        <div class="carr-conta"><strong>Hoje</strong> · desafio 3 de 7<br>Módulo 4 · Empatia</div>
-        <button class="carr-seta">›</button>
+    <div class="painel hoje" style="display:flex;flex-direction:column;gap:.8rem">
+      <section class="hero"><div class="hero-txt"><p class="olho">Segunda, 23 de março</p><h1>Bom dia, Ana.</h1><p>Um desafio para hoje e um por recuperar.</p></div></section>
+      <div class="card tira">
+        <div class="tira-cab"><h2>Módulo 4 · Empatia</h2><span class="tira-conta">2/7</span></div>
+        <ul class="tira-dias">
+          <li><span class="tira-dia t-feito"><em>qua</em><b><svg class="icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></span></li>
+          <li><span class="tira-dia t-aberto"><em>qui</em><b>19</b></span></li>
+          <li><span class="tira-dia t-feito"><em>sex</em><b><svg class="icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b></span></li>
+          <li><span class="tira-dia t-hoje e-hoje"><em>seg</em><b>23</b></span></li>
+          <li><span class="tira-dia t-futuro"><em>ter</em><b>24</b></span></li>
+          <li><span class="tira-dia t-futuro"><em>qua</em><b>25</b></span></li>
+          <li><span class="tira-dia t-futuro"><em>qui</em><b>26</b></span></li>
+        </ul>
+        <p class="tira-nota mudo">O desafio de quinta ainda se recupera até dia 26.</p>
       </div>
-      <div class="desafio-topo"><span class="etiqueta">Desafio do dia</span><span class="pill pill-prazo">até 25 mar</span></div>
-      <h2 class="desafio-titulo">Ouvir antes de responder</h2>
-      <p class="desafio-texto">Numa conversa de hoje, antes de dares a tua opinião, resume por palavras tuas o ponto de vista da outra pessoa e pergunta se percebeste bem.</p>
-      <div class="resposta-desafio">
-        <label>O que fizeste e o que observaste?</label>
-        <textarea rows="4">Na reunião de equipa resumi a proposta do Rui antes de discordar. Ele acrescentou um ponto que eu não tinha percebido e a conversa ficou muito mais calma.</textarea>
-        <p class="campo-nota mudo">Duas ou três frases chegam. Só tu e o formador as veem.</p>
-      </div>
-      <button class="check-grande"><span class="check-circulo"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="check-txt">Marcar como cumprido</span></button>
-      <div class="carr-pontos"><span class="carr-ponto ativo"></span><span class="carr-ponto"></span></div>
-    </div>
-    <div class="card">
-      <h2>O teu progresso</h2>
-      <div class="prog-grelha">
-        <div class="anel" style="--deg: 148deg"><div class="anel-in"><strong>41%</strong><span>do programa</span></div></div>
-        <div class="prog-tiles">
-          <div class="tile"><div class="tile-valor">20<span class="mudo"> / 24</span></div><div class="tile-label">Desafios cumpridos</div></div>
-          <div class="tile"><div class="tile-valor">4<span class="mudo"> / 8</span></div><div class="tile-label">Sessões feitas</div></div>
+      <div class="card desafio-card">
+        <div class="desafio-topo"><span class="etiqueta">Desafio do dia</span><span class="pill pill-prazo">até 30 mar</span></div>
+        <h2 class="desafio-titulo">Ouvir antes de responder</h2>
+        <p class="desafio-texto">Numa conversa de hoje, antes de dares a tua opinião, resume por palavras tuas o ponto de vista da outra pessoa e pergunta se percebeste bem.</p>
+        <div class="resposta-desafio">
+          <label>O que fizeste e o que observaste?</label>
+          <textarea rows="4">Na reunião de equipa resumi a proposta do Rui antes de discordar. Ele acrescentou um ponto que eu não tinha percebido e a conversa ficou muito mais calma.</textarea>
         </div>
+        <button class="check-grande"><span class="check-circulo"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="check-txt">Marcar como cumprido</span></button>
       </div>
     </div>
   </main>
@@ -103,8 +103,8 @@
 <!-- ============ 2. DESAFIOS (participante) ============ -->
 <section class="screen phone" id="s-desafios">
   <header class="topo"><div class="topo-in">
-    <span class="marca"><img class="marca-simbolo" src="https://formacao.treinointeligenciaemocional.com/assets/img/simbolo-ouro.svg" alt=""><img class="marca-letras" src="https://formacao.treinointeligenciaemocional.com/assets/img/marca-branco.svg" alt=""></span>
-    <nav class="topo-nav"><span class="topo-nome">Ana</span></nav>
+    <span class="marca"><img class="marca-eq" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="" width="159" height="19"><span class="marca-sub">Formação · Paulo Moreira</span></span>
+    <nav class="topo-nav"><details class="menu-nome"><summary><span class="menu-inicial">A</span><span class="topo-nome">Ana</span><span class="menu-seta"></span></summary></details></nav>
   </div></header>
   <main class="conteudo com-bottomnav">
     <h1 class="display">Desafios</h1>
@@ -136,8 +136,8 @@
 <!-- ============ 3. DIÁRIO (participante) ============ -->
 <section class="screen phone" id="s-diario">
   <header class="topo"><div class="topo-in">
-    <span class="marca"><img class="marca-simbolo" src="https://formacao.treinointeligenciaemocional.com/assets/img/simbolo-ouro.svg" alt=""><img class="marca-letras" src="https://formacao.treinointeligenciaemocional.com/assets/img/marca-branco.svg" alt=""></span>
-    <nav class="topo-nav"><span class="topo-nome">Ana</span></nav>
+    <span class="marca"><img class="marca-eq" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="" width="159" height="19"><span class="marca-sub">Formação · Paulo Moreira</span></span>
+    <nav class="topo-nav"><details class="menu-nome"><summary><span class="menu-inicial">A</span><span class="topo-nome">Ana</span><span class="menu-seta"></span></summary></details></nav>
   </div></header>
   <main class="conteudo com-bottomnav">
     <h1 class="display">Diário</h1>
@@ -161,20 +161,22 @@
 <!-- ============ 4. RESULTADOS (participante) ============ -->
 <section class="screen phone" id="s-resultados">
   <header class="topo"><div class="topo-in">
-    <span class="marca"><img class="marca-simbolo" src="https://formacao.treinointeligenciaemocional.com/assets/img/simbolo-ouro.svg" alt=""><img class="marca-letras" src="https://formacao.treinointeligenciaemocional.com/assets/img/marca-branco.svg" alt=""></span>
-    <nav class="topo-nav"><span class="topo-nome">Ana</span></nav>
+    <span class="marca"><img class="marca-eq" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="" width="159" height="19"><span class="marca-sub">Formação · Paulo Moreira</span></span>
+    <nav class="topo-nav"><details class="menu-nome"><summary><span class="menu-inicial">A</span><span class="topo-nome">Ana</span><span class="menu-seta"></span></summary></details></nav>
   </div></header>
   <main class="conteudo com-bottomnav">
-    <h1 class="display">A tua evolução</h1>
-    <div class="nota-info" style="margin-top:0">Início e fim do programa, de 1 a 5. Não há resultados «bons» ou «maus»: o que interessa é o que mudou.</div>
-    <div class="card">
-      <h2>Como me vejo</h2>
-      <div class="ev-leg"><span><i style="background:var(--navy-claro)"></i>Início</span><span><i style="background:var(--gold)"></i>Fim</span></div>
-      <div id="ind-wleis"></div>
-    </div>
-    <div class="card">
-      <h2>O que fiz nas últimas duas semanas</h2>
-      <div id="ind-beh"></div>
+    <div class="painel evolucao">
+      <p class="olho">Início e fim do programa</p>
+      <h1 class="display">A tua evolução</h1>
+      <div class="card resumo-evolucao"><div id="ind-resumo"></div></div>
+      <div class="card">
+        <h2>Como me vejo</h2>
+        <div class="halteres"><div class="hl-legenda"><span><i class="hl-pre"></i>Início</span><span><i class="hl-pos"></i>Fim</span></div><div id="ind-wleis"></div></div>
+      </div>
+      <div class="card">
+        <h2>O que fiz nas últimas duas semanas</h2>
+        <div class="halteres" id="ind-beh"></div>
+      </div>
     </div>
   </main>
   <span class="demo-tag">Dados de demonstração</span>
@@ -182,41 +184,33 @@
 </section>
 
 <!-- ============ 5. PAINEL DA DIREÇÃO (desktop) ============ -->
-<section class="screen desk" id="s-direcao">
+<section class="screen desk" id="s-direcao" style="height:872px">
   <header class="topo"><div class="topo-in">
-    <span class="marca"><img class="marca-simbolo" src="https://formacao.treinointeligenciaemocional.com/assets/img/simbolo-ouro.svg" alt=""><img class="marca-letras" src="https://formacao.treinointeligenciaemocional.com/assets/img/marca-branco.svg" alt=""><span class="marca-sub">Formação · Paulo Moreira</span></span>
-    <nav class="topo-nav"><span class="topo-nome">Direção · Empresa Exemplo</span></nav>
+    <span class="marca"><img class="marca-eq" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="" width="159" height="19"><span class="marca-sub">Formação · Paulo Moreira</span></span>
+    <nav class="topo-nav"><details class="menu-nome"><summary><span class="menu-inicial">E</span><span class="topo-nome">Empresa Exemplo</span><span class="menu-seta"></span></summary></details></nav>
   </div></header>
   <main class="conteudo">
-    <div class="largo">
-      <div class="admin-cab">
-        <div><h1 class="display" style="margin:0">Painel da direção</h1><p class="mudo">Turma de março a maio · resultados sempre agregados, nunca individuais</p></div>
-        <button class="btn btn-gold">Gerar relatório em PDF</button>
+    <div class="largo painel-empresa" style="display:flex;flex-direction:column;gap:1rem">
+      <section class="hero" style="padding:1.6rem 2.2rem"><div class="hero-txt"><p class="olho">Turma de março a maio · Empresa Exemplo</p><h1>Painel da direção</h1><p>Resultados sempre agregados, nunca individuais.</p></div><button class="btn btn-gold">Gerar relatório em PDF</button></section>
+      <div class="leituras">
+        <div class="card leitura"><span class="olho">Participantes</span><strong>20</strong><span class="leitura-o-que">inscritos na turma</span></div>
+        <div class="card leitura"><span class="olho">Questionários</span><strong>18<i> nos dois</i></strong><span class="leitura-o-que">19 no início · 18 no fim</span></div>
+        <div class="card leitura"><span class="olho">Assiduidade</span><strong>88<i>%</i></strong><span class="leitura-o-que">média das 8 sessões</span></div>
+        <div class="card leitura"><span class="olho">Satisfação</span><strong>4,7<i> / 5</i></strong><span class="leitura-o-que">avaliação final</span></div>
       </div>
-      <div class="tiles-linha">
-        <div class="tile"><div class="tile-label">Participantes</div><div class="tile-valor">20</div><div class="tile-sub">inscritos na turma</div></div>
-        <div class="tile"><div class="tile-label">Questionário inicial</div><div class="tile-valor">19</div><div class="tile-sub">respostas</div></div>
-        <div class="tile"><div class="tile-label">Questionário final</div><div class="tile-valor">18</div><div class="tile-sub">respostas</div></div>
-        <div class="tile"><div class="tile-label">Nos dois momentos</div><div class="tile-valor">18</div><div class="tile-sub">base da comparação</div></div>
-        <div class="tile"><div class="tile-label">Assiduidade média</div><div class="tile-valor">88%</div><div class="tile-sub">8 sessões</div></div>
-        <div class="tile"><div class="tile-label">Satisfação</div><div class="tile-valor">4,7<span class="mudo" style="font-size:.85rem"> / 5</span></div><div class="tile-sub">avaliação final</div></div>
-      </div>
+      <nav class="indice"><a>Participação</a><a>Desafios</a><a>Sessões</a><a>Evolução</a><a>Avaliação</a></nav>
       <div class="duas-colunas">
         <div class="card">
           <h2>Adesão aos desafios, por módulo</h2>
           <p class="mudo" style="margin-bottom:.8rem">Percentagem de desafios cumpridos pelo grupo</p>
           <div class="adesao-grelha" id="adesao"></div>
-          <h2 style="margin-top:1.6rem">Assiduidade por sessão</h2>
-          <p class="mudo" style="margin-bottom:.8rem">Percentagem de participantes presentes · média 88%</p>
-          <div class="ses-grid" id="sessoes"></div>
         </div>
         <div class="card">
           <h2>Evolução do grupo · Como me vejo</h2>
-          <div class="ev-leg"><span><i style="background:var(--navy-claro)"></i>Média no início</span><span><i style="background:var(--gold)"></i>Média no fim</span><span>n = 18</span></div>
-          <div id="dir-wleis"></div>
+          <div class="halteres"><div class="hl-legenda"><span><i class="hl-pre"></i>Média no início</span><span><i class="hl-pos"></i>Média no fim</span><span class="mudo">n = 18</span></div><div id="dir-wleis"></div></div>
         </div>
       </div>
-      <div class="nota-info">Nenhum resultado é mostrado com menos de cinco respostas. As respostas escritas da avaliação final aparecem sem nome e por ordem aleatória.</div>
+      <div class="nota-info" style="margin:0">Nenhum resultado é mostrado com menos de cinco respostas. As respostas escritas da avaliação final aparecem sem nome e por ordem aleatória.</div>
     </div>
   </main>
   <span class="demo-tag">Dados de demonstração</span>
@@ -226,8 +220,8 @@
 <section class="screen a4wrap" id="s-relatorio">
   <div class="a4">
     <div class="print-cab">
-      <img class="print-logo" src="https://formacao.treinointeligenciaemocional.com/assets/img/logotipo.svg" alt="">
-      <div class="print-cab-info"><h1>Relatório do programa</h1><p>Treino de Inteligência Emocional · resultados agregados da turma</p></div>
+      <img class="print-logo" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="">
+      <div class="print-cab-info"><h1>Relatório do programa</h1><p>Inteligência Emocional para Equipas e Líderes · resultados agregados da turma</p></div>
     </div>
     <div class="print-id">
       <div><span>Empresa</span>Empresa Exemplo, S.A.</div>
@@ -256,7 +250,7 @@
       <blockquote class="citacao">Os desafios diários obrigaram-me a aplicar no próprio dia. Foi isso que fez a diferença.</blockquote>
       <blockquote class="citacao">Passei a preparar as conversas difíceis em vez de as evitar.</blockquote>
     </div>
-    <div class="print-rodape"><strong>Treino Inteligência Emocional</strong>Formação · Paulo Moreira</div>
+    <div class="print-rodape"><strong>EQ Training</strong>Formação · Paulo Moreira</div>
   </div>
 </section>
 
@@ -264,7 +258,7 @@
 <section class="screen a4wrap" id="s-individual">
   <div class="a4">
     <div class="print-cab">
-      <img class="print-logo" src="https://formacao.treinointeligenciaemocional.com/assets/img/logotipo.svg" alt="">
+      <img class="print-logo" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="">
       <div class="print-cab-info"><h1>Relatório individual de evolução</h1><p>Documento pessoal · só para o participante</p></div>
     </div>
     <div class="print-id">
@@ -277,7 +271,7 @@
     <table class="print-tabela" id="ind-tab1"><tr><th>Dimensão</th><th class="num">Início</th><th class="num">Fim</th><th class="num">Variação</th></tr></table>
     <h2>O que fiz nas últimas duas semanas</h2>
     <table class="print-tabela" id="ind-tab2"><tr><th>Competência</th><th class="num">Início</th><th class="num">Fim</th><th class="num">Variação</th></tr></table>
-    <div class="print-rodape"><strong>Treino Inteligência Emocional</strong>Formação · Paulo Moreira</div>
+    <div class="print-rodape"><strong>EQ Training</strong>Formação · Paulo Moreira</div>
   </div>
 </section>
 
@@ -285,13 +279,13 @@
 <section class="screen a4wrap land" id="s-certificado">
   <div class="a4 a4-paisagem certificado">
     <div class="cert-moldura">
-      <img class="cert-logo" src="https://formacao.treinointeligenciaemocional.com/assets/img/logotipo.svg" alt="">
+      <img class="cert-logo" src="https://formacao.eqtraining.pt/assets/img/eq/logo.svg" alt="">
       <div>
         <p class="cert-pretitulo">Certificado de participação</p>
         <p class="cert-nome">Ana Exemplo</p>
-        <p class="cert-texto">participou no programa <strong>Treino de Inteligência Emocional</strong>, com 8 sessões de treino e 7 módulos de desafios aplicados ao trabalho, realizado para a Empresa Exemplo, S.A., entre março e maio.</p>
+        <p class="cert-texto">participou no programa <strong>Inteligência Emocional para Equipas e Líderes</strong>, com 8 sessões de treino e 7 módulos de desafios aplicados ao trabalho, realizado para a Empresa Exemplo, S.A., entre março e maio.</p>
       </div>
-      <div class="cert-emissor"><strong>Treino Inteligência Emocional</strong><span>Formação · Paulo Moreira</span></div>
+      <div class="cert-emissor"><strong>EQ Training</strong><span>Formação · Paulo Moreira</span></div>
     </div>
   </div>
 </section>
@@ -300,7 +294,7 @@
 <section class="screen desk" id="s-projecao" style="height:720px">
   <div class="projecao" style="min-height:720px">
     <div class="proj-topo">
-      <div class="proj-marca"><img src="https://formacao.treinointeligenciaemocional.com/assets/img/simbolo-ouro.svg" alt="" height="38"><img src="https://formacao.treinointeligenciaemocional.com/assets/img/marca-branco.svg" alt="" height="36"></div>
+      <div class="proj-marca"><img class="marca-eq" src="https://formacao.eqtraining.pt/assets/img/eq/logo-branco.svg" alt=""></div>
       <span class="proj-turma">Sessão 6 · Regulação Emocional</span>
     </div>
     <div class="proj-main">
@@ -328,14 +322,20 @@ const IB = [[3.4,4.0],[3.6,3.9],[3.8,4.3],[3.2,3.7],[3.9,4.0],[2.8,3.5],[3.0,3.6
 const f = v => v.toFixed(1).replace('.', ',');
 const d = (a,b) => { const x = Math.round((b-a)*10)/10; return (x > 0 ? '+' : x < 0 ? '−' : '') + f(Math.abs(x)); };
 const chip = (a,b) => { const x = b-a; return `<span class="chip ${x > 0.05 ? 'chip-sobe' : x < -0.05 ? 'chip-desce' : 'chip-neutro'}">${d(a,b)}</span>`; };
-const dupla = (names, data) => names.map((n,i) => `<div class="dupla"><div class="dupla-cab"><span>${n}</span>${chip(...data[i])}</div>
-  <div class="dupla-item"><i>Início</i><div class="barra-track"><div class="barra-fill barra-navy" style="width:${data[i][0]/5*100}%"></div></div><b>${f(data[i][0])}</b></div>
-  <div class="dupla-item"><i>Fim</i><div class="barra-track"><div class="barra-fill barra-gold" style="width:${data[i][1]/5*100}%"></div></div><b>${f(data[i][1])}</b></div></div>`).join('');
-document.getElementById('ind-wleis').innerHTML = dupla(W, IW);
-document.getElementById('dir-wleis').innerHTML = dupla(W, WD);
-document.getElementById('ind-beh').innerHTML = dupla(B.slice(0,3), IB.slice(0,3));
-document.getElementById('sessoes').innerHTML = [95,90,90,85,90,85,80,90].map((v,i) => `<div class="adesao-col terminada"><strong>${v}%</strong><div class="adesao-barra"><div style="height:${v}%"></div></div><span>S${i+1}</span></div>`).join('');
-document.querySelectorAll('.dupla-item i').forEach(i => i.style.width = '40px');
+// Before/after rows ("halteres"), scale 1 to 5
+const pos = v => ((v - 1) / 4 * 100).toFixed(1) + '%';
+const frase = (a, b) => { const x = Math.round((b - a) * 10) / 10; return x > 0 ? `Subiu ${f(x)} ${x === 1 ? 'ponto' : 'pontos'}.` : x < 0 ? `Desceu ${f(-x)}: um olhar mais exigente também conta.` : 'Ficou igual.'; };
+const hl = (n, a, b, big) => { const x = b - a, cls = x > 0.05 ? 'hl-bom' : x < -0.05 ? 'hl-desce' : 'hl-igual';
+  return `<div class="haltere ${cls}"><p class="hl-nome">${n}</p>
+  <div class="hl-numeros"><span><em>Início</em><b>${f(a)}</b></span><span class="hl-seta">→</span><span class="hl-fim"><em>Fim</em><b>${f(b)}</b></span></div>
+  <div class="hl-pista"><span class="hl-eixo"></span><span class="hl-liga" style="left:${pos(Math.min(a,b))};width:${(Math.abs(b-a)/4*100).toFixed(1)}%"></span><span class="hl-ponto hl-pre" style="left:${pos(a)}"></span><span class="hl-ponto hl-pos" style="left:${pos(b)}"></span></div>
+  ${big ? `<p class="hl-frase">${frase(a,b)}</p>` : ''}</div>`; };
+const hls = (names, data) => names.map((n,i) => hl(n, ...data[i])).join('');
+const avg = a => a.reduce((s,x) => s + x, 0) / a.length;
+document.getElementById('ind-resumo').innerHTML = hl('Inteligência emocional, no total', avg(IW.map(x=>x[0])), avg(IW.map(x=>x[1])), true);
+document.getElementById('ind-wleis').innerHTML = hls(W, IW);
+document.getElementById('dir-wleis').innerHTML = hls(W, WD);
+document.getElementById('ind-beh').innerHTML = hls(B.slice(0,3), IB.slice(0,3));
 // modules list (participant)
 const done = [7,6,5,2,null,null,null];
 document.getElementById('mods').innerHTML = MODS.map((m,i) => {

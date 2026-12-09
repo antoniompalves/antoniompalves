@@ -15,7 +15,7 @@
   <div class="wrap">
     <h2 class="sr-only"><?= e(t('courses.list')) ?></h2>
     <div class="course-grid course-grid-lg">
-      <?php foreach (courses() as $c) partial('course-card', ['c' => $c]); ?>
+      <?php foreach (programmes() as $c) partial('course-card', ['c' => $c]); ?>
       <a class="course-card course-card-custom reveal" href="<?= e(url('contact')) ?>#form">
         <span class="pillar-ic"><?= icon('spark', 22) ?></span>
         <h3><?= e(t('courses.custom.h')) ?></h3>
@@ -25,6 +25,8 @@
     </div>
   </div>
 </section>
+
+<section class="section section-flush"><div class="wrap"><?php partial('app-promo'); ?></div></section>
 
 <section class="section section-tint">
   <div class="wrap">

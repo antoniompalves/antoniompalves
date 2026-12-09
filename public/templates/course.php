@@ -31,8 +31,6 @@ $GLOBALS['jsonld'][] = [
 $n = 0;
 $bg = function () use (&$n) { return $n++ % 2 ? ' section-paper' : ''; };
 $cover = $D['intro']['img'] ?? ($course['cover'] ?? null);
-$app = null;
-foreach (courses() as $c) if (($c['variant'] ?? '') === 'app' && !empty($c['detail'])) $app = $c;
 $follow = array_merge($C['follow'], $D['follow'] ?? []);
 ?>
 <section class="hero hero-course">
@@ -53,6 +51,7 @@ $follow = array_merge($C['follow'], $D['follow'] ?? []);
       </div>
       <ul class="hero-chips">
         <?php foreach ($D['chips'] ?? [] as [$ic, $txt]): ?><li><?= icon($ic, 16) ?><?= e(tr($txt)) ?></li><?php endforeach; ?>
+        <li><?= icon('chart', 16) ?><?= e(t('prog.app.chip')) ?></li>
       </ul>
     </div>
     <aside class="book-card glass">
@@ -245,13 +244,8 @@ $follow = array_merge($C['follow'], $D['follow'] ?? []);
     <div class="wrap">
       <?= chapter_head(7, t('prog.care.h'), t('prog.care.p')) ?>
       <?php partial('prog-care', ['diagnosis' => isset($D['diagnosis']) ? tr($D['diagnosis']) : null, 'follow' => $follow]); ?>
-      <?php if ($app): ?>
-        <a class="care-app reveal" href="<?= e(url('courses', null, $app['slug'][$L])) ?>">
-          <span class="pillar-ic"><?= icon('chart', 20) ?></span>
-          <span class="care-app-txt"><strong><?= e(t('prog.app.k')) ?></strong><?= e(t('prog.app.p')) ?></span>
-          <span class="link-arrow"><?= e(t('prog.app.cta')) ?> <?= icon('arrow', 16) ?></span>
-        </a>
-      <?php endif; ?>
+      <?php // Every programme is measured with the same app: common base + this programme's modules
+      partial('app-promo', ['tag' => 'h3', 'cls' => 'app-promo-prog', 'k' => t('prog.app.k'), 'h' => t('prog.app.h'), 'p' => t('prog.app.p'), 'skills' => $D['skills'][$L] ?? []]); ?>
     </div>
   </section>
 </div>
@@ -266,7 +260,7 @@ $follow = array_merge($C['follow'], $D['follow'] ?? []);
   ]); ?>
 </div>
 
-<?php $others = array_values(array_filter(courses(), fn($c) => $c['id'] !== $course['id'])); if ($others): ?>
+<?php $others = array_values(array_filter(programmes(), fn($c) => $c['id'] !== $course['id'])); if ($others): ?>
 <section class="section section-tint">
   <div class="wrap">
     <header class="section-head reveal"><h2 class="display"><?= e(t('course.related')) ?></h2></header>

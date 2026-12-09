@@ -157,7 +157,7 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
     <div>
       <h3><?= e(t('footer.programmes')) ?></h3>
       <ul>
-        <?php foreach (courses() as $c): ?>
+        <?php foreach (programmes() as $c): ?>
           <li><?php if (!empty($c['detail'])): ?><a href="<?= e(url('courses', null, $c['slug'][lang()])) ?>"><?= e(tr($c['short'])) ?></a><?php else: ?><span><?= e(tr($c['short'])) ?></span><?php endif; ?></li>
         <?php endforeach; ?>
       </ul>

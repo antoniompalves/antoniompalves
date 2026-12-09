@@ -3,7 +3,8 @@
  * Programme catalogue (cards, titles, slugs). Each text field is ['pt' => ..., 'en' => ...].
  * 'detail' => true: the programme has its own page, in the common 8-part structure:
  *   templates/course.php with the copy in content/programmes/{id}.php,
- *   or 'template' => 'programme' (the app programme, copy in content/app-programme.php).
+ *   or 'template' => 'programme' (the follow-up app page, copy in content/app-programme.php).
+ * 'listed' => false: has a page (and sitemap entry) but is not listed as a programme (see programmes()).
  * Without 'detail', the card links to the contact form with the programme preselected.
  * The first programme is featured on the home page (uses 'tagline' and 'testimonial').
  */
@@ -38,13 +39,14 @@ return [
         ],
     ],
     [
-        // Programme with the practice app: its own page (templates/programme.php, copy in content/app-programme.php)
-        'id' => 'app', 'detail' => true, 'template' => 'programme', 'icon' => 'device', 'variant' => 'app',
+        // The follow-up app used in EVERY programme (common base + each programme's own modules).
+        // Its own page (templates/programme.php, copy in content/app-programme.php); 'listed' => false keeps it
+        // out of the programme grid, footer list, contact form and related programmes (programmes()).
+        'id' => 'app', 'detail' => true, 'template' => 'programme', 'icon' => 'device', 'variant' => 'app', 'listed' => false,
         'slug'  => ['pt' => 'formacao-com-app', 'en' => 'training-with-app'],
-        'title' => ['pt' => 'Formação com App: trabalhar e medir competências emocionais', 'en' => 'Training with App: build and measure emotional skills'],
-        'short' => ['pt' => 'Formação com App', 'en' => 'Training with App'],
-        'excerpt' => ['pt' => '8 sessões e um desafio por dia numa app. Sete competências e quatro dimensões de Inteligência Emocional medidas no início e no fim, com relatório para a direção.', 'en' => '8 sessions and one challenge a day in an app. Seven skills and four Emotional Intelligence dimensions measured at the start and the end, with a report for management.'],
-        'badge' => ['pt' => 'Com medição', 'en' => 'Measured'],
+        'title' => ['pt' => 'App de acompanhamento: a base comum de todos os programas', 'en' => 'Follow-up app: the common base of every programme'],
+        'short' => ['pt' => 'App de acompanhamento', 'en' => 'Follow-up app'],
+        'excerpt' => ['pt' => 'Todos os programas usam a mesma app: questionário no início e no fim, desafios diários entre sessões e relatório agregado para a direção. Base comum, módulos de cada programa.', 'en' => 'Every programme uses the same app: a questionnaire at the start and the end, daily challenges between sessions and an aggregated report for management. A common base, with each programme’s own modules.'],
     ],
     [
         'id' => 'stress', 'detail' => true, 'icon' => 'shield', 'cover' => 'programmes/stress',

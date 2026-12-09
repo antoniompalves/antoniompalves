@@ -142,6 +142,19 @@ function courses(): array
     return $c;
 }
 
+/** Programmes shown in grids, menus and forms. The app page ('listed' => false) is part of every programme, not one of them. */
+function programmes(): array
+{
+    return array_values(array_filter(courses(), fn($c) => ($c['listed'] ?? true) !== false));
+}
+
+/** The follow-up app page (catalogue entry with 'variant' => 'app'), or null when the build leaves it out. */
+function app_page(): ?array
+{
+    foreach (courses() as $c) if (($c['variant'] ?? '') === 'app' && !empty($c['detail'])) return $c;
+    return null;
+}
+
 /** Page copy of a programme in the common 8-part structure (content/programmes/{id}.php). */
 function programme_data(string $id): array
 {
@@ -205,7 +218,7 @@ function strip_off_links(string $html): string
 /** Nav link for a page. With the programmes list switched off ('courses_list' => false), "Programas" opens the first programme. */
 function nav_url(string $page): string
 {
-    if ($page === 'courses' && cfg('courses_list') === false && ($c = courses()[0] ?? null)) {
+    if ($page === 'courses' && cfg('courses_list') === false && ($c = programmes()[0] ?? null)) {
         return url('courses', null, $c['slug'][lang()]);
     }
     return url($page);

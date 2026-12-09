@@ -27,7 +27,7 @@ return [
         'name'     => ['pt' => 'Programa Contínuo', 'en' => 'Ongoing Programme'],
         'duration' => ['pt' => '3 – 6 meses', 'en' => '3 – 6 months'],
         'ideal'    => ['pt' => 'Mudança cultural sustentada', 'en' => 'Sustained culture change'],
-        'desc'     => ['pt' => 'Acompanhamento prolongado com sessões periódicas, micro-desafios e medição de impacto.', 'en' => 'Long-term support with regular sessions, micro-challenges and impact measurement.'],
+        'desc'     => ['pt' => 'Acompanhamento prolongado com sessões periódicas e desafios na app ao longo de meses.', 'en' => 'Long-term support with regular sessions and challenges in the app over several months.'],
         'depth'    => 4,
     ],
 ];

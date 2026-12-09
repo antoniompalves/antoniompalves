@@ -5,7 +5,7 @@ Build a TEST package of the site that works in ANY subfolder on cPanel
 
 Included: home, about, contact (with the Damiana popup and its form), the first programme
 (Inteligência Emocional), the blog and the privacy policy (linked from the form consent), in PT and EN.
-Everything else (services, programmes list, the app programme, press) is switched off through
+Everything else (services, programmes list, the app page, press) is switched off through
 config.php: those menu items stay visible without a link, other links to them are hidden. Search engines are blocked (noindex + robots.txt).
 
 Usage (from the repo root):
@@ -32,7 +32,7 @@ DROP = [
     "content/app-programme.php", "content/consulting.php", "content/press.php",
     "content/programmes/stress.php", "content/programmes/conflict.php",
     "content/programmes/behaviour.php", "content/programmes/decision.php",
-    "assets/img/app", "assets/img/press",
+    "assets/img/press",
     "assets/img/programmes/stress.webp", "assets/img/programmes/conflitos.webp", "assets/img/programmes/comportamental.webp",
 ]
 
@@ -90,8 +90,8 @@ Conteúdo: página inicial, Sobre, Contactos (com o formulário), popup da Damia
 o programa "Inteligência Emocional para Equipas e Líderes" (com a estrutura de 8 secções comum
 a todos os programas e o formulário de pedido de proposta), o Blog e a Política de Privacidade
 (necessária porque o formulário tem o consentimento ligado a ela). Em português e inglês.
-Serviços e Imprensa aparecem no menu mas ainda sem link; a lista de Programas e a Formação com App
-estão desligadas. O Google não indexa esta pasta.
+Serviços e Imprensa aparecem no menu mas ainda sem link; a lista de Programas e a página da app
+estão desligadas (o programa mostra na mesma a app de acompanhamento, sem link). O Google não indexa esta pasta.
 
 COMO INSTALAR (cPanel) — funciona em qualquer pasta (ex.: eqtraining, teste)
 1. Gestor de Ficheiros > public_html > criar a pasta (ex.: "eqtraining").

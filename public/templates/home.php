@@ -1,5 +1,5 @@
 <?php
-$featured = courses()[0];
+$featured = programmes()[0];
 $words = [1, 2, 3, 4, 5];
 $logos = require ROOT . '/content/logos.php';
 $model = require ROOT . '/content/model.php';

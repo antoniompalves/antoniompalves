@@ -17,7 +17,7 @@ Local preview: `php -S 127.0.0.1:8080 -t public dev-router.php`
 |---|---|
 | `/` | `/en/` |
 | `/servicos/` (tabs: `#ceos` `#teams` `#orgs` `#keynotes`) | `/en/services/` |
-| `/cursos/` and one page per programme: `inteligencia-emocional/`, `formacao-com-app/` (8 sessions + practice app + management report), `gestao-de-stress-e-burnout/`, `gestao-de-conflitos-e-negociacao/`, `inteligencia-comportamental/`, `motivacao-e-tomada-de-decisao/` | `/en/courses/`, `…/emotional-intelligence/`, `…/training-with-app/`, `…/stress-and-burnout/`, `…/conflict-and-negotiation/`, `…/behavioural-intelligence/`, `…/motivation-and-decision-making/` |
+| `/cursos/` and one page per programme: `inteligencia-emocional/`, `formacao-com-app/` (the follow-up app every programme uses; not listed as a programme), `gestao-de-stress-e-burnout/`, `gestao-de-conflitos-e-negociacao/`, `inteligencia-comportamental/`, `motivacao-e-tomada-de-decisao/` | `/en/courses/`, `…/emotional-intelligence/`, `…/training-with-app/`, `…/stress-and-burnout/`, `…/conflict-and-negotiation/`, `…/behavioural-intelligence/`, `…/motivation-and-decision-making/` |
 | `/sobre/` · `/imprensa/` · `/blog/` · `/contactos/` | `/en/about/` · `/en/press/` · `/en/blog/` · `/en/contact/` |
 
 ## Editing content
@@ -26,7 +26,7 @@ Local preview: `php -S 127.0.0.1:8080 -t public dev-router.php`
 | UI text and page copy | `public/lang/pt.php`, `public/lang/en.php` |
 | Programme catalogue: card, title, slug, tagline (`'detail' => true` gives a programme its page; `'cover'` = card image; `'template'` = custom page template). A programme without a page links to the contact form with the programme preselected (`/contactos/?p=<id>`) | `public/content/courses.php`, card images in `public/assets/img/programmes/` (cropped from the programme banners, text removed) |
 | Programme pages, common 8-part structure: 1 Apresentação · 2 Desafios organizacionais · 3 Objetivos e competências · 4 Conteúdos formativos · 5 Metodologia · 6 Formato e organização · 7 Personalização e acompanhamento · 8 Contacto, with a sticky in-page menu | Template `public/templates/course.php`; copy per programme in `public/content/programmes/<id>.php`; shared parts (anchors, customisation steps, follow-up) in `public/content/programme-common.php`; labels `prog.*` in `lang/*.php`. **Inteligência Comportamental** and **Motivação e Tomada de Decisão** are drafts to review: their WordPress pages were empty templates. |
-| "Formação com App" page copy, in the same 8 parts (challenges with sources, objectives, sessions, timeline, screens, dashboard, reports, FAQ) | `public/templates/programme.php`, `public/content/app-programme.php` (UI labels in `lang/*.php` under `programme.*`) |
+| Follow-up app page copy, in the same 8 parts (common base + modules, challenges with sources and programme links, the IE example, timeline, screens, dashboard, reports, FAQ) | `public/templates/programme.php`, `public/content/app-programme.php` (UI labels in `lang/*.php` under `programme.*`) |
 | Delivery formats | `public/content/formats.php` |
 | Services, keynote topics, process | `public/content/consulting.php` |
 | Goleman–Boyatzis model (4 domains / 12 competencies) | `public/content/model.php` |
@@ -69,9 +69,12 @@ Every "Book a meeting" button opens the widget. Its question box sends an email 
 - Timing (which text shows when) is in `assets/js/main.js` → `STARTS` / `DIVE`; visibility per element is the `data-steps` attribute in `home.php`.
 - Without JavaScript, or with "reduce motion" on, the section renders as a normal static two-column block.
 
-## "Formação com App" page
-- `analise-real.webp` is a real screenshot of the trainer's Análise tab (demo group, fictitious data). The other app screens and report pages in `public/assets/img/app/` are recreations of the real app (formacao.treinointeligenciaemocional.com), built with the app's own stylesheet and **demo data**. The page labels them "Ecrãs ilustrativos, com dados de demonstração".
-- To change the demo data or re-render: edit the arrays at the bottom of `tools/app-screens/index.html`, then run `node tools/app-screens/shoot.js` (Playwright + Pillow). To use real captures instead, overwrite the WebP files with the same names.
+## The follow-up app ("App de acompanhamento" page)
+- Every programme uses the same app: a common base (questionnaire at the start and the end, daily challenges, journal, management dashboard, reports) plus each programme's own modules, tailor-made per company. The site says so in three places: the app page (`/cursos/formacao-com-app/`, copy in `content/app-programme.php`), a dark band in part 7 of every programme page (with that programme's `skills` as the modules) and the promo band on the home, programmes and services pages (`templates/partials/app-promo.php`).
+- In `content/courses.php` the app entry has `'listed' => false`: it keeps its page and sitemap entry but stays out of the programme grid, footer, contact form and related programmes (`programmes()` in `includes/helpers.php`). Without the app page (test build), the bands show without a link.
+- Parts 3–4 of the app page show the 8-session Emotional Intelligence path as an example (sessions, WLEIS-P, behavioural indicators).
+- `analise-real.webp` is a real screenshot of the trainer's Análise tab (demo group, fictitious data), taken before the app's redesign (old layout; replace it with a new capture when possible). The other app screens and report pages in `public/assets/img/app/` are recreations of the real app (now at formacao.eqtraining.pt, EQ Training logo), built with the app's own stylesheets (`app.css` + `marca-eq.css`) and **demo data**. The page labels them "Ecrãs ilustrativos, com dados de demonstração". Don't advertise the app's address on the site.
+- To change the demo data or re-render: edit the arrays at the bottom of `tools/app-screens/index.html`, then run `node tools/app-screens/shoot.js` (Playwright + Pillow; it serves the app's fonts with a CORS header so they render from file://). To use real captures instead, overwrite the WebP files with the same names and update the sizes in `content/app-programme.php` ('docs') and the templates.
 - Only publish real results with the client's permission, aggregated (n ≥ 5) and without names, as the app itself does.
 - Figures in the "challenges" section each link to their source (OPP 2026, Gallup 2026, Gartner 2025/2026, EU-OSHA 2025, CIPD 2023, Lei 102/2009). Re-check them yearly.
 - Proposal requests from any programme page arrive via `/api/lead` with source `programme` (subject "Pedido de proposta: <programme>"), including group size and format. Note: `storage/leads.csv` now has two extra columns (size, format) before the message.

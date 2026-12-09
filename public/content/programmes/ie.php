@@ -160,8 +160,8 @@ return [
 
     // 7. Customisation and follow-up (adds to the common steps in content/programme-common.php)
     'diagnosis' => [
-        'pt' => 'Avaliação inicial com MSCEIT, EQ-i ou ESCI, individual ou de grupo, para focar o programa nas competências que mais precisam de ser desenvolvidas.',
-        'en' => 'An initial MSCEIT, EQ-i or ESCI assessment, individual or for the group, to focus the programme on the skills that most need developing.',
+        'pt' => 'Questionário inicial na app para todos e, quando se justifica, avaliação com MSCEIT, EQ-i ou ESCI, individual ou de grupo, para focar o programa nas competências que mais precisam de ser desenvolvidas.',
+        'en' => 'The app’s initial questionnaire for everyone and, where it makes sense, an MSCEIT, EQ-i or ESCI assessment, individual or for the group, to focus the programme on the skills that most need developing.',
     ],
     'follow' => [
         ['target', ['pt' => 'Reavaliação', 'en' => 'Re-assessment'],
