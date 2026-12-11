@@ -1,8 +1,8 @@
 <?php
 /** @var array $post */
 $GLOBALS['page_title'] = tr($post['title']);
-// <title>: short override (content/post-meta.php) > meta_title > headline; add the brand only if it still fits
-$metaTitle = (require ROOT . '/content/post-meta.php')[$post['slug']['pt']] ?? (!empty($post['meta_title']) ? tr($post['meta_title']) : tr($post['title']));
+// <title>: short SEO title (back-office, or content/post-meta.php for imported articles) > headline; add the brand only if it still fits
+$metaTitle = !empty($post['meta_title']) && tr($post['meta_title']) ? tr($post['meta_title']) : tr($post['title']);
 $GLOBALS['page_title_full'] = mb_strlen($metaTitle) <= 52 ? $metaTitle . ' | ' . cfg('site_name') : $metaTitle;
 $GLOBALS['page_desc']  = tr($post['excerpt']);
 $site = rtrim(absolute(url('home', cfg('default_lang'))), '/');
@@ -21,12 +21,20 @@ $GLOBALS['jsonld'][] = [
 ];
 // Related: same category first, then newest
 $cat = $post['cat']['pt'] ?? tr($post['cat']);
-$others = array_values(array_filter(posts(), fn($p) => $p['slug'] !== $post['slug']));
+$others = array_values(array_filter(posts(), fn($p) => $p['id'] !== $post['id']));
 usort($others, fn($a, $b) => ((($b['cat']['pt'] ?? '') === $cat) <=> (($a['cat']['pt'] ?? '') === $cat)) ?: strcmp($b['date'], $a['date']));
 // Skip the lead paragraph when the excerpt is just the opening of the body
 $plain = static fn($s) => preg_replace('/\s+/u', ' ', trim(html_entity_decode(strip_tags($s), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 $showLead = !str_starts_with($plain(mb_substr(tr($post['body']), 0, 1200)), rtrim($plain(tr($post['excerpt'])), '…'));
 ?>
+<?php if (!empty($post['preview'])): ?>
+<div class="admin-bar" role="status"><span>Pré-visualização — as alterações ainda não foram guardadas. Feche este separador para voltar ao editor.</span></div>
+<?php elseif (is_admin()): $st = post_status($post); ?>
+<div class="admin-bar" role="region" aria-label="Backoffice">
+  <span><?= $st === 'published' ? 'Publicado' : ($st === 'scheduled' ? 'Agendado para ' . e(fmt_date($post['date'])) . ' — ainda não está visível no site' : 'Rascunho — só é visível para si') ?></span>
+  <a href="<?= e(admin_url(['a' => 'edit', 'id' => $post['id']])) ?>">Editar artigo</a>
+</div>
+<?php endif; ?>
 <article class="article">
   <header class="article-head wrap-narrow">
     <a class="link-back" href="<?= e(url('blog')) ?>">← <?= e(t('blog.back')) ?></a>

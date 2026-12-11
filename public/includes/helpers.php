@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 const ROOT = __DIR__ . '/..';
+date_default_timezone_set('Europe/Lisbon');
+require __DIR__ . '/blog-store.php';
 
 function cfg(?string $key = null)
 {
@@ -251,14 +253,10 @@ function nav_url(string $page): string
     return url($page);
 }
 
+/** Published articles, newest first: content/posts.php + the back-office (includes/blog-store.php). Drafts and future dates are left out. */
 function posts(): array
 {
-    static $p = null;
-    if ($p === null) {
-        $p = require ROOT . '/content/posts.php';
-        usort($p, fn($a, $b) => strcmp($b['date'], $a['date']));
-    }
-    return $p;
+    return $GLOBALS['__blog_posts'] ??= array_values(array_filter(blog_all(), 'post_is_live'));
 }
 
 function find_course(string $slug, string $l): ?array
@@ -267,9 +265,10 @@ function find_course(string $slug, string $l): ?array
     return null;
 }
 
-function find_post(string $slug, string $l): ?array
+/** Published article at /blog/$slug/; with $drafts, also unpublished ones (preview for the back-office). */
+function find_post(string $slug, string $l, bool $drafts = false): ?array
 {
-    foreach (posts() as $p) if (($p['slug'][$l] ?? null) === $slug) return $p;
+    foreach ($drafts ? blog_all() : posts() as $p) if (($p['slug'][$l] ?? null) === $slug) return $p;
     return null;
 }
 
@@ -295,6 +294,7 @@ function post_url(array $post): string
 function post_img(array $post): string
 {
     $img = $post['img'] ?? '';
+    if (str_starts_with($img, 'uploads/')) return $img . '.webp';   // uploaded in the back-office
     return 'assets/img/' . (str_contains($img, '/') ? $img : 'photos/' . $img) . '.webp';
 }
 
@@ -308,9 +308,10 @@ function blog_cats(): array
 /** The three highlighted posts (blog and home page), as listed in content/blog-cats.php; newest posts fill any gap. */
 function featured_posts(): array
 {
-    $want = (require ROOT . '/content/blog-cats.php')['featured'] ?? [];
+    $want = blog_store()['featured'] ?? null;   // chosen in the back-office (article ids)
+    $want ??= (require ROOT . '/content/blog-cats.php')['featured'] ?? [];
     $out = [];
-    foreach ($want as $slug) if ($p = find_post($slug, 'pt')) $out[] = $p;
+    foreach ($want as $id) foreach (posts() as $p) if ($p['id'] === $id && !in_array($p, $out, true)) { $out[] = $p; break; }
     foreach (posts() as $p) { if (count($out) >= 3) break; if (!in_array($p, $out, true)) $out[] = $p; }
     return array_slice($out, 0, 3);
 }

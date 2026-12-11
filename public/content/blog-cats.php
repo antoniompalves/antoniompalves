@@ -2,7 +2,7 @@
 /**
  * Blog categories (proposal by Damiana, Dec 2026), in the order shown in the blog filter and menu.
  * Keys of 'cats' are the PT names stored in each post's 'cat'. 'featured' lists the three posts highlighted on the blog and home page
- * (PT slugs); change them here.
+ * (PT slugs) until they are chosen in the back-office (/admin/), which then takes over.
  */
 return [
     'featured' => ['lideranca-em-tempos-de-mudanca', 'seguranca-psicologica-nas-equipas', 'formacao-inteligencia-emocional-empresas'],

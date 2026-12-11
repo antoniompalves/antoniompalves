@@ -13,6 +13,8 @@
  */
 declare(strict_types=1);
 
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 session_start();
 require __DIR__ . '/includes/helpers.php';
 
@@ -27,6 +29,12 @@ if ($base !== '' && str_starts_with($path, $base)) {
 $segments = array_values(array_filter(explode('/', trim($path, '/')), 'strlen'));
 if (($segments[0] ?? '') === 'index.php') array_shift($segments);   // /index.php or /folder/index.php = home
 $segments = array_map('rawurldecode', $segments);
+
+// ---- Back-office (blog articles) --------------------------------------------
+if (($segments[0] ?? '') === 'admin') {
+    require __DIR__ . '/includes/admin.php';
+    exit;
+}
 
 $lang = $cfg['default_lang'];
 if (isset($segments[0]) && in_array($segments[0], $cfg['langs'], true) && $segments[0] !== $cfg['default_lang']) {
@@ -95,9 +103,12 @@ switch ($page) {
         } elseif ($params['slug'] === t('blog.cat.seg') && isset($segments[2]) && count($segments) === 3 && ($cat = find_cat($segments[2], $lang))) {
             $tpl = 'blog';
             $data['cat'] = $cat;
-        } elseif (count($segments) === 2 && ($post = find_post($params['slug'], $lang))) {
+        } elseif (count($segments) === 2 && ($post = find_post($params['slug'], $lang, is_admin()))) {
             $tpl = 'post';
             $data['post'] = $post;
+            if (!post_is_live($post)) header('X-Robots-Tag: noindex, nofollow');   // draft seen by the back-office user
+        } elseif (count($segments) === 2 && ($moved = find_moved_post($params['slug'], $lang))) {
+            redirect(url('blog', $lang, $moved['slug'][$lang]), 301);   // address changed in the back-office
         }
         break;
     case 'about':

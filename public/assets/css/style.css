@@ -2035,3 +2035,8 @@ body:has(.site-header:not(.is-hidden)) .chap-nav { top: var(--header-h); }
 @media (min-width: 641px) and (max-width: 960px) {
   .post-grid:not([data-blog-grid]) > :nth-child(3) { display: none; }
 }
+
+/* Back-office bar on article pages (only for the logged-in editor) */
+.admin-bar { position: fixed; left: 16px; bottom: 16px; z-index: 95; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: calc(100vw - 112px); padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--navy-950); color: #fff; font-size: 14px; line-height: 1.35; box-shadow: var(--shadow-lg); }
+.admin-bar a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: var(--navy-950); font-weight: 600; white-space: nowrap; }
+.admin-bar a:hover { background: var(--ice); }

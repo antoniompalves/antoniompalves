@@ -46,4 +46,9 @@ return [
     'agent_poster'   => 'assets/img/damiana-poster.jpg', // still frame shown before the video loads
     'agent_photo'    => 'assets/img/damiana.webp',  // round thumbnail (popup button, cards) until the video is uploaded
     'booking_url'    => '',  // e.g. Calendly / Microsoft Bookings link. Empty = opens the contact form.
+
+    // Blog back-office (/admin/). Hash of the initial password; once it is changed in the back-office,
+    // the new one is kept in storage/blog/admin.json (delete that file to return to this one).
+    // New hash: php -r "echo password_hash('nova-palavra-passe', PASSWORD_DEFAULT);"
+    'admin_password_hash' => '$2y$10$7f2SSjCdeQIXACe/UG.9..8TsSRSgrtfBj09BOXPIIRjcKHsz.bta',
 ];

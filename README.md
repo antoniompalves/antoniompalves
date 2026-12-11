@@ -7,7 +7,7 @@ Page structure and copy follow Damiana's proposal (Dec 2026): 4 programmes, 3 fo
 ## Deploy to cPanel
 1. Upload the **contents of `public/`** to `public_html/`, or to a subfolder.
 2. Edit `public/config.php`: emails, phone, `booking_url` (Calendly/Bookings) and `base_url` (only if you use a subfolder).
-3. Make `storage/` writable (755/775). Leads are also backed up to `storage/leads.csv`, which `.htaccess` blocks from the web.
+3. Make `storage/` and `uploads/` writable (755/775). Leads are also backed up to `storage/leads.csv`, which `.htaccess` blocks from the web. The blog back-office keeps its articles in `storage/blog/` and its images in `uploads/blog/`: **never delete or overwrite these two folders when uploading a new version of the site** (the zips do not contain them).
 4. `email_from` must be a real mailbox on the domain, or PHP `mail()` gets flagged as spam.
 5. Once SSL is active, uncomment the HTTPS redirect in `.htaccess`.
 
@@ -35,12 +35,22 @@ Old URLs answer with a **301** to the new page (`legacy_routes()` / `legacy_slug
 | The 4 programmes: card, slug, cover, order | `public/content/courses.php`; page copy in `content/copy/<lang>/programme-<id>.php` |
 | The 3 formats (Workshop, Formação, EQ 365) | `content/copy/<lang>/formats.php`; each programme can override the format texts in its own file |
 | UI labels (menu, footer, buttons, form, blog, 404) | `public/lang/pt.php`, `public/lang/en.php` |
-| Blog posts (imported from the WordPress export; covers in `assets/img/blog/`) | `public/content/posts.php`, short SEO titles in `content/post-meta.php` |
-| Blog categories (5) and the 3 featured posts on Home and Blog | `public/content/blog-cats.php` (`'featured'` = list of post slugs) |
+| Blog articles: write, edit, publish, schedule, delete; the 3 featured ones | **Back-office at `/admin/`** (see below) |
+| The 38 articles imported from the WordPress export (covers in `assets/img/blog/`) | `public/content/posts.php`, short SEO titles in `content/post-meta.php`. Edit them in the back-office instead: an edited copy replaces the imported one |
+| Blog categories (5); default featured posts until they are chosen in the back-office | `public/content/blog-cats.php` |
 | Client logos ("Organizações que já confiaram no nosso trabalho") | `public/content/logos.php` + PNG files in `assets/img/clients/` |
 | Privacy and cookies policy | `public/content/privacy.php` |
 
 Templates are in `public/templates/` (one per page; `course.php` is shared by the 4 programmes) and reusable blocks in `public/templates/partials/` (`cta.php`, `formats.php`, `course-card.php`, `page-hero.php`, `prog-nav.php`).
+
+## Blog back-office (`/admin/`)
+`https://eqtraining.pt/admin/` (or `/<folder>/admin/` in a subfolder). One editor account, PT only, works on phones.
+- **Password:** the initial one is the hash in `config.php` → `admin_password_hash`. Change it in the back-office (Conta → Alterar palavra-passe); the new hash is kept in `storage/blog/admin.json`, and deleting that file goes back to the one in `config.php`. To set a new one by hand: `php -r "echo password_hash('nova-palavra-passe', PASSWORD_DEFAULT);"` and paste the result into `config.php`.
+- **Articles:** title, address (made from the title), category, summary (≤160 characters, also the Google description), optional short Google title, cover image, date, Draft / Published, and an optional English version. A future date schedules the article. Drafts and scheduled articles are only visible to the logged-in editor (with a bar to edit them). Changing the address of a published article keeps the old one working (301).
+- **Text editor:** paragraphs, titles (H2/H3), bold, italic, lists, quotes, links, images (with description and caption), YouTube/Vimeo videos, and an HTML view. Pasting from Word, Google Docs or a web page keeps only that formatting. The same allow-list is applied again on the server when saving (`blog_clean_html()` in `includes/blog-store.php`).
+- **Images:** resized in the browser, then saved as WebP (max 1600px wide, plus a 640px copy for phones) in `uploads/blog/`. Nothing in `uploads/` can run as code (`uploads/.htaccess`).
+- **Safety:** articles are written to `storage/blog/posts.json` under a lock; every save first copies the previous file to `storage/blog/backups/` (last 60 kept). Unsaved text is also kept in the browser and offered back after a crash or an expired session; if the session ended while writing, saving asks for the password in a dialog and keeps the text. Login is limited to 5 wrong passwords per 15 minutes; forms carry a CSRF token; back-office pages are `noindex`.
+- **How it fits together:** `posts()` = the imported articles (`content/posts.php`) + the back-office ones (`storage/blog/posts.json`), without drafts and future dates. An imported article edited in the back-office is stored under its original slug and replaces the imported one; "Repor a versão original" removes the copy. Code: `includes/blog-store.php` (data, sanitiser, images, login helpers), `includes/admin.php` (screens), `templates/admin/`, `assets/admin/`.
 
 ## Client logos
 A logo only appears once its PNG exists in `public/assets/img/clients/` with the file name listed in `content/logos.php` (transparent, monochrome, about 46px high). Missing logos are skipped, so the grid never shows a broken image.
@@ -62,7 +72,7 @@ The B2C brand **Treino Inteligência Emocional®** (`b2c_url`) is linked from th
 
 ## SEO (built in)
 - **Domain:** `config.php` → `site_url` (default `https://eqtraining.pt`), used for canonical URLs, hreflang, `sitemap.xml`, `robots.txt` and the social/structured-data tags.
-- **Titles & descriptions:** in each page's copy file (`'seo' => ['title', 'desc']`); blog categories use `cat_title` / `cat_desc` in `copy/<lang>/blog.php`; posts use `content/post-meta.php`.
+- **Titles & descriptions:** in each page's copy file (`'seo' => ['title', 'desc']`); blog categories use `cat_title` / `cat_desc` in `copy/<lang>/blog.php`; posts use the "Título para o Google" field of the back-office (imported posts start with `content/post-meta.php`).
 - **Generated routes:** `/sitemap.xml` (pages, programmes, blog categories and posts, PT+EN with hreflang) and `/robots.txt`.
 - **Structured data (JSON-LD):** Organization, Person (Paulo Moreira, founder), WebSite, BreadcrumbList, Course, FAQPage (IE page) and BlogPosting.
 - **Social previews:** `assets/img/og-pt.jpg` / `og-en.jpg` (1200×630). Fonts are self-hosted in `assets/fonts/`.
@@ -74,7 +84,7 @@ The B2C brand **Treino Inteligência Emocional®** (`b2c_url`) is linked from th
 4. Add the site to Google Search Console and submit `https://eqtraining.pt/sitemap.xml`.
 
 ## Test package (subfolder)
-`python3 tools/build-test-package.py` builds `dist/eqtraining-teste.zip` with the **whole site** (PT and EN) and search engines blocked (`noindex` on every page, robots.txt disallows everything). Unzip it into any folder, e.g. `public_html/eqtraining/`; the site detects its folder at runtime (`base_url => 'auto'`).
+`python3 tools/build-test-package.py` builds `dist/eqtraining-teste.zip` with the **whole site** (PT and EN) and search engines blocked (`noindex` on every page, robots.txt disallows everything). Unzip it into any folder, e.g. `public_html/eqtraining/`; the site detects its folder at runtime (`base_url => 'auto'`). The back-office works there too (`/eqtraining/admin/`); the package never includes `storage/blog/` or `uploads/blog/`.
 The config keys `pages`, `courses_list` and `course_ids` can still switch pages off on any build: links to them are hidden and their URLs return 404.
 
 ## Responsive checks

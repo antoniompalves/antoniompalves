@@ -6,6 +6,8 @@
  * A post only exists in the languages it has a 'slug' for; PT-only posts are listed on the EN blog with a PT tag.
  * 'excerpt' is also the meta description (max 160 chars). 'cat' is one of the PT names in content/blog-cats.php (labels, slugs and the category pages come from there).
  * 'tone' is a colour hint per category (blue | navy | coral | teal); the templates do not use it yet.
+ * New articles are written in the back-office (/admin/) and stored in storage/blog/posts.json; an article edited there
+ * replaces its copy below (see includes/blog-store.php). Edit them in the back-office rather than here.
  */
 return [
     [

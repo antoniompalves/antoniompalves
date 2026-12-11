@@ -85,13 +85,19 @@ COMO INSTALAR (cPanel) — funciona em qualquer pasta (ex.: eqtraining, teste)
 3. Em Definições do Gestor de Ficheiros, ativar "Mostrar ficheiros ocultos" e confirmar que o .htaccess está lá.
 4. Abrir https://SEU-DOMINIO/NOME-DA-PASTA/
 
+BACKOFFICE DO BLOG
+- Endereço: https://SEU-DOMINIO/NOME-DA-PASTA/admin/  (palavra-passe enviada à parte).
+- Os artigos escritos no backoffice ficam em storage/blog/ e as imagens em uploads/blog/.
+  Ao instalar uma versão nova do site, NÃO apague estas duas pastas.
+
 FORMULÁRIOS
 - Os pedidos seguem por email para o endereço em config.php ('email_to') e ficam também
   guardados em storage/leads.csv. Confirme que 'email_from' é uma caixa de email desse domínio.
 
 OPCIONAL
 - Para só a equipa ver a pasta: cPanel > Privacidade de Diretórios > a pasta > proteger com palavra-passe.
-- Ao substituir uma versão anterior, apague primeiro os ficheiros antigos da pasta (incluindo o .htaccess).
+- Ao substituir uma versão anterior, apague primeiro os ficheiros antigos da pasta (incluindo o .htaccess),
+  exceto as pastas storage/blog e uploads/blog (artigos e imagens do backoffice).
 """
 
 
@@ -99,6 +105,10 @@ def main() -> None:
     if STAGE.exists():
         shutil.rmtree(STAGE)
     shutil.copytree(SRC, STAGE, ignore=shutil.ignore_patterns(".DS_Store", "*.csv"))
+    # Back-office content of this computer (articles, uploaded images) never goes into the package
+    for rel in ("storage/blog", "uploads/blog"):
+        if (STAGE / rel).exists():
+            shutil.rmtree(STAGE / rel)
 
     for rel in DROP:
         p = STAGE / rel

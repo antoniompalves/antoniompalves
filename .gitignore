@@ -2,3 +2,5 @@ public/storage/*.csv
 .DS_Store
 .claude/worktrees/
 dist/
+public/storage/blog/
+public/uploads/blog/
