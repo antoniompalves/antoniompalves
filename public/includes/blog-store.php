@@ -38,26 +38,35 @@ function blog_store(bool $fresh = false): array
  */
 function blog_store_update(callable $fn): array
 {
+    $new = blog_json_update('posts', fn() => blog_store(true), $fn);
+    blog_reset();
+    return $new;
+}
+
+/**
+ * Locked read-change-write of storage/blog/{$name}.json (atomic rename), keeping the last 60 copies in storage/blog/backups/.
+ * $load returns the current data; $fn receives it and returns the new data.
+ */
+function blog_json_update(string $name, callable $load, callable $fn): array
+{
     if (!is_dir(BLOG_STORE_DIR) && !@mkdir(BLOG_STORE_DIR, 0755, true)) throw new RuntimeException('Não foi possível criar a pasta storage/blog.');
     $lock = fopen(BLOG_STORE_DIR . '/.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Não foi possível bloquear os dados do blog.');
     try {
-        $cur = blog_store(true);
-        $new = $fn($cur);
-        $file = blog_store_file();
+        $new = $fn($load());
+        $file = BLOG_STORE_DIR . '/' . $name . '.json';
         if (is_file($file)) {
             $bdir = BLOG_STORE_DIR . '/backups';
             if (!is_dir($bdir)) @mkdir($bdir, 0755, true);
-            @copy($file, $bdir . '/posts-' . date('Ymd-His') . '-' . substr(bin2hex(random_bytes(2)), 0, 4) . '.json');
-            $old = glob($bdir . '/posts-*.json') ?: [];
+            @copy($file, $bdir . '/' . $name . '-' . date('Ymd-His') . '-' . substr(bin2hex(random_bytes(2)), 0, 4) . '.json');
+            $old = glob($bdir . '/' . $name . '-*.json') ?: [];
             sort($old);
             foreach (array_slice($old, 0, max(0, count($old) - 60)) as $o) @unlink($o);
         }
         $json = json_encode($new, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) throw new RuntimeException('Os dados não puderam ser convertidos (JSON).');
         $tmp = $file . '.tmp';
-        if (file_put_contents($tmp, $json) === false || !rename($tmp, $file)) throw new RuntimeException('Não foi possível gravar storage/blog/posts.json (permissões da pasta?).');
-        blog_reset();
+        if (file_put_contents($tmp, $json) === false || !rename($tmp, $file)) throw new RuntimeException('Não foi possível gravar storage/blog/' . $name . '.json (permissões da pasta?).');
         return $new;
     } finally {
         flock($lock, LOCK_UN);

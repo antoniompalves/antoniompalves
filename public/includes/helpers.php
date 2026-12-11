@@ -4,6 +4,7 @@ declare(strict_types=1);
 const ROOT = __DIR__ . '/..';
 date_default_timezone_set('Europe/Lisbon');
 require __DIR__ . '/blog-store.php';
+require __DIR__ . '/seo.php';
 
 function cfg(?string $key = null)
 {

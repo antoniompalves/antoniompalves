@@ -3,9 +3,9 @@ $page   = $GLOBALS['current_page'] ?? 'home';
 $data   = $GLOBALS['current_data'] ?? [];
 $brandName = cfg('site_name');
 $detail = isset($data['course']) || isset($data['post']) || isset($data['cat']);
-// Page copy file holding each page's SEO title/description
-$seoCopy = ['home' => 'home', 'about' => 'about', 'ie' => 'ie', 'courses' => 'programmes', 'approach' => 'approach', 'blog' => 'blog', 'contact' => 'contact'];
-$seo = isset($seoCopy[$page]) ? (page_copy($seoCopy[$page])['seo'] ?? []) : [];
+// Page copy file holding each page's SEO title/description (includes/seo.php)
+$seoFile = seo_copy_file($page);
+$seo = $seoFile ? (page_copy($seoFile)['seo'] ?? []) : [];
 // Title & description: explicit override (set by the template) > page copy SEO > lang SEO strings > site default
 if (!empty($GLOBALS['page_title_full']))            $title = $GLOBALS['page_title_full'];
 elseif (!$detail && !empty($seo['title']))           $title = $seo['title'];
@@ -16,6 +16,11 @@ if (!empty($GLOBALS['page_desc']))                   $desc = $GLOBALS['page_desc
 elseif (!$detail && !empty($seo['desc']))            $desc = $seo['desc'];
 elseif (has_t("seo.$page.desc"))                     $desc = t("seo.$page.desc");
 else                                                 $desc = t('meta.desc');
+// SEO set in the back-office for this page (SEO das páginas); articles carry their own (templates/post.php)
+$seoKey = isset($data['post']) || $page === '404' ? null : (isset($data['course']) ? 'course:' . $data['course']['id'] : (isset($data['cat']) ? 'cat:' . $data['cat'] : $page));
+$seoSet = $seoKey ? seo_override($seoKey, lang()) : [];
+if (!empty($seoSet['title'])) $title = $seoSet['title'];
+if (!empty($seoSet['desc']))  $desc = $seoSet['desc'];
 
 // Main menu (proposal by Damiana): Início | Sobre ▾ | Programas ▾ | A Nossa Abordagem | Blog ▾ | Contactos
 $cats  = blog_cats();
@@ -38,8 +43,11 @@ $menu  = [
     'contact'  => ['label' => t('nav.contact'), 'on' => ['contact']],
 ];
 $heroDark = in_array($page, ['home', 'courses', 'about', 'ie', 'approach'], true) || isset($data['course']);
-$canon    = absolute(alt_url(lang()));
-$ogImage  = absolute(rtrim(cfg('base_url'), '/') . '/assets/img/og-' . lang() . '.jpg');
+$ownCanon = !empty($GLOBALS['canonical']);   // an article first published elsewhere points to the original
+$canon    = $ownCanon ? $GLOBALS['canonical'] : absolute(alt_url(lang()));
+$og       = $GLOBALS['og_image'] ?? (!empty($seoSet['img']) ? seo_og_image($seoSet['img']) : null)
+            ?? [absolute(rtrim(cfg('base_url'), '/') . '/assets/img/og-' . lang() . '.jpg'), 1200, 630];
+$robots   = cfg('noindex') ? 'noindex, nofollow' : ($page === '404' ? 'noindex, follow' : ($GLOBALS['robots'] ?? null));
 $locale   = ['pt' => 'pt_PT', 'en' => 'en_GB'];
 $altLangs = isset($data['post']) ? post_langs($data['post']) : cfg('langs'); // a post only has alternates in languages it exists in
 
@@ -75,16 +83,15 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?></title>
 <meta name="description" content="<?= e($desc) ?>">
-<?php if (cfg('noindex')): ?><meta name="robots" content="noindex, nofollow">
+<?php if ($robots): ?><meta name="robots" content="<?= e($robots) ?>">
 <?php endif; ?>
-<?php if ($page === '404'): ?><?php if (!cfg('noindex')): ?><meta name="robots" content="noindex, follow"><?php endif; ?>
-<?php else: ?>
+<?php if ($page !== '404'): ?>
 <link rel="canonical" href="<?= e($canon) ?>">
-<?php foreach ($altLangs as $l): ?>
+<?php if (!$ownCanon): foreach ($altLangs as $l): ?>
 <link rel="alternate" hreflang="<?= $l === 'pt' ? 'pt-PT' : 'en' ?>" href="<?= e(absolute(alt_url($l))) ?>">
 <?php endforeach; ?>
 <link rel="alternate" hreflang="x-default" href="<?= e(absolute(alt_url(cfg('default_lang')))) ?>">
-<?php endif; ?>
+<?php endif; endif; ?>
 <meta property="og:site_name" content="<?= e($brandName) ?>">
 <meta property="og:title" content="<?= e($title) ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
@@ -93,10 +100,11 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
 <meta property="og:locale" content="<?= $locale[lang()] ?>">
 <?php foreach ($altLangs as $l): if ($l !== lang()): ?><meta property="og:locale:alternate" content="<?= $locale[$l] ?>">
 <?php endif; endforeach; ?>
-<meta property="og:image" content="<?= e($ogImage) ?>">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="<?= e(t('meta.ogalt')) ?>">
+<meta property="og:image" content="<?= e($og[0]) ?>">
+<?php if (!empty($og[1]) && !empty($og[2])): ?><meta property="og:image:width" content="<?= (int) $og[1] ?>">
+<meta property="og:image:height" content="<?= (int) $og[2] ?>">
+<?php endif; ?>
+<meta property="og:image:alt" content="<?= e($GLOBALS['og_alt'] ?? t('meta.ogalt')) ?>">
 <?php if (isset($data['post'])): ?><meta property="article:published_time" content="<?= e($data['post']['date']) ?>">
 <meta property="article:author" content="Paulo Moreira">
 <?php endif; ?>

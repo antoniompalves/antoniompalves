@@ -23,10 +23,12 @@ $a = (string) ($_GET['a'] ?? 'list');
     <nav class="adm-nav" aria-label="Backoffice">
       <a href="<?= e(admin_url()) ?>"<?= $a === 'list' ? ' aria-current="page"' : '' ?>>Artigos</a>
       <a href="<?= e(admin_url(['a' => 'edit'])) ?>" aria-label="Novo artigo"<?= $a === 'edit' && empty($_GET['id']) ? ' aria-current="page"' : '' ?>><span class="adm-hide-xs">Novo artigo</span><span class="adm-only-xs" aria-hidden="true">+ Novo</span></a>
+      <a href="<?= e(admin_url(['a' => 'seo'])) ?>"<?= in_array($a, ['seo', 'seo-edit'], true) ? ' aria-current="page"' : '' ?>>SEO</a>
       <a href="<?= e(url('blog')) ?>" target="_blank" rel="noopener">Ver blog <span aria-hidden="true">↗</span></a>
       <details class="adm-more">
         <summary aria-label="Conta">Conta</summary>
         <div class="adm-more-pop">
+          <a class="adm-only-xxs" href="<?= e(admin_url()) ?>">Artigos</a>
           <a class="adm-only-sm" href="<?= e(url('blog')) ?>" target="_blank" rel="noopener">Ver o blog <span aria-hidden="true">↗</span></a>
           <a href="<?= e(admin_url(['a' => 'password'])) ?>">Alterar palavra-passe</a>
           <form method="post" action="<?= e(admin_url()) ?>">

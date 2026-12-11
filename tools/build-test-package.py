@@ -89,6 +89,8 @@ BACKOFFICE DO BLOG
 - Endereço: https://SEU-DOMINIO/NOME-DA-PASTA/admin/  (palavra-passe enviada à parte).
 - Os artigos escritos no backoffice ficam em storage/blog/ e as imagens em uploads/blog/.
   Ao instalar uma versão nova do site, NÃO apague estas duas pastas.
+- SEO: cada artigo tem a secção «SEO e partilha»; os títulos e descrições das outras páginas
+  mudam-se em «SEO» (menu do backoffice). Nesta versão de teste o Google não indexa nada.
 
 FORMULÁRIOS
 - Os pedidos seguem por email para o endereço em config.php ('email_to') e ficam também

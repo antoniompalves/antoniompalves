@@ -1,15 +1,21 @@
 <?php
 /** @var array $post */
 $GLOBALS['page_title'] = tr($post['title']);
+// SEO prepared in the back-office (includes/seo.php), for this language only
+$seoL = static fn(string $k) => is_array($post[$k] ?? null) ? trim((string) ($post[$k][lang()] ?? '')) : '';
 // <title>: short SEO title (back-office, or content/post-meta.php for imported articles) > headline; add the brand only if it still fits
-$metaTitle = !empty($post['meta_title']) && tr($post['meta_title']) ? tr($post['meta_title']) : tr($post['title']);
+$metaTitle = $seoL('meta_title') ?: tr($post['title']);
 $GLOBALS['page_title_full'] = mb_strlen($metaTitle) <= 52 ? $metaTitle . ' | ' . cfg('site_name') : $metaTitle;
-$GLOBALS['page_desc']  = tr($post['excerpt']);
+$GLOBALS['page_desc']  = $seoL('meta_desc') ?: tr($post['excerpt']);
+$GLOBALS['og_image']   = seo_og_image((string) (($post['og_img'] ?? '') ?: ($post['img'] ?? '')));
+$GLOBALS['og_alt']     = tr($post['title']);
+if (!empty($post['noindex'])) $GLOBALS['robots'] = 'noindex, follow';
+if ($seoL('canonical') !== '') $GLOBALS['canonical'] = $seoL('canonical');
 $site = rtrim(absolute(url('home', cfg('default_lang'))), '/');
 $GLOBALS['jsonld'][] = [
     '@type' => 'BlogPosting',
     'headline' => tr($post['title']),
-    'description' => tr($post['excerpt']),
+    'description' => $GLOBALS['page_desc'],
     'datePublished' => $post['date'],
     'dateModified' => $post['modified'] ?? $post['date'],
     'inLanguage' => lang() === 'pt' ? 'pt-PT' : 'en',

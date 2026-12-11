@@ -12,6 +12,14 @@ $thumb = static function (array $p): string {
     $small = preg_replace('/\.webp$/', '-640.webp', $src);
     return asset(asset_exists($small) ? $small : $src);
 };
+/** SEO state shown in the list: score saved with the article (computed in the editor), or "to prepare". */
+$seoTag = static function (array $p): string {
+    if (empty($p['focus_kw']['pt'])) return '<span class="adm-seo-tag" title="Sem palavra-chave">SEO por preparar</span>';
+    $sc = $p['seo_score']['pt'] ?? null;
+    if ($sc === null) return '<span class="adm-seo-tag">SEO</span>';
+    [$c, $l] = $sc >= 80 ? ['good', 'bom'] : ($sc >= 50 ? ['ok', 'pode melhorar'] : ['bad', 'fraco']);
+    return '<span class="adm-seo-tag is-' . $c . '" title="Palavra-chave: ' . e($p['focus_kw']['pt']) . '">SEO ' . $l . '</span>';
+};
 ?>
 <div class="adm-head">
   <div>
@@ -54,6 +62,8 @@ $thumb = static function (array $p): string {
           <?php if ($st !== 'scheduled'): ?><time datetime="<?= e($p['date']) ?>"><?= e(fmt_date($p['date'])) ?></time><?php endif; ?>
           <?php if (!empty($p['slug']['en'])): ?><span class="adm-tag">PT + EN</span><?php endif; ?>
           <?php if (in_array($p['id'], $feat, true)): ?><span class="adm-tag adm-tag-star">Destaque</span><?php endif; ?>
+          <?= $seoTag($p) ?>
+          <?php if (!empty($p['noindex'])): ?><span class="adm-tag">Fora do Google</span><?php endif; ?>
         </span>
       </span>
     </a>

@@ -103,6 +103,10 @@ function adm_form_from_post(?array $p): array
         'excerpt' => $v($p['excerpt'] ?? null, 'pt'), 'meta_title' => $v($p['meta_title'] ?? null, 'pt'), 'body' => $v($p['body'] ?? null, 'pt'),
         'en_title' => $v($p['title'] ?? null, 'en'), 'en_slug' => $v($p['slug'] ?? null, 'en'),
         'en_excerpt' => $v($p['excerpt'] ?? null, 'en'), 'en_meta_title' => $v($p['meta_title'] ?? null, 'en'), 'en_body' => $v($p['body'] ?? null, 'en'),
+        'focus_kw' => $v($p['focus_kw'] ?? null, 'pt'), 'meta_desc' => $v($p['meta_desc'] ?? null, 'pt'), 'canonical' => $v($p['canonical'] ?? null, 'pt'),
+        'en_focus_kw' => $v($p['focus_kw'] ?? null, 'en'), 'en_meta_desc' => $v($p['meta_desc'] ?? null, 'en'), 'en_canonical' => $v($p['canonical'] ?? null, 'en'),
+        'og_img' => $p['og_img'] ?? '', 'noindex' => !empty($p['noindex']) ? '1' : '',
+        'seo_score' => (string) ($p['seo_score']['pt'] ?? ''), 'en_seo_score' => (string) ($p['seo_score']['en'] ?? ''),
         'cat' => $p['cat']['pt'] ?? '',
         'img' => $p['img'] ?? '',
         'date' => $p['date'] ?? date('Y-m-d'),
@@ -114,10 +118,12 @@ function adm_form_from_post(?array $p): array
 function adm_form_from_request(): array
 {
     $f = [];
-    foreach (['id', 'title', 'slug', 'excerpt', 'meta_title', 'body', 'en_title', 'en_slug', 'en_excerpt', 'en_meta_title', 'en_body', 'cat', 'img', 'date', 'status', 'rev'] as $k) {
+    foreach (['id', 'title', 'slug', 'excerpt', 'meta_title', 'body', 'en_title', 'en_slug', 'en_excerpt', 'en_meta_title', 'en_body', 'cat', 'img', 'date', 'status', 'rev',
+              'focus_kw', 'meta_desc', 'canonical', 'en_focus_kw', 'en_meta_desc', 'en_canonical', 'og_img', 'noindex', 'seo_score', 'en_seo_score'] as $k) {
         $f[$k] = trim(str_replace("\r\n", "\n", (string) ($_POST[$k] ?? '')));
     }
     $f['status'] = $f['status'] === 'published' ? 'published' : 'draft';
+    $f['noindex'] = $f['noindex'] === '1' ? '1' : '';
     return $f;
 }
 
@@ -127,6 +133,23 @@ function adm_valid_img(string $img): bool
     if (!preg_match('#^(uploads/blog|blog|photos)/[a-z0-9][a-z0-9._-]*$#', $img)) return false;
     return is_file(ROOT . '/' . post_img(['img' => $img]));
 }
+
+/** One-line text field: spaces collapsed. */
+function adm_line(string $s): string { return trim((string) preg_replace('/\s+/u', ' ', $s)); }
+
+/** Canonical address typed in the back-office: '' or an absolute http(s) URL. Returns [value, error|null]. */
+function adm_canonical(string $u): array
+{
+    $u = trim($u);
+    if ($u === '') return ['', null];
+    if (!preg_match('#^https?://[^\s/]+\.[^\s/]+#i', $u) || !filter_var($u, FILTER_VALIDATE_URL) || mb_strlen($u) > 300) {
+        return ['', 'Escreva o endereço completo, a começar por https://'];
+    }
+    return [$u, null];
+}
+
+/** SEO score computed in the browser (0–100), or null. */
+function adm_score(string $v): ?int { return $v !== '' && ctype_digit($v) ? min(100, (int) $v) : null; }
 
 /**
  * Check the form and build the article to store. Returns [post|null, errors(field => message)].
@@ -154,6 +177,16 @@ function adm_build_post(array $f, ?array $existing, bool $strict = true): array
     $metaTitle = preg_replace('/\s+/u', ' ', $f['meta_title']);
     if (mb_strlen($metaTitle) > 70) $err['meta_title'] = 'O título para o Google tem ' . mb_strlen($metaTitle) . ' caracteres; o máximo é 70.';
 
+    // SEO (optional): keyword, Google description, social image, hidden from search engines, original address
+    $kw = adm_line($f['focus_kw']);
+    if (mb_strlen($kw) > 80) $err['focus_kw'] = 'A palavra-chave é demasiado longa (máx. 80 caracteres).';
+    $metaDesc = adm_line($f['meta_desc']);
+    if (mb_strlen($metaDesc) > 160) $err['meta_desc'] = 'A descrição tem ' . mb_strlen($metaDesc) . ' caracteres; o máximo é 160.';
+    [$canonical, $e] = adm_canonical($f['canonical']);
+    if ($e) $err['canonical'] = $e;
+    $ogImg = $f['og_img'];
+    if ($ogImg !== '' && !adm_valid_img($ogImg)) { $err['og_img'] = 'A imagem para redes sociais não foi encontrada. Escolha-a de novo.'; $ogImg = ''; }
+
     $body = blog_clean_html($f['body']);
     $bodyText = trim(strip_tags($body));
     if ($publish && $bodyText === '') $err['body'] = 'O artigo ainda não tem texto.';
@@ -177,6 +210,12 @@ function adm_build_post(array $f, ?array $existing, bool $strict = true): array
         if ($publish && $en['excerpt'] === '') $err['en_excerpt'] = 'Escreva o resumo em inglês.';
         if (mb_strlen($en['excerpt']) > 160) $err['en_excerpt'] = 'O resumo em inglês tem ' . mb_strlen($en['excerpt']) . ' caracteres; o máximo é 160.';
         if (mb_strlen($en['meta_title']) > 70) $err['en_meta_title'] = 'Máximo 70 caracteres.';
+        $en['focus_kw'] = adm_line($f['en_focus_kw']);
+        if (mb_strlen($en['focus_kw']) > 80) $err['en_focus_kw'] = 'A palavra-chave é demasiado longa (máx. 80 caracteres).';
+        $en['meta_desc'] = adm_line($f['en_meta_desc']);
+        if (mb_strlen($en['meta_desc']) > 160) $err['en_meta_desc'] = 'A descrição tem ' . mb_strlen($en['meta_desc']) . ' caracteres; o máximo é 160.';
+        [$en['canonical'], $e] = adm_canonical($f['en_canonical']);
+        if ($e) $err['en_canonical'] = $e;
         $enSlug = blog_slugify($f['en_slug'] !== '' ? $f['en_slug'] : $en['title']);
         if (in_array($enSlug, ['categoria', 'category'], true)) $err['en_slug'] = 'Este endereço está reservado. Escolha outro.';
     }
@@ -204,13 +243,23 @@ function adm_build_post(array $f, ?array $existing, bool $strict = true): array
         'body' => ['pt' => blog_body_without_base($body)],
     ];
     if ($metaTitle !== '') $p['meta_title'] = ['pt' => $metaTitle];
+    if ($kw !== '') $p['focus_kw'] = ['pt' => $kw];
+    if ($metaDesc !== '') $p['meta_desc'] = ['pt' => $metaDesc];
+    if ($canonical !== '') $p['canonical'] = ['pt' => $canonical];
+    if (($sc = adm_score($f['seo_score'])) !== null) $p['seo_score'] = ['pt' => $sc];
     if ($hasEn) {
         $p['slug']['en'] = $enSlug;
         $p['title']['en'] = $en['title'];
         $p['excerpt']['en'] = $en['excerpt'];
         $p['body']['en'] = blog_body_without_base($en['body']);
         if ($en['meta_title'] !== '') $p['meta_title']['en'] = $en['meta_title'];
+        if ($en['focus_kw'] !== '') $p['focus_kw']['en'] = $en['focus_kw'];
+        if ($en['meta_desc'] !== '') $p['meta_desc']['en'] = $en['meta_desc'];
+        if ($en['canonical'] !== '') $p['canonical']['en'] = $en['canonical'];
+        if (($sc = adm_score($f['en_seo_score'])) !== null) $p['seo_score']['en'] = $sc;
     }
+    if ($ogImg !== '') $p['og_img'] = $ogImg;
+    if ($f['noindex'] === '1') $p['noindex'] = true;
     // Old addresses keep working (301) once an article has been public
     $old = $existing['old_slugs'] ?? [];
     if ($existing && post_is_live($existing)) {
@@ -227,6 +276,51 @@ function adm_build_post(array $f, ?array $existing, bool $strict = true): array
     $p['created'] = $existing['created'] ?? date('c');
     $p['updated'] = date('c');
     return [$err ? null : $p, $err];
+}
+
+/** Automatic title/description of a page in each language (what it shows without back-office changes). */
+function adm_seo_auto(string $key): array
+{
+    $auto = [];
+    foreach (cfg('langs') as $l) { set_lang($l); $auto[$l] = seo_auto($key); }
+    set_lang('pt');
+    return $auto;
+}
+
+/** Form values for the SEO of a page: [lang => [title, desc, kw, score]] + img. */
+function adm_seo_form(string $key): array
+{
+    $e = seo_pages_store()[$key] ?? [];
+    $f = ['img' => (string) ($e['img'] ?? '')];
+    foreach (cfg('langs') as $l) {
+        foreach (['title', 'desc', 'kw'] as $k) $f[$l][$k] = (string) ($e[$l][$k] ?? '');
+        $f[$l]['score'] = isset($e[$l]['score']) ? (string) $e[$l]['score'] : '';
+    }
+    return $f;
+}
+
+/** Check the posted SEO of a page. Returns [entry to store (empty = automatic), form values, errors]. */
+function adm_seo_build(string $key, array $auto): array
+{
+    $f = ['img' => trim((string) ($_POST['img'] ?? ''))];
+    $err = [];
+    $entry = [];
+    foreach (cfg('langs') as $l) {
+        $p = $l === 'pt' ? '' : $l . '_';
+        $x = ['title' => adm_line((string) ($_POST[$p . 'title'] ?? '')), 'desc' => adm_line((string) ($_POST[$p . 'desc'] ?? '')), 'kw' => adm_line((string) ($_POST[$p . 'kw'] ?? ''))];
+        $f[$l] = $x + ['score' => (string) ($_POST[$p . 'score'] ?? '')];
+        if (mb_strlen($x['title']) > 70) $err[$p . 'title'] = 'O título tem ' . mb_strlen($x['title']) . ' caracteres; o máximo é 70.';
+        if (mb_strlen($x['desc']) > 160) $err[$p . 'desc'] = 'A descrição tem ' . mb_strlen($x['desc']) . ' caracteres; o máximo é 160.';
+        if (mb_strlen($x['kw']) > 80) $err[$p . 'kw'] = 'A palavra-chave é demasiado longa (máx. 80 caracteres).';
+        if ($x['title'] === ($auto[$l]['title'] ?? null)) $x['title'] = '';   // same as automatic: keep following content/copy/
+        if ($x['desc'] === ($auto[$l]['desc'] ?? null)) $x['desc'] = '';
+        $x = array_filter($x, fn($v) => $v !== '');
+        if (isset($x['kw']) && ($sc = adm_score($f[$l]['score'])) !== null) $x['score'] = $sc;
+        if ($x) $entry[$l] = $x;
+    }
+    if ($f['img'] !== '' && !adm_valid_img($f['img'])) { $err['img'] = 'A imagem não foi encontrada. Escolha-a de novo.'; $f['img'] = ''; }
+    if ($f['img'] !== '') $entry['img'] = $f['img'];
+    return [$entry, $f, $err];
 }
 
 /** Preview: the article as the public page shows it, built from the form (nothing is saved). */
@@ -418,6 +512,36 @@ try {
             blog_store_update(function ($s) use ($ids) { $s['featured'] = array_slice($ids, 0, 3); return $s; });
             adm_flash('Destaques atualizados (blog e página inicial).');
             redirect(admin_url() . '#destaques');
+
+        case 'seo':   // SEO of the site's fixed pages
+            adm_render('seo-list', ['title' => 'SEO das páginas', 'pages' => seo_page_list()]);
+            exit;
+
+        case 'seo-edit':
+            $key = (string) ($_GET['key'] ?? '');
+            $pages = seo_page_list();
+            if (!isset($pages[$key])) { adm_flash('Essa página não existe.', 'error'); redirect(admin_url(['a' => 'seo'])); }
+            $auto = adm_seo_auto($key);
+            $f = adm_seo_form($key);
+            $errors = [];
+            if ($isPost) {
+                if (!empty($_POST['reset'])) {
+                    seo_pages_update(function ($s) use ($key) { unset($s[$key]); return $s; });
+                    adm_flash('A página voltou ao título e à descrição automáticos.');
+                    redirect(admin_url(['a' => 'seo-edit', 'key' => $key]));
+                }
+                [$entry, $f, $errors] = adm_seo_build($key, $auto);
+                if (!$errors) {
+                    seo_pages_update(function ($s) use ($key, $entry) {
+                        if ($entry) $s[$key] = $entry; else unset($s[$key]);
+                        return $s;
+                    });
+                    adm_flash('SEO da página guardado.');
+                    redirect(admin_url(['a' => 'seo-edit', 'key' => $key, 'saved' => 1]));
+                }
+            }
+            adm_render('seo-edit', ['title' => 'SEO: ' . $pages[$key][0], 'key' => $key, 'label' => $pages[$key][0], 'auto' => $auto, 'f' => $f, 'errors' => $errors]);
+            exit;
 
         case 'password':
             $error = null;

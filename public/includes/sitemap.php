@@ -22,8 +22,10 @@ foreach (array_keys(blog_cats()) as $pt) {   // blog category pages
 foreach (courses() as $c) {
     if (!empty($c['detail'])) $entries[] = [array_combine(cfg('langs'), array_map(fn($l) => url('courses', $l, $c['slug'][$l]), cfg('langs'))), null, '0.9'];
 }
-foreach (posts() as $p) {   // only the languages a post is published in
-    $ls = post_langs($p);
+foreach (posts() as $p) {   // only the languages a post is published in; not the ones hidden from search engines or pointing elsewhere
+    if (!empty($p['noindex'])) continue;
+    $ls = array_values(array_filter(post_langs($p), fn($l) => empty($p['canonical'][$l])));
+    if (!$ls) continue;
     $entries[] = [array_combine($ls, array_map(fn($l) => url('blog', $l, $p['slug'][$l]), $ls)), $p['modified'] ?? $p['date'], '0.5'];
 }
 

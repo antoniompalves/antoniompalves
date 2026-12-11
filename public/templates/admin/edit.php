@@ -13,8 +13,77 @@ $blogBaseEn = absolute(url('blog', 'en'));
 $hasEn = $f['en_title'] !== '' || trim(strip_tags($f['en_body'])) !== '' || $f['en_excerpt'] !== '';
 $labels = ['published' => 'Publicado', 'scheduled' => 'Agendado', 'draft' => 'Rascunho', 'new' => 'Novo'];
 $fieldNames = ['title' => 'Título', 'slug' => 'Endereço', 'cat' => 'Tema', 'excerpt' => 'Resumo', 'meta_title' => 'Título para o Google', 'body' => 'Texto', 'img' => 'Imagem de capa', 'date' => 'Data',
-    'en_title' => 'Título (inglês)', 'en_slug' => 'Endereço (inglês)', 'en_excerpt' => 'Resumo (inglês)', 'en_meta_title' => 'Título para o Google (inglês)', 'en_body' => 'Texto (inglês)'];
+    'focus_kw' => 'Palavra-chave', 'meta_desc' => 'Descrição para o Google', 'canonical' => 'Endereço original', 'og_img' => 'Imagem para redes sociais',
+    'en_title' => 'Título (inglês)', 'en_slug' => 'Endereço (inglês)', 'en_excerpt' => 'Resumo (inglês)', 'en_meta_title' => 'Título para o Google (inglês)', 'en_body' => 'Texto (inglês)',
+    'en_focus_kw' => 'Palavra-chave (inglês)', 'en_meta_desc' => 'Descrição para o Google (inglês)', 'en_canonical' => 'Endereço original (inglês)'];
 $limits = ['up' => ini_get('upload_max_filesize'), 'post' => ini_get('post_max_size')];
+
+// SEO: keywords already chosen elsewhere (to avoid two pages competing for the same search), site address for the previews
+$otherKws = [];
+foreach (blog_all() as $o) {
+    if ($o['id'] === ($post['id'] ?? null)) continue;
+    foreach ((array) ($o['focus_kw'] ?? []) as $l => $k) if (is_string($k) && $k !== '') $otherKws[] = ['kw' => $k, 'l' => $l, 'where' => 'no artigo «' . ($o['title'][$l] ?? $o['title']['pt'] ?? '') . '»'];
+}
+$pageLabels = seo_page_list();
+foreach (seo_pages_store() as $key => $e) foreach (['pt', 'en'] as $l) {
+    if (!empty($e[$l]['kw']) && isset($pageLabels[$key])) $otherKws[] = ['kw' => $e[$l]['kw'], 'l' => $l, 'where' => 'na página «' . $pageLabels[$key][0] . '»'];
+}
+$siteHost = (string) parse_url(absolute(url('home', 'pt')), PHP_URL_HOST);
+$ogUrl = $f['og_img'] !== '' && adm_valid_img($f['og_img']) ? asset(post_img(['img' => $f['og_img']])) : '';
+$seoErr = array_intersect_key($errors, array_flip(['focus_kw', 'meta_title', 'meta_desc', 'en_focus_kw', 'en_meta_title', 'en_meta_desc', 'canonical', 'en_canonical', 'og_img']));
+$seoTab = array_filter(array_keys($seoErr), fn($k) => str_starts_with($k, 'en_')) && !array_filter(array_keys($seoErr), fn($k) => !str_starts_with($k, 'en_') && !in_array($k, ['canonical', 'og_img'], true)) ? 'en' : 'pt';
+$advOpen = $f['noindex'] === '1' || $f['canonical'] !== '' || $f['en_canonical'] !== '' || isset($errors['canonical']) || isset($errors['en_canonical']);
+
+/** SEO fields, previews and analysis for one language. */
+$seoPanel = static function (string $l) use ($f, $err, $inv, $siteHost) {
+    $p = $l === 'en' ? 'en_' : '';
+    $lang = $l === 'en' ? 'en' : 'pt-PT'; ?>
+  <div class="adm-seo-panel" id="seo-<?= $l ?>" role="tabpanel" aria-labelledby="seo-tab-<?= $l ?>" data-seo-panel="<?= $l ?>">
+    <h3 class="adm-seo-lang"><?= $l === 'en' ? 'Versão inglesa' : 'Português' ?></h3>
+    <?php if ($l === 'en'): ?><p class="adm-note" data-seo-en-note hidden>Ainda não há versão inglesa: escreva primeiro o título e o texto em inglês (secção «Versão em inglês»).</p><?php endif; ?>
+    <label class="adm-field" id="f-<?= $p ?>focus_kw">
+      <span class="adm-label">Palavra-chave principal</span>
+      <input name="<?= $p ?>focus_kw" value="<?= e($f[$p . 'focus_kw']) ?>" maxlength="80" autocomplete="off" lang="<?= $lang ?>" data-seo-kw<?= $inv($p . 'focus_kw') ?>>
+      <span class="adm-help"><?= $l === 'en' ? 'O que alguém escreveria no Google em inglês, por exemplo «stress management at work».' : 'O que alguém escreveria no Google para encontrar este artigo, por exemplo «gestão do stress no trabalho».' ?></span>
+      <?= $err($p . 'focus_kw') ?>
+    </label>
+    <label class="adm-field" id="f-<?= $p ?>meta_title">
+      <span class="adm-label">Título para o Google <span class="adm-opt">(opcional)</span> <span class="adm-count" data-count-for="<?= $p ?>meta_title" data-max="70"></span></span>
+      <input name="<?= $p ?>meta_title" value="<?= e($f[$p . 'meta_title']) ?>" maxlength="70" lang="<?= $lang ?>" data-count data-seo-title<?= $inv($p . 'meta_title') ?>>
+      <span class="adm-meter" data-seo-meter aria-hidden="true"><span></span></span>
+      <span class="adm-help">Se ficar vazio, usa o título do artigo. O Google mostra cerca de 60 caracteres: comece pela palavra-chave.</span>
+      <?= $err($p . 'meta_title') ?>
+    </label>
+    <label class="adm-field" id="f-<?= $p ?>meta_desc">
+      <span class="adm-label">Descrição para o Google <span class="adm-opt">(opcional)</span> <span class="adm-count" data-count-for="<?= $p ?>meta_desc" data-max="160"></span></span>
+      <textarea name="<?= $p ?>meta_desc" rows="3" maxlength="160" lang="<?= $lang ?>" data-count data-seo-desc<?= $inv($p . 'meta_desc') ?>><?= e($f[$p . 'meta_desc']) ?></textarea>
+      <span class="adm-help">Se ficar vazia, usa o resumo. Ideal: 120 a 160 caracteres, com a palavra-chave e um motivo para clicar.</span>
+      <?= $err($p . 'meta_desc') ?>
+    </label>
+    <div class="adm-seo-previews">
+      <figure class="adm-preview">
+        <figcaption>No Google</figcaption>
+        <div class="adm-serp" data-serp>
+          <span class="adm-serp-site"><span class="adm-serp-fav"><img src="<?= asset('assets/img/favicon.svg') ?>" alt="" width="18" height="18"></span><span><span class="adm-serp-name"><?= e(cfg('site_name')) ?></span><span class="adm-serp-url" data-serp-url><?= e($siteHost) ?></span></span></span>
+          <span class="adm-serp-title" data-serp-title></span>
+          <span class="adm-serp-desc"><span class="adm-serp-date" data-serp-date></span><span data-serp-desc></span></span>
+        </div>
+      </figure>
+      <figure class="adm-preview">
+        <figcaption>Ao partilhar (LinkedIn, Facebook, WhatsApp)</figcaption>
+        <div class="adm-social">
+          <span class="adm-social-img"><img alt="" data-social-img hidden></span>
+          <span class="adm-social-body"><span class="adm-social-host"><?= e(strtoupper($siteHost)) ?></span><span class="adm-social-title" data-social-title></span><span class="adm-social-desc" data-social-desc></span></span>
+        </div>
+      </figure>
+    </div>
+    <div class="adm-seo-analysis">
+      <h3 class="adm-seo-sub">Análise <span class="adm-seo-badge" data-seo-badge></span></h3>
+      <ul class="adm-checks" data-seo-checks></ul>
+    </div>
+    <input type="hidden" name="<?= $p ?>seo_score" value="<?= e($f[$p . 'seo_score']) ?>" data-seo-score>
+  </div>
+<?php };
 
 /** Rich-text editor for one body field. */
 $editor = static function (string $name, string $value, string $label) use ($inv) { ?>
@@ -98,7 +167,53 @@ $editor = static function (string $name, string $value, string $label) use ($inv
         <?= $err('body') ?>
       </div>
 
-      <details class="adm-card adm-en" id="f-en"<?= $hasEn || array_filter(array_keys($errors), fn($k) => str_starts_with($k, 'en_')) ? ' open' : '' ?>>
+      <section class="adm-card adm-seo" id="f-seo" aria-labelledby="seo-h" data-seo data-tab="<?= $seoTab ?>" data-kws="<?= e(json_encode($otherKws, JSON_UNESCAPED_UNICODE)) ?>" data-site="<?= e(cfg('site_name')) ?>" data-host="<?= e($siteHost) ?>">
+        <div class="adm-seo-head">
+          <h2 id="seo-h" class="adm-seo-h">SEO e partilha</h2>
+          <p class="adm-help">Como o artigo aparece no Google e quando é partilhado. A análise atualiza enquanto escreve.</p>
+        </div>
+        <div class="adm-tabs" role="tablist" aria-label="Língua" data-seo-tabs hidden>
+          <button type="button" role="tab" id="seo-tab-pt" aria-controls="seo-pt" data-lang="pt">Português <span class="adm-dot" data-tab-dot="pt"></span></button>
+          <button type="button" role="tab" id="seo-tab-en" aria-controls="seo-en" data-lang="en">Inglês <span class="adm-dot" data-tab-dot="en"></span></button>
+        </div>
+        <?php $seoPanel('pt'); $seoPanel('en'); ?>
+        <div class="adm-seo-shared">
+          <div class="adm-field adm-ogimg" id="f-og_img">
+            <span class="adm-label">Imagem para redes sociais <span class="adm-opt">(opcional)</span></span>
+            <input type="hidden" name="og_img" value="<?= e($f['og_img']) ?>" data-og-val>
+            <div class="adm-ogimg-row">
+              <span class="adm-ogimg-box"><img src="<?= e($ogUrl ?: $coverUrl) ?>" alt="" data-og-img<?= $ogUrl || $coverUrl ? '' : ' hidden' ?>></span>
+              <div>
+                <p class="adm-help" data-og-note><?= $ogUrl ? 'Imagem própria para as partilhas.' : 'É usada a imagem de capa. Escolha outra se quiser uma imagem diferente nas partilhas (ideal: 1200 × 630 px).' ?></p>
+                <div class="adm-cover-btns">
+                  <label class="adm-btn adm-btn-sm adm-file"><input type="file" accept="image/jpeg,image/png,image/webp" data-og-file><span data-og-label><?= $ogUrl ? 'Trocar imagem' : 'Escolher imagem' ?></span></label>
+                  <button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" data-og-remove<?= $ogUrl ? '' : ' hidden' ?>>Usar a capa</button>
+                </div>
+                <p class="adm-progress" data-og-status aria-live="polite"></p>
+              </div>
+            </div>
+            <?= $err('og_img') ?>
+          </div>
+          <details class="adm-seo-adv"<?= $advOpen ? ' open' : '' ?>>
+            <summary>Avançado</summary>
+            <label class="adm-check"><input type="checkbox" name="noindex" value="1"<?= $f['noindex'] === '1' ? ' checked' : '' ?> data-seo-noindex> Esconder do Google e de outros motores de busca</label>
+            <p class="adm-help">O artigo continua no blog, mas deixa de aparecer nas pesquisas e sai do mapa do site.</p>
+            <label class="adm-field" id="f-canonical">
+              <span class="adm-label">Endereço original <span class="adm-opt">(opcional)</span></span>
+              <input type="url" name="canonical" value="<?= e($f['canonical']) ?>" maxlength="300" placeholder="https://" spellcheck="false" autocapitalize="off"<?= $inv('canonical') ?>>
+              <span class="adm-help">Só se o artigo foi publicado primeiro noutro site (por exemplo, no LinkedIn): o Google passa a considerar esse endereço como o principal.</span>
+              <?= $err('canonical') ?>
+            </label>
+            <label class="adm-field" id="f-en_canonical">
+              <span class="adm-label">Endereço original da versão inglesa <span class="adm-opt">(opcional)</span></span>
+              <input type="url" name="en_canonical" value="<?= e($f['en_canonical']) ?>" maxlength="300" placeholder="https://" spellcheck="false" autocapitalize="off"<?= $inv('en_canonical') ?>>
+              <?= $err('en_canonical') ?>
+            </label>
+          </details>
+        </div>
+      </section>
+
+      <details class="adm-card adm-en" id="f-en"<?= $hasEn || array_filter(array_keys($errors), fn($k) => in_array($k, ['en_title', 'en_slug', 'en_excerpt', 'en_body'], true)) ? ' open' : '' ?>>
         <summary><span>Versão em inglês</span> <span class="adm-help">opcional<?= $hasEn ? ' · preenchida' : '' ?></span></summary>
         <p class="adm-help">Sem versão inglesa, o artigo aparece no blog em inglês com a etiqueta «PT». Para a retirar, apague o título e o texto em inglês.</p>
         <label class="adm-field" id="f-en_title"><span class="adm-label">Title</span><input name="en_title" value="<?= e($f['en_title']) ?>" maxlength="200" lang="en" data-en-title<?= $inv('en_title') ?>><?= $err('en_title') ?></label>
@@ -108,7 +223,6 @@ $editor = static function (string $name, string $value, string $label) use ($inv
           <?= $err('en_slug') ?>
         </div>
         <label class="adm-field" id="f-en_excerpt"><span class="adm-label">Summary <span class="adm-count" data-count-for="en_excerpt" data-max="160"></span></span><textarea name="en_excerpt" rows="3" maxlength="160" lang="en" data-count<?= $inv('en_excerpt') ?>><?= e($f['en_excerpt']) ?></textarea><?= $err('en_excerpt') ?></label>
-        <label class="adm-field" id="f-en_meta_title"><span class="adm-label">Título para o Google (inglês, opcional) <span class="adm-count" data-count-for="en_meta_title" data-max="70"></span></span><input name="en_meta_title" value="<?= e($f['en_meta_title']) ?>" maxlength="70" lang="en" data-count<?= $inv('en_meta_title') ?>><?= $err('en_meta_title') ?></label>
         <div class="adm-field" id="f-en_body"><span class="adm-label">Text</span><?php $editor('en_body', $f['en_body'], 'Texto em inglês'); ?><?= $err('en_body') ?></div>
         <div class="adm-actions"><button class="adm-btn adm-btn-sm" type="submit" formaction="<?= e(admin_url(['a' => 'preview'])) ?>" formtarget="_blank" formnovalidate name="plang" value="en">Pré-visualizar em inglês</button></div>
       </details>
@@ -128,6 +242,7 @@ $editor = static function (string $name, string $value, string $label) use ($inv
           <span class="adm-help" data-date-note hidden>Data futura: o artigo fica agendado e só aparece no blog nesse dia.</span>
           <?= $err('date') ?>
         </label>
+        <p class="adm-seo-mini"><a href="#f-seo" data-seo-mini>SEO: <span class="adm-seo-badge">—</span></a></p>
         <div class="adm-actions">
           <button class="adm-btn adm-btn-primary" type="submit" data-save>Guardar</button>
           <button class="adm-btn" type="submit" formaction="<?= e(admin_url(['a' => 'preview'])) ?>" formtarget="_blank" formnovalidate name="plang" value="pt" data-preview>Pré-visualizar</button>
@@ -158,25 +273,13 @@ $editor = static function (string $name, string $value, string $label) use ($inv
         <?= $err('img') ?>
       </section>
 
-      <section class="adm-card" aria-labelledby="seo-h">
-        <h2 id="seo-h" class="adm-card-h">Resumo e Google</h2>
+      <section class="adm-card" aria-labelledby="exc-h">
         <label class="adm-field" id="f-excerpt">
-          <span class="adm-label">Resumo <span class="adm-count" data-count-for="excerpt" data-max="160"></span></span>
+          <span class="adm-label adm-card-h" id="exc-h">Resumo <span class="adm-count" data-count-for="excerpt" data-max="160"></span></span>
           <textarea name="excerpt" rows="4" maxlength="160" data-count data-excerpt<?= $inv('excerpt') ?>><?= e($f['excerpt']) ?></textarea>
-          <span class="adm-help">Aparece na lista do blog e por baixo do título no Google.</span>
+          <span class="adm-help">Aparece na lista do blog e, se não escrever outra descrição em «SEO e partilha», no Google.</span>
           <?= $err('excerpt') ?>
         </label>
-        <label class="adm-field" id="f-meta_title">
-          <span class="adm-label">Título para o Google <span class="adm-opt">(opcional)</span> <span class="adm-count" data-count-for="meta_title" data-max="70"></span></span>
-          <input name="meta_title" value="<?= e($f['meta_title']) ?>" maxlength="70" data-count data-meta-title<?= $inv('meta_title') ?>>
-          <span class="adm-help">Uma versão mais curta do título (até ~60 caracteres), se o título for longo.</span>
-          <?= $err('meta_title') ?>
-        </label>
-        <div class="adm-serp" aria-hidden="true">
-          <span class="adm-serp-url" data-serp-url><?= e(preg_replace('#^https?://#', '', $blogBase)) ?>…</span>
-          <span class="adm-serp-title" data-serp-title></span>
-          <span class="adm-serp-desc" data-serp-desc></span>
-        </div>
       </section>
 
       <?php if ($post): ?>
