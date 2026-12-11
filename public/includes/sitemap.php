@@ -13,8 +13,11 @@ header('Content-Type: application/xml; charset=utf-8');
 if (cfg('noindex')) { echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>' . "\n"; return; }
 $hl = ['pt' => 'pt-PT', 'en' => 'en'];
 $entries = [];   // each: [ [lang => path], lastmod|null, priority ]
-foreach (['home' => '1.0', 'services' => '0.9', 'courses' => '0.9', 'about' => '0.7', 'press' => '0.6', 'blog' => '0.6', 'contact' => '0.7', 'privacy' => '0.2'] as $p => $prio) {
-    $entries[] = [array_combine(cfg('langs'), array_map(fn($l) => url($p, $l), cfg('langs'))), null, $prio];
+foreach (['home' => '1.0', 'courses' => '0.9', 'approach' => '0.8', 'ie' => '0.8', 'about' => '0.7', 'blog' => '0.6', 'contact' => '0.7', 'privacy' => '0.2'] as $p => $prio) {
+    if (page_on($p)) $entries[] = [array_combine(cfg('langs'), array_map(fn($l) => url($p, $l), cfg('langs'))), null, $prio];
+}
+foreach (array_keys(blog_cats()) as $pt) {   // blog category pages
+    $entries[] = [array_combine(cfg('langs'), array_map(fn($l) => cat_url($pt, $l), cfg('langs'))), null, '0.4'];
 }
 foreach (courses() as $c) {
     if (!empty($c['detail'])) $entries[] = [array_combine(cfg('langs'), array_map(fn($l) => url('courses', $l, $c['slug'][$l]), cfg('langs'))), null, '0.9'];

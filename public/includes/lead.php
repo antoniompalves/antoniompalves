@@ -34,6 +34,7 @@ $data = [
     'format'   => $clean('format', 40),
     'message'  => $clean('message', 4000),
     'lang'     => lang(),
+    'role'     => $clean('role', 120),
 ];
 
 if ($data['source'] === 'programme' && $data['message'] === '') $data['message'] = '(sem mensagem)';
@@ -45,20 +46,20 @@ if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || $data['message'] === '
 foreach (['name', 'email'] as $k) if (preg_match('/[\n\r]/', $data[$k])) out(422, ['ok' => false]);
 
 $subject = match ($data['source']) {
-    'agent'     => '[EQ Training] Pergunta via ' . cfg('agent_name'),
-    'programme' => '[EQ Training] Pedido de proposta: ' . ($data['interest'] ?: 'Programa') . ($data['org'] ? ' — ' . $data['org'] : ''),
-    default     => '[EQ Training] Novo pedido de contacto' . ($data['org'] ? ' — ' . $data['org'] : ''),
+    'agent'     => '[EQ-Training] Pergunta via ' . cfg('agent_name'),
+    'programme' => '[EQ-Training] Pedido de proposta: ' . ($data['interest'] ?: 'Programa') . ($data['org'] ? ' — ' . $data['org'] : ''),
+    default     => '[EQ-Training] Novo pedido de contacto' . ($data['org'] ? ' — ' . $data['org'] : ''),
 };
 
 $lines = [];
 foreach (['source' => 'Origem', 'name' => 'Nome', 'email' => 'Email', 'phone' => 'Telefone', 'org' => 'Organização',
-          'type' => 'Tipo', 'interest' => 'Programa', 'size' => 'Participantes', 'format' => 'Formato', 'lang' => 'Idioma'] as $k => $label) {
+          'role' => 'Cargo', 'type' => 'Tipo', 'interest' => 'Interesse', 'size' => 'Participantes', 'format' => 'Formato', 'lang' => 'Idioma'] as $k => $label) {
     if ($data[$k] !== '') $lines[] = str_pad($label . ':', 14) . $data[$k];
 }
 $body = implode("\n", $lines) . "\n\nMensagem:\n" . $data['message'] . "\n\n— " . date('Y-m-d H:i') . ' · ' . ($_SERVER['REMOTE_ADDR'] ?? '');
 
 $headers = [
-    'From: EQ Training <' . cfg('email_from') . '>',
+    'From: EQ-Training <' . cfg('email_from') . '>',
     'Reply-To: ' . ($data['name'] ? '"' . addcslashes($data['name'], '"\\') . '" ' : '') . '<' . $data['email'] . '>',
     'Content-Type: text/plain; charset=UTF-8',
     'X-Mailer: PHP/' . PHP_VERSION,

@@ -1,99 +1,81 @@
 <?php
-$GLOBALS['page_title'] = t('nav.about');
-$L = lang();
-$certs = [
-    ['EQ-i 2.0 / EQ 360', 'Bar-On · MHS', $L === 'pt' ? 'Inteligência Emocional e bem-estar psicológico, com perspetiva 360.' : 'Emotional Intelligence and psychological wellbeing, with a 360 perspective.'],
-    ['MSCEIT', 'Mayer · Salovey · Caruso — Yale', $L === 'pt' ? 'O único instrumento baseado em aptidão: mede o que a pessoa consegue fazer.' : 'The only ability-based instrument: it measures what a person can actually do.'],
-    ['ESCI', 'Goleman · Boyatzis — Hay Group', $L === 'pt' ? 'Competências emocionais e sociais de liderança, avaliadas a 360 graus.' : 'Emotional and social leadership competencies, assessed at 360 degrees.'],
-];
-$books = $L === 'pt'
-    ? ['Inteligência Emocional', 'Gerir Emoções', 'Vencer a Procrastinação']
-    : ['Inteligência Emocional (Emotional Intelligence)', 'Gerir Emoções (Managing Emotions)', 'Vencer a Procrastinação (Beating Procrastination)'];
+/** Sobre Nós (proposal by Damiana, Dec 2026). Copy: content/copy/{lang}/about.php. */
+$A = page_copy('about');
+$logos = client_logos();
+[$hero, $story, $mis, $pr, $fd] = [$A['hero'], $A['story'], $A['mission'], $A['principles'], $A['founder']];
 ?>
-<section class="hero hero-page hero-about">
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="wrap hero-split-grid">
-    <div class="hero-copy">
-      <p class="eyebrow on-dark"><?= e(t('about.k')) ?></p>
-      <h1 class="display hero-title-sm"><?= e(t('about.h1')) ?></h1>
-      <p class="hero-lead"><?= e(t('about.lead')) ?></p>
-    </div>
-    <figure class="hero-portrait">
-      <img src="<?= e(asset('assets/img/photos/paulo-portrait.webp')) ?>" alt="Paulo Moreira" width="462" height="715">
-    </figure>
-  </div>
+<?php partial('page-hero', ['k' => $hero['k'], 'h1' => $hero['h1'], 'p' => [$hero['p'][0]],
+    'img' => 'photos/training-room', 'w' => 1600, 'h' => 900, 'alt' => '']); ?>
+
+<section class="section section-intro">
+  <div class="wrap-narrow intro-big reveal"><?= paras(array_slice($hero['p'], 1)) ?></div>
 </section>
 
-<section class="section">
-  <div class="wrap founder">
-    <div class="founder-copy reveal">
-      <p class="eyebrow"><?= e(t('about.founder.k')) ?></p>
-      <h2 class="display"><?= e(t('about.founder.h')) ?></h2>
-      <p class="founder-role"><?= e(t('about.founder.r')) ?></p>
-      <p><?= e(t('about.founder.p1')) ?></p>
-      <p><?= e(t('about.founder.p2')) ?></p>
-      <div class="founder-actions">
-        <a class="btn btn-primary" href="<?= e(booking_href()) ?>" data-open-agent><?= e(t('cta.book')) ?> <?= icon('arrow', 18) ?></a>
-        <?php partial('social', ['cls' => 'social-list-dark']); ?>
-      </div>
-    </div>
-    <div class="founder-photos reveal">
-      <figure class="fp fp-1">
-        <img src="<?= e(asset('assets/img/photos/yale.webp')) ?>" alt="<?= e(t('about.photo.yale')) ?>" width="1400" height="1050" loading="lazy">
-        <figcaption><?= e(t('about.photo.yale')) ?></figcaption>
-      </figure>
-      <figure class="fp fp-2">
-        <img src="<?= e(asset('assets/img/photos/with-goleman.webp')) ?>" alt="<?= e(t('model.photo')) ?>" width="1067" height="799" loading="lazy">
-        <figcaption><?= e(t('model.photo')) ?></figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
+<!-- A consolidated experience -->
 <section class="section section-paper">
   <div class="wrap">
-    <header class="section-head reveal">
-      <p class="eyebrow"><?= e(t('about.certs.k')) ?></p>
-      <h2 class="display"><?= e(t('about.certs.h')) ?></h2>
-    </header>
-    <div class="certs">
-      <?php foreach ($certs as $i => [$n, $by, $d]): ?>
-        <div class="cert reveal"><span class="cert-num">0<?= $i + 1 ?></span><h3><?= e($n) ?></h3><p class="cert-by"><?= e($by) ?></p><p><?= e($d) ?></p></div>
-      <?php endforeach; ?>
+    <div class="split">
+      <?= sec_head($story, ['p' => false, 'cls' => 'sticky-head']) ?>
+      <div class="split-body">
+        <div class="section-text reveal">
+          <?php foreach ($story['p'] as $p): ?><p><?= brace_link($p, cfg('b2c_url')) ?></p><?php endforeach; ?>
+        </div>
+        <dl class="figs figs-3 reveal">
+          <?php foreach ($story['figures'] as [$n, $t]): ?><div><dt><?= e($n) ?></dt><dd><?= e($t) ?></dd></div><?php endforeach; ?>
+        </dl>
+      </div>
     </div>
+    <?php if ($logos): ?>
+      <div class="client-logos reveal">
+        <h3 class="client-logos-h"><?= e($story['logos_h']) ?></h3>
+        <ul class="logo-grid">
+          <?php foreach ($logos as [$file, $name, $w, $h]): ?>
+            <li><img src="<?= e(asset('assets/img/clients/' . $file . '.png')) ?>" alt="<?= e($name) ?>" width="<?= (int) $w ?>" height="<?= (int) $h ?>" loading="lazy"></li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap books">
-    <div class="books-media reveal">
-      <img src="<?= e(asset('assets/img/photos/books.webp')) ?>" alt="<?= e(implode(', ', $books)) ?>" width="1100" height="1017" loading="lazy">
+<!-- Mission -->
+<section class="section section-dark mission">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="wrap mission-grid">
+    <div class="reveal">
+      <p class="eyebrow on-dark"><?= e($mis['k']) ?></p>
+      <h2 class="display mission-h"><?= e($mis['h']) ?></h2>
     </div>
-    <div class="books-copy reveal">
-      <p class="eyebrow"><?= e(t('about.books.k')) ?></p>
-      <h2 class="display"><?= e(t('about.books.h')) ?></h2>
-      <p class="section-lead"><?= e(t('about.books.p')) ?></p>
-      <ol class="book-list">
-        <?php foreach ($books as $i => $b): ?><li><span>0<?= $i + 1 ?></span><?= e($b) ?></li><?php endforeach; ?>
-      </ol>
-    </div>
+    <div class="section-text reveal"><?= paras($mis['p']) ?></div>
   </div>
 </section>
 
-<?php partial('brands'); ?>
-
+<!-- Principles -->
 <section class="section">
   <div class="wrap">
-    <header class="section-head reveal">
-      <p class="eyebrow"><?= e(t('about.values.k')) ?></p>
-      <h2 class="display"><?= e(t('about.values.h')) ?></h2>
-    </header>
-    <ol class="principles">
-      <?php foreach ([1, 2, 3, 4] as $i): ?>
-        <li class="reveal"><span class="principle-num">0<?= $i ?></span><h3><?= e(t("about.v$i.h")) ?></h3><p><?= e(t("about.v$i.p")) ?></p></li>
+    <?= sec_head($pr) ?>
+    <ol class="principles principles-ic">
+      <?php foreach ($pr['items'] as [$ic, $h, $p]): ?>
+        <li class="reveal"><span class="pillar-ic"><?= icon($ic, 20) ?></span><h3><?= e($h) ?></h3><p><?= e($p) ?></p></li>
       <?php endforeach; ?>
     </ol>
   </div>
 </section>
 
-<?php partial('cta'); ?>
+<!-- Founder -->
+<section class="section section-paper">
+  <div class="wrap founder founder-solo">
+    <figure class="founder-portrait reveal">
+      <img src="<?= e(asset('assets/img/photos/paulo-portrait.webp')) ?>" alt="<?= e($fd['img_alt']) ?>" width="462" height="715" loading="lazy">
+    </figure>
+    <div class="founder-copy reveal">
+      <p class="eyebrow"><?= e($fd['k']) ?></p>
+      <h2 class="display"><?= e($fd['name']) ?></h2>
+      <p class="founder-role"><?= e($fd['role']) ?></p>
+      <?= paras($fd['p']) ?>
+      <div class="founder-actions"><?php partial('social', ['cls' => 'social-list-dark', 'only' => cfg('footer_social')]); ?></div>
+    </div>
+  </div>
+</section>
+
+<?php partial('cta', ['c' => $A['cta']]); ?>

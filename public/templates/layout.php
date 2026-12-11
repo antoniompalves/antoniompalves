@@ -1,17 +1,43 @@
 <?php
 $page   = $GLOBALS['current_page'] ?? 'home';
 $data   = $GLOBALS['current_data'] ?? [];
-$detail = isset($data['course']) || isset($data['post']);
-// Title & description: explicit override > per-page SEO strings > detail-page title > site default
+$brandName = cfg('site_name');
+$detail = isset($data['course']) || isset($data['post']) || isset($data['cat']);
+// Page copy file holding each page's SEO title/description
+$seoCopy = ['home' => 'home', 'about' => 'about', 'ie' => 'ie', 'courses' => 'programmes', 'approach' => 'approach', 'blog' => 'blog', 'contact' => 'contact'];
+$seo = isset($seoCopy[$page]) ? (page_copy($seoCopy[$page])['seo'] ?? []) : [];
+// Title & description: explicit override (set by the template) > page copy SEO > lang SEO strings > site default
 if (!empty($GLOBALS['page_title_full']))            $title = $GLOBALS['page_title_full'];
+elseif (!$detail && !empty($seo['title']))           $title = $seo['title'];
 elseif (!$detail && has_t("seo.$page.title"))        $title = t("seo.$page.title");
-elseif (!empty($GLOBALS['page_title']))              $title = $GLOBALS['page_title'] . ' | EQ Training';
+elseif (!empty($GLOBALS['page_title']))              $title = $GLOBALS['page_title'] . ' | ' . $brandName;
 else                                                 $title = t('meta.title');
 if (!empty($GLOBALS['page_desc']))                   $desc = $GLOBALS['page_desc'];
+elseif (!$detail && !empty($seo['desc']))            $desc = $seo['desc'];
 elseif (has_t("seo.$page.desc"))                     $desc = t("seo.$page.desc");
 else                                                 $desc = t('meta.desc');
-$nav      = ['services', 'courses', 'about', 'press', 'blog', 'contact'];   // pages switched off in config show without a link
-$heroDark = in_array($page, ['home', 'courses', 'about', 'services'], true) || isset($data['course']);
+
+// Main menu (proposal by Damiana): Início | Sobre ▾ | Programas ▾ | A Nossa Abordagem | Blog ▾ | Contactos
+$cats  = blog_cats();
+$curId = $data['course']['id'] ?? null;
+$menu  = [
+    'home'     => ['label' => t('nav.home'), 'on' => ['home']],
+    'about'    => ['label' => t('nav.about'), 'on' => ['about', 'ie'], 'sub' => [
+        ['about', url('about'), t('nav.about_us'), $page === 'about'],
+        ['ie', url('ie'), t('nav.ie'), $page === 'ie'],
+    ]],
+    'courses'  => ['label' => t('nav.courses'), 'on' => ['courses'], 'sub' => array_merge(
+        [['courses', url('courses'), t('nav.all_programmes'), $page === 'courses' && !$curId]],
+        array_map(fn($c) => ['courses', url('courses', null, $c['slug'][lang()]), tr($c['title']), $curId === $c['id']], programmes())
+    )],
+    'approach' => ['label' => t('nav.approach'), 'on' => ['approach']],
+    'blog'     => ['label' => t('nav.blog'), 'on' => ['blog'], 'sub' => array_merge(
+        [['blog', url('blog'), t('nav.all_posts'), $page === 'blog' && !isset($data['cat']) && !isset($data['post'])]],
+        array_map(fn($pt, $c) => ['blog', cat_url($pt), $c['label'][lang()], ($data['cat'] ?? null) === $pt], array_keys($cats), $cats)
+    )],
+    'contact'  => ['label' => t('nav.contact'), 'on' => ['contact']],
+];
+$heroDark = in_array($page, ['home', 'courses', 'about', 'ie', 'approach'], true) || isset($data['course']);
 $canon    = absolute(alt_url(lang()));
 $ogImage  = absolute(rtrim(cfg('base_url'), '/') . '/assets/img/og-' . lang() . '.jpg');
 $locale   = ['pt' => 'pt_PT', 'en' => 'en_GB'];
@@ -21,21 +47,22 @@ $altLangs = isset($data['post']) ? post_langs($data['post']) : cfg('langs'); // 
 $site   = rtrim(absolute(url('home', cfg('default_lang'))), '/');
 $social = array_column(cfg('social') ?: [], 2);
 $graph  = [
-    ['@type' => 'Organization', '@id' => $site . '/#org', 'name' => 'EQ Training', 'url' => $site . '/',
+    ['@type' => 'Organization', '@id' => $site . '/#org', 'name' => $brandName, 'legalName' => cfg('legal_name'), 'url' => $site . '/',
      'logo' => ['@type' => 'ImageObject', 'url' => absolute(asset('assets/img/logo.png'))],
      'email' => cfg('email_to'), 'telephone' => cfg('phone'),
      'areaServed' => ['@type' => 'Country', 'name' => 'Portugal'],
      'founder' => ['@id' => $site . '/#paulo'],
-     'brand' => [['@type' => 'Brand', 'name' => cfg('b2c_name'), 'url' => cfg('b2c_url')], ['@type' => 'Brand', 'name' => cfg('kids_name'), 'url' => cfg('kids_url')]]],
-    ['@type' => 'Person', '@id' => $site . '/#paulo', 'name' => 'Paulo Moreira', 'jobTitle' => t('about.founder.r'),
+     'brand' => [['@type' => 'Brand', 'name' => cfg('b2c_name'), 'url' => cfg('b2c_url')]]],
+    ['@type' => 'Person', '@id' => $site . '/#paulo', 'name' => 'Paulo Moreira', 'jobTitle' => page_copy('about')['founder']['role'] ?? '',
      'image' => absolute(asset('assets/img/photos/paulo-portrait.webp')), 'worksFor' => ['@id' => $site . '/#org'], 'sameAs' => $social],
-    ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => 'EQ Training',
+    ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => $brandName,
      'inLanguage' => ['pt-PT', 'en'], 'publisher' => ['@id' => $site . '/#org']],
 ];
 if ($page !== 'home' && $page !== '404') {
-    $crumbs = [[t('nav.home'), url('home')]];
-    $crumbs[] = [$page === 'privacy' ? t('footer.privacy') : t('nav.' . $page), url($page)];
+    $crumbLabel = ['about' => t('nav.about_us'), 'ie' => t('nav.ie'), 'privacy' => t('footer.privacy')][$page] ?? t('nav.' . $page);
+    $crumbs = [[t('nav.home'), url('home')], [$crumbLabel, url($page)]];
     if (isset($data['course'])) $crumbs[] = [tr($data['course']['title']), url('courses', null, $data['course']['slug'][lang()])];
+    if (isset($data['cat']))    $crumbs[] = [$cats[$data['cat']]['label'][lang()] ?? $data['cat'], cat_url($data['cat'])];
     if (isset($data['post']))   $crumbs[] = [tr($data['post']['title']), url('blog', null, $data['post']['slug'][lang()])];
     $graph[] = ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(
         fn($c, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $c[0], 'item' => absolute($c[1])], $crumbs, array_keys($crumbs))];
@@ -58,7 +85,7 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
 <?php endforeach; ?>
 <link rel="alternate" hreflang="x-default" href="<?= e(absolute(alt_url(cfg('default_lang')))) ?>">
 <?php endif; ?>
-<meta property="og:site_name" content="EQ Training">
+<meta property="og:site_name" content="<?= e($brandName) ?>">
 <meta property="og:title" content="<?= e($title) ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
 <meta property="og:url" content="<?= e($canon) ?>">
@@ -92,14 +119,24 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
 
 <header class="site-header" data-header>
   <div class="wrap header-inner">
-    <a class="brand" href="<?= e(url('home')) ?>" aria-label="EQ Training">
-      <img class="logo logo-color" src="<?= asset('assets/img/logo.png') ?>" alt="EQ Training" width="160" height="19">
+    <a class="brand" href="<?= e(url('home')) ?>" aria-label="<?= e($brandName) ?>">
+      <img class="logo logo-color" src="<?= asset('assets/img/logo.png') ?>" alt="<?= e($brandName) ?>" width="160" height="19">
       <img class="logo logo-white" src="<?= asset('assets/img/logo-white.png') ?>" alt="" width="160" height="19" aria-hidden="true">
     </a>
-    <nav class="main-nav" id="main-nav" aria-label="Main">
-      <ul>
-        <?php foreach ($nav as $n): ?>
-          <li><?php if (page_on($n)): ?><a href="<?= e(nav_url($n)) ?>"<?= $page === $n ? ' aria-current="page"' : '' ?>><?= e(t('nav.' . $n)) ?></a><?php else: ?><a class="is-off" aria-disabled="true"><?= e(t('nav.' . $n)) ?></a><?php endif; ?></li>
+    <nav class="main-nav" id="main-nav" aria-label="<?= e(t('nav.main')) ?>">
+      <ul class="nav-list">
+        <?php foreach ($menu as $key => $m): $cur = in_array($page, $m['on'], true); ?>
+          <li class="nav-item<?= !empty($m['sub']) ? ' has-sub' : '' ?>"<?= !empty($m['sub']) ? ' data-sub' : '' ?>>
+            <?php if (page_on($key)): ?><a class="nav-top" href="<?= e(nav_url($key)) ?>"<?= $cur ? ' aria-current="page"' : '' ?>><?= e($m['label']) ?></a><?php else: ?><a class="nav-top is-off" aria-disabled="true"><?= e($m['label']) ?></a><?php endif; ?>
+            <?php if (!empty($m['sub'])): ?>
+              <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="sub-<?= $key ?>"><span class="sr-only"><?= e(t('nav.sub', $m['label'])) ?></span><?= icon('chevron', 12) ?></button>
+              <ul class="sub-menu" id="sub-<?= $key ?>">
+                <?php foreach ($m['sub'] as [$pg, $href, $label, $active]): if (!page_on($pg)) continue; ?>
+                  <li><a href="<?= e($href) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= e($label) ?></a></li>
+                <?php endforeach; ?>
+              </ul>
+            <?php endif; ?>
+          </li>
         <?php endforeach; ?>
       </ul>
       <div class="nav-mobile-extra">
@@ -126,7 +163,7 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
           <?php endforeach; ?>
         </ul>
       </div>
-      <a class="btn btn-primary btn-sm header-cta" href="<?= e(booking_href()) ?>" data-open-agent><?= e(t('nav.cta')) ?></a>
+      <a class="btn btn-primary btn-sm header-cta" href="<?= e(booking_href()) ?>" data-open-agent title="<?= e(t('nav.cta')) ?>"><?= icon('calendar', 16) ?><span class="header-cta-t"><?= e(t('nav.cta')) ?></span></a>
       <button class="nav-toggle" aria-expanded="false" aria-controls="main-nav" data-nav-toggle>
         <span class="sr-only"><?= e(t('nav.menu')) ?></span><?= icon('menu', 22) ?>
       </button>
@@ -141,49 +178,41 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div class="footer-brand">
-      <img src="<?= asset('assets/img/logo-white.png') ?>" alt="EQ Training" width="180" height="22">
-      <p><?= e(t('footer.tag')) ?></p>
-      <p class="footer-k"><?= e(t('social.h')) ?></p>
-      <?php partial('social'); ?>
+      <img src="<?= asset('assets/img/logo-white.png') ?>" alt="<?= e($brandName) ?>" width="180" height="22">
+      <p><?= e(t('footer.p1')) ?></p>
+      <p><?= e(t('footer.p2')) ?></p>
       <div class="footer-cert"><img src="<?= asset('assets/img/dgert.png') ?>" alt="<?= e(t('footer.dgert')) ?>" width="107" height="48" loading="lazy"></div>
     </div>
     <div>
-      <h3><?= e(t('footer.nav')) ?></h3>
+      <h3><?= e(t('footer.explore')) ?></h3>
       <ul>
-        <li><a href="<?= e(url('home')) ?>"><?= e(t('nav.home')) ?></a></li>
-        <?php foreach ($nav as $n): ?><li><?php if (page_on($n)): ?><a href="<?= e(nav_url($n)) ?>"><?= e(t('nav.' . $n)) ?></a><?php else: ?><a class="is-off" aria-disabled="true"><?= e(t('nav.' . $n)) ?></a><?php endif; ?></li><?php endforeach; ?>
+        <?php foreach ($menu as $key => $m): ?><li><?php if (page_on($key)): ?><a href="<?= e(nav_url($key)) ?>"><?= e($m['label']) ?></a><?php else: ?><a class="is-off" aria-disabled="true"><?= e($m['label']) ?></a><?php endif; ?></li><?php endforeach; ?>
       </ul>
     </div>
     <div>
       <h3><?= e(t('footer.programmes')) ?></h3>
       <ul>
         <?php foreach (programmes() as $c): ?>
-          <li><?php if (!empty($c['detail'])): ?><a href="<?= e(url('courses', null, $c['slug'][lang()])) ?>"><?= e(tr($c['short'])) ?></a><?php else: ?><span><?= e(tr($c['short'])) ?></span><?php endif; ?></li>
+          <li><a href="<?= e(url('courses', null, $c['slug'][lang()])) ?>"><?= e(tr($c['title'])) ?></a></li>
         <?php endforeach; ?>
       </ul>
     </div>
-    <div>
-      <h3><?= e(t('footer.contact')) ?></h3>
+    <div class="footer-talk">
+      <h3><?= e(t('footer.talk.h')) ?></h3>
+      <p><?= e(t('footer.talk.p')) ?></p>
+      <a class="btn btn-light btn-sm" href="<?= e(booking_href()) ?>" data-open-agent><?= e(t('nav.cta')) ?></a>
       <ul class="contact-list">
-        <li><?= icon('phone', 16) ?><a href="tel:<?= e(cfg('phone_raw')) ?>"><?= e(cfg('phone')) ?></a></li>
         <li><?= icon('mail', 16) ?><a href="mailto:<?= e(cfg('email_to')) ?>"><?= e(cfg('email_to')) ?></a></li>
-        <li><?= icon('pin', 16) ?><span><?= e(t('contact.area')) ?></span></li>
+        <li><?= icon('phone', 16) ?><a href="tel:<?= e(cfg('phone_raw')) ?>"><?= e(cfg('phone')) ?></a></li>
       </ul>
-      <a class="footer-sister" href="<?= e(cfg('b2c_url')) ?>" target="_blank" rel="noopener">
-        <span class="footer-k"><?= e(t('footer.sister')) ?></span>
-        <img src="<?= asset('assets/img/brands/treino-ie-white.svg') ?>" alt="<?= e(cfg('b2c_name')) ?>" width="120" height="36" loading="lazy">
-        <span class="footer-sister-p"><?= e(t('footer.sister.p')) ?> <?= icon('external', 13) ?></span>
-      </a>
-      <a class="footer-kids" href="<?= e(cfg('kids_url')) ?>" target="_blank" rel="noopener">
-        <img src="<?= asset('assets/img/brands/emoty-games.png') ?>" alt="<?= e(cfg('kids_name')) ?>" width="245" height="112" loading="lazy">
-        <span class="footer-sister-p"><?= e(t('footer.kids.p')) ?> <?= icon('external', 13) ?></span>
-      </a>
+      <?php partial('social', ['only' => cfg('footer_social')]); ?>
     </div>
   </div>
   <div class="wrap footer-bottom">
-    <span>© <?= date('Y') ?> EQ Training. <?= e(t('footer.rights')) ?></span>
+    <span>© <?= date('Y') ?> <?= e(cfg('legal_name')) ?>. <?= e(t('footer.rights')) ?></span>
     <span class="footer-links">
       <a href="<?= e(url('privacy')) ?>"><?= e(t('footer.privacy')) ?></a>
+      <a href="<?= e(url('privacy')) ?>#cookies"><?= e(t('footer.cookies')) ?></a>
       <a href="https://www.livroreclamacoes.pt" rel="noopener" target="_blank"><?= e(t('footer.complaints')) ?></a>
     </span>
   </div>

@@ -4,7 +4,8 @@
  * Edit these values before going live.
  */
 return [
-    'site_name'      => 'EQ Training',
+    'site_name'      => 'EQ-Training',
+    'legal_name'     => 'EQ-TRAINING LDA',          // shown in the footer copyright line
     'site_url'       => 'https://eqtraining.pt', // canonical domain used in canonical/hreflang/sitemap/social tags
     'base_url'       => '',                       // '' if site is at domain root; e.g. '/beta' if in a subfolder
     'default_lang'   => 'pt',
@@ -27,6 +28,7 @@ return [
         ['spotify',   'Spotify',        'https://open.spotify.com/show/4uYnKPBldfjO5wrCbm88nL'],
         ['podcast',   'Apple Podcasts', 'https://podcasts.apple.com/pt/podcast/intelig%C3%AAncia-emocional-o-podcast/id1552673577'],
     ],
+    'footer_social'  => ['linkedin', 'instagram', 'facebook'], // icons shown in the footer (by icon name); null = all
 
     // Sister brand for individuals (B2C)
     'b2c_name'       => 'Treino Inteligência Emocional',

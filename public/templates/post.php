@@ -3,7 +3,7 @@
 $GLOBALS['page_title'] = tr($post['title']);
 // <title>: short override (content/post-meta.php) > meta_title > headline; add the brand only if it still fits
 $metaTitle = (require ROOT . '/content/post-meta.php')[$post['slug']['pt']] ?? (!empty($post['meta_title']) ? tr($post['meta_title']) : tr($post['title']));
-$GLOBALS['page_title_full'] = mb_strlen($metaTitle) <= 52 ? $metaTitle . ' | EQ Training' : $metaTitle;
+$GLOBALS['page_title_full'] = mb_strlen($metaTitle) <= 52 ? $metaTitle . ' | ' . cfg('site_name') : $metaTitle;
 $GLOBALS['page_desc']  = tr($post['excerpt']);
 $site = rtrim(absolute(url('home', cfg('default_lang'))), '/');
 $GLOBALS['jsonld'][] = [
@@ -30,7 +30,7 @@ $showLead = !str_starts_with($plain(mb_substr(tr($post['body']), 0, 1200)), rtri
 <article class="article">
   <header class="article-head wrap-narrow">
     <a class="link-back" href="<?= e(url('blog')) ?>">← <?= e(t('blog.back')) ?></a>
-    <p class="eyebrow"><?= e(cat_label($post)) ?></p>
+    <p class="eyebrow"><a href="<?= e(cat_url(post_cat($post))) ?>"><?= e(cat_label($post)) ?></a></p>
     <h1 class="display"><?= e(tr($post['title'])) ?></h1>
     <?php if ($showLead): ?><p class="article-lead"><?= e(tr($post['excerpt'])) ?></p><?php endif; ?>
     <div class="post-meta"><span>Paulo Moreira</span><time datetime="<?= e($post['date']) ?>"><?= e(fmt_date($post['date'])) ?></time><span><?= e(t('min_read', $post['mins'])) ?></span></div>
@@ -52,4 +52,4 @@ $showLead = !str_starts_with($plain(mb_substr(tr($post['body']), 0, 1200)), rtri
 </section>
 <?php endif; ?>
 
-<?php partial('cta'); ?>
+<?php $BC = page_copy('blog')['cta']; partial('cta', ['c' => $BC, 'btns' => [[$BC['cta2'], null], [$BC['cta1'], url('courses')]]]); ?>

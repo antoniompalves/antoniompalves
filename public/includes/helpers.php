@@ -60,15 +60,53 @@ function rich(string $s): string
 function routes(): array
 {
     return [
-        'home'    => ['pt' => '',          'en' => ''],
-        'services'=> ['pt' => 'servicos',  'en' => 'services'],
-        'courses' => ['pt' => 'cursos',    'en' => 'courses'],
-        'about'   => ['pt' => 'sobre',     'en' => 'about'],
-        'press'   => ['pt' => 'imprensa',  'en' => 'press'],
-        'blog'    => ['pt' => 'blog',      'en' => 'blog'],
-        'contact' => ['pt' => 'contactos', 'en' => 'contact'],
-        'privacy' => ['pt' => 'politica-de-privacidade', 'en' => 'privacy-policy'],
+        'home'     => ['pt' => '',          'en' => ''],
+        'about'    => ['pt' => 'sobre',     'en' => 'about'],
+        'ie'       => ['pt' => 'inteligencia-emocional-nas-empresas', 'en' => 'emotional-intelligence-at-work'],
+        'courses'  => ['pt' => 'programas', 'en' => 'programmes'],
+        'approach' => ['pt' => 'a-nossa-abordagem', 'en' => 'our-approach'],
+        'blog'     => ['pt' => 'blog',      'en' => 'blog'],
+        'contact'  => ['pt' => 'contactos', 'en' => 'contact'],
+        'privacy'  => ['pt' => 'politica-de-privacidade', 'en' => 'privacy-policy'],
     ];
+}
+
+/**
+ * Old addresses (previous site structure) => where they live now. Matched on the path after the language prefix;
+ * 'prefix/*' keeps the rest of the path and passes it through the slug map. Used by index.php for 301 redirects.
+ */
+function legacy_routes(): array
+{
+    return [
+        'pt' => ['cursos' => 'courses', 'servicos' => 'approach', 'imprensa' => 'about'],
+        'en' => ['courses' => 'courses', 'services' => 'approach', 'press' => 'about'],
+    ];
+}
+
+/** Old programme slugs => new slug (or '' for the programmes list, '#eq-365' for the EQ 365 part of A Nossa Abordagem). */
+function legacy_slugs(): array
+{
+    return [
+        'pt' => [
+            'gestao-de-stress-e-burnout' => 'gestao-de-stress', 'gestao-de-conflitos-e-negociacao' => 'gestao-de-conflitos',
+            'inteligencia-comportamental' => '', 'motivacao-e-tomada-de-decisao' => '', 'formacao-com-app' => '#eq-365',
+        ],
+        'en' => [
+            'stress-and-burnout' => 'stress-management', 'conflict-and-negotiation' => 'conflict-management',
+            'behavioural-intelligence' => '', 'motivation-and-decision-making' => '', 'training-with-app' => '#eq-365',
+        ],
+    ];
+}
+
+/** New address of an old programme slug (renamed, removed → programmes list, or the app page → EQ 365 in A Nossa Abordagem). */
+function legacy_course_url(string $slug, string $l): string
+{
+    $map = legacy_slugs()[$l] ?? [];
+    if (!array_key_exists($slug, $map)) return url('courses', $l, $slug);
+    $to = $map[$slug];
+    if ($to === '') return url('courses', $l);
+    if ($to[0] === '#') return url('approach', $l) . $to;
+    return url('courses', $l, $to);
 }
 
 function url(string $page = 'home', ?string $l = null, ?string $slug = null): string
@@ -99,6 +137,7 @@ function alt_url(string $l): string
     if ($page === '404') return url('home', $l);
     if (isset($data['course'])) return url('courses', $l, $data['course']['slug'][$l]);
     if (isset($data['post']))   return isset($data['post']['slug'][$l]) ? url('blog', $l, $data['post']['slug'][$l]) : url('blog', $l);
+    if (isset($data['cat']))    return cat_url($data['cat'], $l);
     return url($page, $l);
 }
 
@@ -142,47 +181,35 @@ function courses(): array
     return $c;
 }
 
-/** Programmes shown in grids, menus and forms. The app page ('listed' => false) is part of every programme, not one of them. */
+/** Programmes shown in grids, menus and forms (every catalogue entry not marked 'listed' => false). */
 function programmes(): array
 {
     return array_values(array_filter(courses(), fn($c) => ($c['listed'] ?? true) !== false));
 }
 
-/** The follow-up app page (catalogue entry with 'variant' => 'app'), or null when the build leaves it out. */
-function app_page(): ?array
+/**
+ * Page copy in the current language: content/copy/{lang}/{name}.php (falls back to PT when a file is not translated).
+ * Every page of the site keeps its text there; templates only lay it out.
+ */
+function page_copy(string $name): array
 {
-    foreach (courses() as $c) if (($c['variant'] ?? '') === 'app' && !empty($c['detail'])) return $c;
-    return null;
+    static $cache = [];
+    $l = lang();
+    $f = ROOT . "/content/copy/{$l}/" . basename($name) . '.php';
+    if (!is_file($f)) $f = ROOT . '/content/copy/pt/' . basename($name) . '.php';
+    return $cache[$l][$name] ??= (is_file($f) ? require $f : []);
 }
 
-/** Page copy of a programme in the common 8-part structure (content/programmes/{id}.php). */
+/** The three formats (Workshop, Formação, EQ 365): shared names/durations, per-page descriptions come from page_copy(). */
+function formats(): array
+{
+    return page_copy('formats');
+}
+
+/** Page copy of a programme (content/copy/{lang}/programme-{id}.php). */
 function programme_data(string $id): array
 {
-    $f = ROOT . '/content/programmes/' . basename($id) . '.php';
-    return is_file($f) ? require $f : [];
-}
-
-/** Shared parts of the programme pages (anchors, customisation steps, follow-up). */
-function programme_common(): array
-{
-    static $c = null;
-    return $c ??= require ROOT . '/content/programme-common.php';
-}
-
-/** Anchors of the 8 parts of a programme page, in the current language. */
-function chapter_ids(): array
-{
-    return programme_common()['ids'][lang()] ?? programme_common()['ids']['pt'];
-}
-
-/** Section head of part $n (1–8) of a programme page: "01 · Apresentação do programa", title and optional lead. */
-function chapter_head(int $n, string $h, string $lead = '', bool $dark = false): string
-{
-    return '<header class="section-head reveal">'
-        . '<p class="eyebrow chapter-k' . ($dark ? ' on-dark' : '') . '"><span class="chapter-n">' . sprintf('%02d', $n) . '</span>' . e(t('prog.c' . $n)) . '</p>'
-        . '<h2 class="display">' . e($h) . '</h2>'
-        . ($lead !== '' ? '<p class="section-lead">' . e($lead) . '</p>' : '')
-        . '</header>';
+    return page_copy('programme-' . $id);
 }
 
 /** Damiana's round avatar: her photo if uploaded (config 'agent_photo'), otherwise her initials. */
@@ -271,11 +298,57 @@ function post_img(array $post): string
     return 'assets/img/' . (str_contains($img, '/') ? $img : 'photos/' . $img) . '.webp';
 }
 
+/** Blog categories, in menu order: PT name => [slug per language, label per language]. Posts store the PT name in 'cat'. */
+function blog_cats(): array
+{
+    static $c = null;
+    return ($c ??= require ROOT . '/content/blog-cats.php')['cats'];
+}
+
+/** The three highlighted posts (blog and home page), as listed in content/blog-cats.php; newest posts fill any gap. */
+function featured_posts(): array
+{
+    $want = (require ROOT . '/content/blog-cats.php')['featured'] ?? [];
+    $out = [];
+    foreach ($want as $slug) if ($p = find_post($slug, 'pt')) $out[] = $p;
+    foreach (posts() as $p) { if (count($out) >= 3) break; if (!in_array($p, $out, true)) $out[] = $p; }
+    return array_slice($out, 0, 3);
+}
+
+/** Category (PT name) of a post. */
+function post_cat(array $post): string
+{
+    return $post['cat']['pt'] ?? (string) tr($post['cat']);
+}
+
 /** Blog category label in the UI language (categories are stored in PT). */
 function cat_label(array $post): string
 {
-    $pt = $post['cat']['pt'] ?? tr($post['cat']);
-    return has_t('cat.' . $pt) ? t('cat.' . $pt) : $pt;
+    $pt = post_cat($post);
+    return blog_cats()[$pt]['label'][lang()] ?? $pt;
+}
+
+/** URL of a blog category page: /blog/categoria/{slug}/ (EN /en/blog/category/{slug}/). */
+function cat_url(string $pt, ?string $l = null): string
+{
+    $l ??= lang();
+    $slug = blog_cats()[$pt]['slug'][$l] ?? null;
+    return $slug ? url('blog', $l) . t_in($l, 'blog.cat.seg') . '/' . rawurlencode($slug) . '/' : url('blog', $l);
+}
+
+/** Category (PT name) whose slug in language $l is $slug. */
+function find_cat(string $slug, string $l): ?string
+{
+    foreach (blog_cats() as $pt => $c) if (($c['slug'][$l] ?? null) === $slug) return $pt;
+    return null;
+}
+
+/** A UI string in a given language (for links into the other language). */
+function t_in(string $l, string $key): string
+{
+    static $cache = [];
+    $cache[$l] ??= require ROOT . "/lang/{$l}.php";
+    return $cache[$l][$key] ?? $key;
 }
 
 /** BCP 47 tag for hreflang / lang attributes. */
@@ -352,4 +425,49 @@ function icon(string $name, int $size = 20): string
     ];
     $p = $paths[$name] ?? '';
     return '<svg class="ic" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
+}
+
+// ---- Page building blocks -------------------------------------------------------------
+/** Paragraph(s): a string or a list of strings, each as <p>. Optional class on each <p>. */
+function paras($p, string $cls = ''): string
+{
+    $c = $cls !== '' ? ' class="' . e($cls) . '"' : '';
+    return implode('', array_map(fn($s) => "<p{$c}>" . e($s) . '</p>', array_filter((array) $p, 'strlen')));
+}
+
+/**
+ * Section header from page copy: 'k' eyebrow, 'h' title, 'sub' subtitle, 'p' paragraph(s).
+ * $o: 'tag' (h2), 'dark' (bool), 'cls' (extra header class), 'id' (id on the title), 'p' => false to leave paragraphs out,
+ *     'n' (chapter number: numbered eyebrow, label from 'k').
+ */
+function sec_head(array $c, array $o = []): string
+{
+    $tag  = $o['tag'] ?? 'h2';
+    $dark = !empty($o['dark']);
+    $out  = '<header class="section-head reveal' . (!empty($o['cls']) ? ' ' . e($o['cls']) : '') . '">';
+    if (isset($o['n']))    $out .= '<p class="eyebrow chapter-k' . ($dark ? ' on-dark' : '') . '"><span class="chapter-n">' . sprintf('%02d', $o['n']) . '</span>' . e($c['k'] ?? '') . '</p>';
+    elseif (!empty($c['k'])) $out .= '<p class="eyebrow' . ($dark ? ' on-dark' : '') . '">' . e($c['k']) . '</p>';
+    if (!empty($c['h']))   $out .= "<{$tag} class=\"display\"" . (!empty($o['id']) ? ' id="' . e($o['id']) . '"' : '') . '>' . e($c['h']) . "</{$tag}>";
+    if (!empty($c['sub'])) $out .= '<p class="section-sub">' . e($c['sub']) . '</p>';
+    if (($o['p'] ?? true) && !empty($c['p'])) $out .= '<div class="section-text">' . paras($c['p']) . '</div>';
+    return $out . '</header>';
+}
+
+/** Client logos (content/logos.php) whose image exists in assets/img/clients/, in the listed order. */
+function client_logos(): array
+{
+    $all = (require ROOT . '/content/logos.php')['clients'] ?? [];
+    return array_values(array_filter($all, fn($l) => is_file(ROOT . '/assets/img/clients/' . $l[0] . '.png')));
+}
+
+/** Escape a copy string and turn the {braced} part into a link (e.g. the Treino Inteligência Emocional® brand). */
+function brace_link(string $s, string $href): string
+{
+    return preg_replace('/\{([^}]+)\}/u', '<a class="u-link" href="' . e($href) . '" target="_blank" rel="noopener">$1</a>', e($s));
+}
+
+/** Anchors of the parts of a programme page, in order (labels: lang keys prog.{id}). */
+function prog_chapters(): array
+{
+    return ['why', 'objectives', 'contents', 'formats', 'approach', 'contact'];
 }

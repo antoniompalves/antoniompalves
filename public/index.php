@@ -2,12 +2,14 @@
 /**
  * EQTraining.pt — front controller.
  * All requests are routed here by .htaccess.
- *   /                 → PT home        /en/            → EN home
- *   /cursos           → PT courses     /en/courses     → EN courses
- *   /cursos/{slug}    → PT course      /en/courses/{slug}
- *   /sobre            → PT about       /en/about
- *   /blog, /blog/{slug}               /en/blog, /en/blog/{slug}
- *   /contactos        → PT contact     /en/contact
+ *   /                                     → PT home          /en/                           → EN home
+ *   /sobre                                → about            /en/about
+ *   /inteligencia-emocional-nas-empresas  → IE at work       /en/emotional-intelligence-at-work
+ *   /programas, /programas/{slug}         → programmes       /en/programmes, /en/programmes/{slug}
+ *   /a-nossa-abordagem                    → approach         /en/our-approach
+ *   /blog, /blog/{slug}, /blog/categoria/{slug}              /en/blog, /en/blog/{slug}, /en/blog/category/{slug}
+ *   /contactos                            → contact          /en/contact
+ * Addresses of the previous structure (/cursos, /servicos, /imprensa…) answer with a 301 to their new place.
  */
 declare(strict_types=1);
 
@@ -49,6 +51,15 @@ if (($segments[0] ?? '') === 'api' && ($segments[1] ?? '') === 'lead') {
     exit;
 }
 
+// ---- Old addresses (previous structure) → 301 to the new ones ------------
+$legacy = legacy_routes()[$lang] ?? [];
+if (isset($segments[0], $legacy[$segments[0]]) && routes()[$legacy[$segments[0]]][$lang] !== $segments[0]) {
+    $to = $legacy[$segments[0]];
+    $target = url($to, $lang);
+    if ($to === 'courses' && isset($segments[1])) $target = legacy_course_url($segments[1], $lang);
+    redirect($target, 301);
+}
+
 // ---- Resolve page key from localized slug -------------------------------
 $routes = routes();                        // page key => [pt slug, en slug]
 $first  = $segments[0] ?? '';
@@ -74,19 +85,24 @@ switch ($page) {
         } elseif ($course = find_course($params['slug'], $lang)) {
             $tpl = $course['template'] ?? 'course';
             $data['course'] = $course;
+        } elseif (array_key_exists($params['slug'], legacy_slugs()[$lang] ?? [])) {
+            redirect(legacy_course_url($params['slug'], $lang), 301);   // old slug under the new prefix
         }
         break;
     case 'blog':
         if ($params['slug'] === null) {
             $tpl = 'blog';
-        } elseif ($post = find_post($params['slug'], $lang)) {
+        } elseif ($params['slug'] === t('blog.cat.seg') && isset($segments[2]) && count($segments) === 3 && ($cat = find_cat($segments[2], $lang))) {
+            $tpl = 'blog';
+            $data['cat'] = $cat;
+        } elseif (count($segments) === 2 && ($post = find_post($params['slug'], $lang))) {
             $tpl = 'post';
             $data['post'] = $post;
         }
         break;
     case 'about':
-    case 'services':
-    case 'press':
+    case 'ie':
+    case 'approach':
     case 'contact':
     case 'privacy':
         if ($params['slug'] === null) $tpl = $page;

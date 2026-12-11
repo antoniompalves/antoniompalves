@@ -1,18 +1,27 @@
-<?php $formats = require ROOT . '/content/formats.php'; ?>
-<div class="formats reveal">
-  <?php foreach ($formats as $f): ?>
-    <div class="format-row<?= !empty($f['popular']) ? ' is-popular' : '' ?>">
-      <div class="format-name">
-        <h3><?= e(tr($f['name'])) ?></h3>
-        <?php if (!empty($f['popular'])): ?><span class="badge"><?= lang() === 'pt' ? 'Mais popular' : 'Most popular' ?></span><?php endif; ?>
+<?php
+/**
+ * The three formats (Workshop · Formação · EQ 365) as cards. Names, durations and the general description come from
+ * content/copy/{lang}/formats.php. Optional:
+ *   $texts  [format id => paragraph(s)] a page's own description of each format (replaces the general one)
+ *   $names  [format id => name] a page's own name for a format (e.g. EQ 365's long name)
+ *   $fit    bool: show "Adequado a …" under each card (default true when $texts is not given)
+ */
+$texts ??= [];
+$names ??= [];
+$fit   ??= !$texts;
+?>
+<div class="fmt3">
+  <?php foreach (formats() as $f): $id = $f['id']; ?>
+    <article class="fmt3-card<?= $id === 'eq365' ? ' is-eq365' : '' ?> reveal" id="fmt-<?= e($id) ?>">
+      <div class="fmt3-top">
+        <h3><?= e($f['name']) ?></h3>
+        <span class="depth" aria-label="<?= e(t('fmt.depth')) ?>: <?= (int) $f['depth'] ?>/3"><?php for ($i = 1; $i <= 3; $i++): ?><i class="<?= $i <= $f['depth'] ? 'on' : '' ?>"></i><?php endfor; ?></span>
       </div>
-      <p class="format-ideal"><?= e(tr($f['ideal'])) ?></p>
-      <div class="format-stat format-dur"><strong><?= e(tr($f['duration'])) ?></strong><span><?= e(t('fmt.duration')) ?></span></div>
-      <div class="format-stat format-depth">
-        <span class="depth" aria-label="<?= e(t('fmt.depth')) ?>: <?= (int) $f['depth'] ?>/4"><?php for ($i = 1; $i <= 4; $i++): ?><i class="<?= $i <= $f['depth'] ? 'on' : '' ?>"></i><?php endfor; ?></span>
-        <span><?= e(t('fmt.depth')) ?></span>
-      </div>
-      <p class="format-desc"><?= e(tr($f['desc'])) ?></p>
-    </div>
+      <p class="fmt3-dur"><?= icon('clock', 15) ?><?= e($f['dur']) ?></p>
+      <?php if (!empty($names[$id])): ?><p class="fmt3-alt"><?= e($names[$id]) ?></p><?php endif; ?>
+      <p class="fmt3-tag"><?= e($f['tag']) ?></p>
+      <div class="fmt3-body"><?= paras($texts[$id] ?? $f['p']) ?></div>
+      <?php if ($fit && !empty($f['fit'])): ?><p class="fmt3-fit"><?= e($f['fit']) ?></p><?php endif; ?>
+    </article>
   <?php endforeach; ?>
 </div>

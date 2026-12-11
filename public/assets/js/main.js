@@ -31,6 +31,25 @@
     header.classList.toggle('nav-open', open);
   });
 
+  /* ---------- Sub-menus: chevron toggles (mobile, keyboard, touch); hover opens them on desktop via CSS ---------- */
+  const subs = $$('[data-sub]');
+  const wide = matchMedia('(min-width: 961px)');
+  const setSub = (li, on) => { li.classList.toggle('is-open', on); $('.sub-toggle', li)?.setAttribute('aria-expanded', on); };
+  subs.forEach((li) => {
+    $('.sub-toggle', li)?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const on = !li.classList.contains('is-open');
+      subs.forEach((o) => { if (o !== li) setSub(o, false); });
+      setSub(li, on);
+    });
+    li.addEventListener('keydown', (e) => { if (e.key === 'Escape' && li.classList.contains('is-open')) { e.stopPropagation(); setSub(li, false); $('.sub-toggle', li)?.focus(); } });
+    li.addEventListener('focusout', (e) => { if (wide.matches && !li.contains(e.relatedTarget)) setSub(li, false); });
+  });
+  document.addEventListener('click', (e) => { if (wide.matches) subs.forEach((li) => { if (!li.contains(e.target)) setSub(li, false); }); });
+  // Escape closes the mobile menu (after any open sub-menu) and returns focus to the menu button; closing it folds the sub-menus back
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav?.classList.contains('is-open')) { toggle.click(); toggle.focus(); } });
+  toggle?.addEventListener('click', () => { if (!nav.classList.contains('is-open')) subs.forEach((li) => setSub(li, false)); });
+
   /* ---------- Language menu: hover on desktop, tap on touch ---------- */
   const langMenu = $('[data-lang-menu]');
   if (langMenu) {

@@ -1,6 +1,7 @@
 <?php
-/** Social icon row. Optional: $cls (extra class), $labels (bool: show text labels). */
+/** Social icon row. Optional: $cls (extra class), $labels (bool: show text labels), $only (icon names to keep). */
 $items = cfg('social') ?: [];
+if (!empty($only)) $items = array_values(array_filter($items, fn($i) => in_array($i[0], $only, true)));
 if (!$items) return;
 ?>
 <ul class="social-list<?= !empty($labels) ? ' social-list-labels' : '' ?> <?= e($cls ?? '') ?>">

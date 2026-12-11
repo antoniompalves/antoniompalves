@@ -4,14 +4,14 @@
  * Body is simple HTML (p, h2, h3, ul, ol, blockquote, figure, table). Internal links use url()/asset().
  * 'img' is a path under assets/img/ without extension: 'blog/<slug>' or 'photos/<name>'.
  * A post only exists in the languages it has a 'slug' for; PT-only posts are listed on the EN blog with a PT tag.
- * 'excerpt' is also the meta description (max 160 chars). 'cat' (PT) gets its EN label from the cat.* keys in lang/*.php.
+ * 'excerpt' is also the meta description (max 160 chars). 'cat' is one of the PT names in content/blog-cats.php (labels, slugs and the category pages come from there).
  * 'tone' is a colour hint per category (blue | navy | coral | teal); the templates do not use it yet.
  */
 return [
     [
         'date' => '2026-10-28', 'modified' => '2026-10-28', 'mins' => 15, 'tone' => 'navy', 'img' => 'blog/lideranca-em-tempos-de-mudanca',
         'slug'  => ['pt' => 'lideranca-em-tempos-de-mudanca'],
-        'cat'   => ['pt' => 'Liderança'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'Liderança em Tempos de Mudança: Como Gerir Emoções, Resistência e Incerteza'],
         'excerpt' => ['pt' => 'Saiba como liderar equipas em tempos de mudança, gerir emoções e resistência, reduzir a incerteza e promover a adaptação no trabalho.'],
         'body' => ['pt' => '<p>A liderança em tempos de mudança é a capacidade de orientar, apoiar e mobilizar pessoas durante períodos de transformação, reconhecendo o impacto que a incerteza, o medo, a frustração e outras emoções podem ter no comportamento das equipas.</p>
@@ -140,7 +140,7 @@ return [
     [
         'date' => '2026-09-09', 'modified' => '2026-09-09', 'mins' => 14, 'tone' => 'blue', 'img' => 'blog/clima-emocional-nas-equipas',
         'slug'  => ['pt' => 'clima-emocional-nas-equipas'],
-        'cat'   => ['pt' => 'Equipas'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'Clima Emocional nas Equipas: Como Afeta a Motivação, Conflitos e Desempenho'],
         'excerpt' => ['pt' => 'Saiba o que é clima emocional nas equipas, como influencia a motivação e como desenvolver ambientes de trabalho mais saudáveis.'],
         'body' => ['pt' => '<p>O clima emocional nas equipas é a forma como as emoções são vividas, expressas e geridas no dia a dia de trabalho. Refere-se ao ambiente emocional que se cria através da comunicação, da liderança, dos conflitos, da pressão, da confiança e da forma como as pessoas respondem umas às outras.</p>
@@ -271,7 +271,7 @@ return [
     [
         'date' => '2026-08-13', 'modified' => '2026-08-13', 'mins' => 15, 'tone' => 'blue', 'img' => 'blog/seguranca-psicologica-nas-equipas',
         'slug'  => ['pt' => 'seguranca-psicologica-nas-equipas'],
-        'cat'   => ['pt' => 'Equipas'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'Segurança Psicológica nas Equipas: O Que É e Como Desenvolver'],
         'excerpt' => ['pt' => 'Saiba o que é segurança psicológica nas equipas, porque é importante e como desenvolver um ambiente onde as pessoas possam partilhar.'],
         'body' => ['pt' => '<p>A segurança psicológica nas equipas é a perceção partilhada de que as pessoas podem falar, fazer perguntas, admitir erros, pedir ajuda, discordar e apresentar ideias sem medo constante de humilhação, punição ou desvalorização.</p>
@@ -435,7 +435,7 @@ return [
     [
         'date' => '2026-07-29', 'modified' => '2026-07-29', 'mins' => 13, 'tone' => 'coral', 'img' => 'blog/gestao-de-stress-nas-empresas',
         'slug'  => ['pt' => 'gestao-de-stress-nas-empresas'],
-        'cat'   => ['pt' => 'Stress e bem-estar'],
+        'cat'   => ['pt' => 'Stress e Bem-Estar'],
         'title' => ['pt' => 'Gestão de Stress nas Empresas: Como Reduzir Sobrecarga sem Culpar os Colaboradores'],
         'excerpt' => ['pt' => 'Saiba como fazer gestão de stress nas empresas, reduzir sobrecarga e desenvolver equipas mais saudáveis e produtivas.'],
         'body' => ['pt' => '<p>A gestão de stress nas empresas é o conjunto de práticas que ajuda a identificar, prevenir e reduzir fatores de sobrecarga no trabalho, ao mesmo tempo que desenvolve competências individuais e coletivas para lidar melhor com pressão, mudança e exigência emocional.</p>
@@ -585,7 +585,7 @@ return [
     [
         'date' => '2026-07-02', 'modified' => '2026-07-02', 'mins' => 15, 'tone' => 'teal', 'img' => 'blog/formacao-inteligencia-emocional-empresas',
         'slug'  => ['pt' => 'formacao-inteligencia-emocional-empresas'],
-        'cat'   => ['pt' => 'Inteligência emocional'],
+        'cat'   => ['pt' => 'Inteligência Emocional no Trabalho'],
         'title' => ['pt' => 'Formação em Inteligência Emocional para Empresas: O Que Deve Incluir e Como Escolher'],
         'excerpt' => ['pt' => 'Saiba o que deve incluir uma formação em inteligência emocional para empresas, como escolher o programa certo e que competências desenvolver.'],
         'body' => ['pt' => '<p>A <strong>formação em inteligência emocional para empresas</strong> é uma intervenção pensada para desenvolver competências emocionais e sociais no contexto profissional. O objetivo é ajudar colaboradores, líderes e equipas a reconhecer emoções, gerir reações, comunicar melhor, lidar com stress, resolver conflitos e construir relações de trabalho mais saudáveis e produtivas.</p>
@@ -902,7 +902,7 @@ return [
     [
         'date' => '2026-06-25', 'modified' => '2026-06-25', 'mins' => 16, 'tone' => 'teal', 'img' => 'blog/como-impor-limites-no-trabalho-com-respeito-e-firmeza',
         'slug'  => ['pt' => 'como-impor-limites-no-trabalho-com-respeito-e-firmeza'],
-        'cat'   => ['pt' => 'Comunicação'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Como Impor Limites no Trabalho com Respeito e Firmeza'],
         'excerpt' => ['pt' => 'Aprende como impor limites no trabalho com assertividade, respeito e inteligência emocional e sem culpa.'],
         'body' => ['pt' => '<p>Impor limites no trabalho é a capacidade de comunicar, com clareza e respeito, aquilo que consegues assumir, aquilo que precisa de ser negociado e aquilo que já ultrapassa a tua disponibilidade, energia ou responsabilidade profissional.</p>
@@ -1107,7 +1107,7 @@ return [
     [
         'date' => '2026-05-21', 'modified' => '2026-05-21', 'mins' => 11, 'tone' => 'coral', 'img' => 'blog/ansiedade-no-trabalho',
         'slug'  => ['pt' => 'ansiedade-no-trabalho'],
-        'cat'   => ['pt' => 'Stress e bem-estar'],
+        'cat'   => ['pt' => 'Stress e Bem-Estar'],
         'title' => ['pt' => 'Ansiedade no Trabalho: Sinais, Causas e Estratégias para Lidar Melhor'],
         'excerpt' => ['pt' => 'Descobre os principais sinais de ansiedade no trabalho, as causas mais comuns e estratégias práticas para lidar melhor com a mesma.'],
         'body' => ['pt' => '<p>A ansiedade no trabalho nem sempre aparece de forma óbvia. Nem sempre é uma crise intensa, um ataque de pânico ou um colapso visível. Muitas vezes, instala-se de forma discreta: pensamentos constantes sobre tarefas, dificuldade em desligar no fim do dia, medo de falhar, tensão no corpo, preocupação antes de reuniões, sensação de estar sempre em alerta e a ideia persistente de que nunca se está verdadeiramente “em dia”.</p>
@@ -1170,7 +1170,7 @@ return [
     [
         'date' => '2026-05-08', 'modified' => '2026-05-08', 'mins' => 11, 'tone' => 'coral', 'img' => 'blog/como-resolver-conflitos-no-trabalho',
         'slug'  => ['pt' => 'como-resolver-conflitos-no-trabalho'],
-        'cat'   => ['pt' => 'Conflitos'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Como Resolver Conflitos no Trabalho Sem Piorar a Situação'],
         'excerpt' => ['pt' => 'Aprende como resolver conflitos no trabalho com mais inteligência emocional, comunicação assertiva e estratégias práticas.'],
         'body' => ['pt' => '<p>Saber <strong>como resolver conflitos no trabalho</strong> é uma competência essencial para proteger relações profissionais, reduzir desgaste emocional e evitar que pequenos problemas se transformem em situações difíceis de gerir.</p>
@@ -1402,7 +1402,7 @@ return [
     [
         'date' => '2026-04-21', 'modified' => '2026-04-21', 'mins' => 11, 'tone' => 'teal', 'img' => 'blog/comunicacao-assertiva-no-trabalho-exemplos',
         'slug'  => ['pt' => 'comunicacao-assertiva-no-trabalho-exemplos'],
-        'cat'   => ['pt' => 'Comunicação'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Comunicação Assertiva no Trabalho: Frases para Usar em Situações Difíceis'],
         'excerpt' => ['pt' => 'Descobre exemplos de comunicação assertiva no trabalho e frases práticas para dizer não, dar feedback, definir limites e lidar com conflitos.'],
         'body' => ['pt' => '<p>A comunicação assertiva no trabalho é uma das competências mais importantes para lidar com situações difíceis sem cair em agressividade, passividade ou evitamento. Muitas pessoas sabem o que gostariam de dizer, mas bloqueiam no momento. Têm medo de parecer rudes, de criar conflito, de desagradar ou de não serem compreendidas. Outras acumulam frustração durante demasiado tempo e, quando finalmente falam, acabam por explodir.</p>
@@ -1592,7 +1592,7 @@ return [
     [
         'date' => '2026-04-06', 'modified' => '2026-04-06', 'mins' => 9, 'tone' => 'coral', 'img' => 'blog/pessoas-toxicas-no-trabalho',
         'slug'  => ['pt' => 'pessoas-toxicas-no-trabalho'],
-        'cat'   => ['pt' => 'Conflitos'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Pessoas Tóxicas no Trabalho: Como Identificar e Lidar'],
         'excerpt' => ['pt' => 'Descobre como identificar pessoas tóxicas no trabalho, reconhecer os sinais e aprender estratégias práticas para lidar com elas sem perder o teu equilíbrio…'],
         'body' => ['pt' => '<h2>Pessoas tóxicas no trabalho: como identificar e lidar</h2>
@@ -1781,7 +1781,7 @@ return [
     [
         'date' => '2026-01-14', 'modified' => '2026-01-14', 'mins' => 5, 'tone' => 'blue', 'img' => 'blog/como-usar-a-inteligencia-emocional-nas-entrevistas-de-emprego',
         'slug'  => ['pt' => 'como-usar-a-inteligencia-emocional-nas-entrevistas-de-emprego'],
-        'cat'   => ['pt' => 'Carreira e desempenho'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'Como Usar a Inteligência Emocional nas Entrevistas de Emprego'],
         'excerpt' => ['pt' => 'Descobre como usar a inteligência emocional para te destacares em entrevistas de emprego, comunicar melhor e causar uma boa impressão.'],
         'body' => ['pt' => '<p>Uma entrevista de emprego não é apenas um teste às tuas competências técnicas. É, acima de tudo, um momento de avaliação humana. Em poucos minutos, alguém tenta perceber quem és, como pensas, como lidas com pressão e se vais funcionar bem numa equipa. É aqui que a inteligência emocional pode fazer toda a diferença.</p>
@@ -1837,7 +1837,7 @@ return [
     [
         'date' => '2025-12-26', 'modified' => '2025-12-26', 'mins' => 6, 'tone' => 'teal', 'img' => 'blog/como-dar-feedback-com-inteligencia-emocional-sem-criar-resistencia',
         'slug'  => ['pt' => 'como-dar-feedback-com-inteligencia-emocional-sem-criar-resistencia'],
-        'cat'   => ['pt' => 'Comunicação'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Como Dar Feedback com Inteligência Emocional (Sem Criar Resistência)'],
         'excerpt' => ['pt' => 'Aprende como dar feedback com inteligência emocional, reduzindo resistência, conflitos e defensividade.'],
         'body' => ['pt' => '<p>Dar feedback é uma das competências mais subestimadas, e mais temidas, no trabalho e nas relações pessoais. Muitos de nós já passámos por esta experiência: queremos ajudar, corrigir ou alinhar expectativas, mas a conversa termina com defensividade, silêncio desconfortável ou até conflito aberto. A intenção era boa, mas o impacto, nem por isso.</p>
@@ -1878,7 +1878,7 @@ return [
     [
         'date' => '2025-12-17', 'modified' => '2025-12-17', 'mins' => 11, 'tone' => 'coral', 'img' => 'blog/tipos-de-conflito-nas-equipas-e-como-intervir',
         'slug'  => ['pt' => 'tipos-de-conflito-nas-equipas-e-como-intervir'],
-        'cat'   => ['pt' => 'Conflitos'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Tipos de conflito nas equipas e como intervir'],
         'excerpt' => ['pt' => 'Conhece os principais tipos de conflito nas equipas e aprende como intervir de forma eficaz com base na psicologia organizacional.'],
         'body' => ['pt' => '<p>Nem todo o conflito é mau. Aliás, equipas sem conflito quase nunca são equipas “harmoniosas”: muitas vezes são equipas onde ninguém arrisca discordar, onde os problemas se empurram para debaixo do tapete e onde a inovação morre por falta de fricção.</p>
@@ -1938,7 +1938,7 @@ return [
     [
         'date' => '2025-12-12', 'modified' => '2025-12-12', 'mins' => 7, 'tone' => 'coral', 'img' => 'blog/burnout-e-inteligencia-emocional-como-prevenir-o-esgotamento-profissional',
         'slug'  => ['pt' => 'burnout-e-inteligencia-emocional-como-prevenir-o-esgotamento-profissional'],
-        'cat'   => ['pt' => 'Stress e bem-estar'],
+        'cat'   => ['pt' => 'Stress e Bem-Estar'],
         'title' => ['pt' => 'Burnout e Inteligência Emocional: Como Prevenir o Esgotamento Profissional'],
         'excerpt' => ['pt' => 'Descobre como a inteligência emocional ajuda a prevenir o burnout e o esgotamento profissional, com estratégias práticas.'],
         'body' => ['pt' => '<p>Durante muito tempo, o burnout foi visto como um problema individual: falta de resiliência, pouca capacidade de “aguentar pressão”, fragilidade emocional. Hoje sabemos que essa leitura é redutora e injusta. O burnout é um fenómeno complexo, que surge da interação entre exigências prolongadas, contextos de trabalho pouco saudáveis e dificuldades na forma como lidamos com emoções, stress e relações interpessoais.</p>
@@ -1995,7 +1995,7 @@ return [
     [
         'date' => '2025-11-11', 'modified' => '2025-11-11', 'mins' => 5, 'tone' => 'teal', 'img' => 'blog/como-lidar-com-criticas-uma-perspetiva-de-inteligencia-emocional',
         'slug'  => ['pt' => 'como-lidar-com-criticas-uma-perspetiva-de-inteligencia-emocional'],
-        'cat'   => ['pt' => 'Comunicação'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Como Lidar com Críticas: Uma Perspetiva de Inteligência Emocional'],
         'excerpt' => ['pt' => 'Aprende a lidar com críticas de forma emocionalmente inteligente, com estratégias práticas e conscientes.'],
         'body' => ['pt' => '<p>Ser criticado nunca é fácil. Mesmo quando sabemos que a intenção é construtiva, há sempre aquele impacto inicial.. um aperto no peito, uma reação defensiva e uma vontade de justificar.</p>
@@ -2047,7 +2047,7 @@ return [
     [
         'date' => '2025-09-27', 'modified' => '2025-09-27', 'mins' => 7, 'tone' => 'blue', 'img' => 'blog/o-papel-da-inteligencia-emocional-na-produtividade',
         'slug'  => ['pt' => 'o-papel-da-inteligencia-emocional-na-produtividade'],
-        'cat'   => ['pt' => 'Carreira e desempenho'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'O Papel da Inteligência Emocional na Produtividade'],
         'excerpt' => ['pt' => 'Descobre como a inteligência emocional aumenta o foco, reduz o stress e melhora decisões, colaboração e produtividade no trabalho.'],
         'body' => ['pt' => '<p>Produtividade não é apenas uma questão de organização de tarefas ou de usar a melhor ferramenta digital do momento. É também uma questão de <strong>gestão emocional</strong>. Podemos ter a agenda perfeita, mas se não sabemos lidar com o stress, com os conflitos ou com a nossa própria frustração, o desempenho cai.</p>
@@ -2110,7 +2110,7 @@ return [
     [
         'date' => '2025-08-08', 'modified' => '2025-08-08', 'mins' => 7, 'tone' => 'navy', 'img' => 'blog/como-a-inteligencia-emocional-melhora-a-lideranca',
         'slug'  => ['pt' => 'como-a-inteligencia-emocional-melhora-a-lideranca'],
-        'cat'   => ['pt' => 'Liderança'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'Como a Inteligência Emocional Melhora a Liderança'],
         'excerpt' => ['pt' => 'Descobre as competências-chave para unir liderança e inteligência emocional e inspirar equipas com mais empatia.'],
         'body' => ['pt' => '<p>Durante muito tempo, a imagem de um bom líder esteve associada quase exclusivamente a competências técnicas, conhecimento profundo do setor e capacidade de tomar decisões rápidas. No entanto, as últimas décadas mostraram que isso já não chega. Hoje, <strong>a liderança e inteligência emocional</strong> são reconhecidas como um par inseparável para alcançar equipas mais motivadas, produtivas e resilientes.</p>
@@ -2154,7 +2154,7 @@ return [
     [
         'date' => '2025-07-27', 'modified' => '2025-07-27', 'mins' => 7, 'tone' => 'blue', 'img' => 'blog/como-aumentar-a-empatia-em-equipas-de-trabalho',
         'slug'  => ['pt' => 'como-aumentar-a-empatia-em-equipas-de-trabalho'],
-        'cat'   => ['pt' => 'Equipas'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Como Aumentar a Empatia em Equipas de Trabalho'],
         'excerpt' => ['pt' => 'Descobre como aumentar a empatia no trabalho e criar equipas mais colaborativas e resilientes com estratégias práticas e eficazes.'],
         'body' => ['pt' => '<p>Já alguma vez sentiste que a tua equipa podia comunicar melhor, ter menos conflitos ou simplesmente trabalhar de forma mais harmoniosa? Isso acontece porque, muitas vezes, falta algo essencial: <strong>a empatia no trabalho</strong>.<br>A empatia não é apenas uma “soft skill simpática”, que fica bem nas descrições de funções ou nos valores de uma empresa. É uma <strong>vantagem competitiva real</strong>. Empresas que investem em empatia criam ambientes de trabalho mais saudáveis, reduzem a rotatividade de colaboradores e aumentam a produtividade.</p>
@@ -2201,7 +2201,7 @@ return [
     [
         'date' => '2025-07-25', 'modified' => '2025-07-25', 'mins' => 6, 'tone' => 'teal', 'img' => 'blog/a-ciencia-por-tras-da-regulacao-emocional-com-estrategias',
         'slug'  => ['pt' => 'a-ciencia-por-tras-da-regulacao-emocional-com-estrategias'],
-        'cat'   => ['pt' => 'Inteligência emocional'],
+        'cat'   => ['pt' => 'Inteligência Emocional no Trabalho'],
         'title' => ['pt' => 'A Ciência por Trás da Regulação Emocional (com Estratégias)'],
         'excerpt' => ['pt' => 'Descobre a ciência por trás da regulação emocional e aprende estratégias práticas baseadas em evidência para gerir melhor as tuas emoções.'],
         'body' => ['pt' => '<p>Alguma vez sentiste que as tuas emoções tomaram conta de ti? Que reagiste de forma exagerada numa situação de stress ou que ficaste preso a um sentimento negativo durante horas? A boa notícia é que a <strong>regulação emocional</strong> não é apenas uma habilidade que algumas pessoas “nascem com”. É uma competência que pode ser aprendida, treinada e aprimorada, com base em evidências científicas.</p>
@@ -2247,7 +2247,7 @@ return [
     [
         'date' => '2025-07-23', 'modified' => '2025-07-23', 'mins' => 6, 'tone' => 'teal', 'img' => 'blog/emocoes-no-local-de-trabalho-como-reconhece-las-e-gerir',
         'slug'  => ['pt' => 'emocoes-no-local-de-trabalho-como-reconhece-las-e-gerir'],
-        'cat'   => ['pt' => 'Inteligência emocional'],
+        'cat'   => ['pt' => 'Inteligência Emocional no Trabalho'],
         'title' => ['pt' => 'Emoções no Local de Trabalho: Como Reconhecê-las e Gerir'],
         'excerpt' => ['pt' => 'Aprende a reconhecer e gerir emoções no trabalho com estratégias práticas, aumentando a tua inteligência emocional.'],
         'body' => ['pt' => '<p>Já alguma vez deste por ti a pensar: <em>"Porque é que esta reunião me deixou tão irritado?"</em> ou <em>"Porque é que me sinto tão ansioso antes de falar com o meu chefe?"</em> A verdade é que o local de trabalho não é neutro do ponto de vista emocional. Pelo contrário: está cheio de momentos que podem despertar entusiasmo, frustração, medo ou até orgulho. Saber reconhecer e gerir estas emoções é uma competência essencial para a tua carreira e para o bem-estar de quem trabalha contigo.</p>
@@ -2293,7 +2293,7 @@ return [
     [
         'date' => '2025-07-21', 'modified' => '2025-07-21', 'mins' => 7, 'tone' => 'coral', 'img' => 'blog/como-lidar-com-pessoas-dificeis-no-trabalho',
         'slug'  => ['pt' => 'como-lidar-com-pessoas-dificeis-no-trabalho'],
-        'cat'   => ['pt' => 'Conflitos'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Como Lidar com Pessoas Difíceis no Trabalho'],
         'excerpt' => ['pt' => 'Descobre como lidar com pessoas difíceis no trabalho com empatia, limites claros e inteligência emocional, sem perder a calma.'],
         'body' => ['pt' => '<p>Todos temos aquela pessoa no trabalho que nos tira do sério. Pode ser o colega que interrompe constantemente, o chefe que nunca reconhece o teu esforço, ou aquele membro da equipa que parece viver num estado de negatividade crónica. A boa notícia? Lidar com pessoas difíceis é uma competência que se aprende. E mais: desenvolvê-la pode aumentar a tua inteligência emocional, melhorar o ambiente de trabalho e proteger a tua saúde mental.</p>
@@ -2337,7 +2337,7 @@ return [
     [
         'date' => '2025-07-19', 'modified' => '2025-07-19', 'mins' => 7, 'tone' => 'navy', 'img' => 'photos/training-room',
         'slug'  => ['pt' => 'como-desenvolver-a-inteligencia-emocional-na-lideranca'],
-        'cat'   => ['pt' => 'Liderança'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'Como Desenvolver a Inteligência Emocional na Liderança'],
         'excerpt' => ['pt' => 'Descobre como desenvolver a inteligência emocional na liderança com estratégias práticas, dados científicos e impacto real.'],
         'body' => ['pt' => '<p>Já reparaste como alguns líderes conseguem manter a calma nas piores crises, ouvir de forma genuína e ainda inspirar os outros? Spoiler: não é magia, é inteligência emocional.</p>
@@ -2384,7 +2384,7 @@ return [
     [
         'date' => '2025-07-17', 'modified' => '2025-07-17', 'mins' => 6, 'tone' => 'teal', 'img' => 'blog/comunicacao-assertiva-guia-pratico-para-profissionais',
         'slug'  => ['pt' => 'comunicacao-assertiva-guia-pratico-para-profissionais'],
-        'cat'   => ['pt' => 'Comunicação'],
+        'cat'   => ['pt' => 'Comunicação e Conflitos'],
         'title' => ['pt' => 'Comunicação Assertiva: Guia Prático para Profissionais'],
         'excerpt' => ['pt' => 'Aprende o que é a comunicação assertiva, com exemplos práticos e dicas para aplicares no trabalho e nas tuas relações.'],
         'body' => ['pt' => '<p>Sabes aquela sensação de estares nua reunião, com mil ideias, mas no fim não disseste nada do que realmente querias? Ou aquele momento em que dizes "sim" a mais uma tarefa, mesmo sabendo que já não consegues respirar? Pois é. A comunicação é uma das tuas ferramentas mais valiosas no trabalho. E a comunicação <strong>assertiva</strong> é o que separa os profissionais que apenas sobrevivem dos que realmente se destacam.</p>
@@ -2447,7 +2447,7 @@ return [
     [
         'date' => '2025-07-15', 'modified' => '2025-07-15', 'mins' => 9, 'tone' => 'blue', 'img' => 'blog/as-10-soft-skills-mais-procuradas-pelas-empresas-em-2025',
         'slug'  => ['pt' => 'as-10-soft-skills-mais-procuradas-pelas-empresas-em-2025'],
-        'cat'   => ['pt' => 'Carreira e desempenho'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'As 10 Soft Skills Mais Procuradas pelas Empresas em 2025'],
         'excerpt' => ['pt' => 'Descobre as 10 soft skills mais procuradas pelas empresas em 2025 e como desenvolvê-las para te destacares num mercado cada vez mais competitivo.'],
         'body' => ['pt' => '<p>As soft skills mais procuradas pelas empresas em 2025 refletem um mercado de trabalho em transformação constante: mais digital, mais colaborativo e mais orientado para resultados humanos e sustentáveis. Competências como empatia, pensamento crítico e agilidade deixaram de ser apenas "valorizadas" — tornaram-se diferenciais competitivos decisivos. As empresas procuram cada vez mais profissionais que não só dominem as suas funções técnicas, mas que saibam comunicar, colaborar, adaptar-se e resolver problemas de forma proativa.</p>
@@ -2557,7 +2557,7 @@ return [
     [
         'date' => '2025-07-09', 'modified' => '2025-07-09', 'mins' => 8, 'tone' => 'blue', 'img' => 'blog/como-ensinar-inteligencia-emocional-a-equipas-de-trabalho',
         'slug'  => ['pt' => 'como-ensinar-inteligencia-emocional-a-equipas-de-trabalho'],
-        'cat'   => ['pt' => 'Equipas'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'Como Ensinar Inteligência Emocional a Equipas de Trabalho'],
         'excerpt' => ['pt' => 'Descobre como ensinar inteligência emocional à tua equipa com estratégias práticas que melhoram empatia, comunicação e desempenho no trabalho.'],
         'body' => ['pt' => '<p>A inteligência emocional não é um "extra" para equipas de trabalho. É uma competência essencial que pode fazer a diferença entre uma equipa tóxica e uma equipa que cresce junta. Se lideras uma equipa, tens um papel fundamental em ensinar e cultivar a inteligência emocional no dia a dia. E não, não precisas de ser psicólogo para o fazer.</p>
@@ -2682,7 +2682,7 @@ return [
     [
         'date' => '2024-01-04', 'modified' => '2024-01-04', 'mins' => 6, 'tone' => 'teal', 'img' => 'blog/o-impacto-da-inteligencia-emocional-no-trabalho',
         'slug'  => ['pt' => 'o-impacto-da-inteligencia-emocional-no-trabalho'],
-        'cat'   => ['pt' => 'Inteligência emocional'],
+        'cat'   => ['pt' => 'Inteligência Emocional no Trabalho'],
         'title' => ['pt' => 'Aumentar a Produtividade e o Bem-estar: O Impacto da Inteligência Emocional no Trabalho'],
         'excerpt' => ['pt' => 'É uma crença comum no mundo do trabalho de que os colaboradores devem deixar as suas emoções “em casa” e não as levar para o trabalho.'],
         'body' => ['pt' => '<h2>Introdução</h2>
@@ -2726,7 +2726,7 @@ return [
     [
         'date' => '2020-07-27', 'modified' => '2023-06-15', 'mins' => 5, 'tone' => 'coral', 'img' => 'blog/a-incerteza-no-mundo-empresarial',
         'slug'  => ['pt' => 'a-incerteza-no-mundo-empresarial'],
-        'cat'   => ['pt' => 'Stress e bem-estar'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'A incerteza no mundo empresarial'],
         'excerpt' => ['pt' => 'Ser empreendedor, significa ter de lidar com situações de incerteza e com desafios imprevisíveis. O mundo empresarial está cheio de incertezas.'],
         'body' => ['pt' => '<p>Ser empreendedor, significa que diariamente irá lidar com situações incertas e com desafios imprevisíveis.</p>
@@ -2753,7 +2753,7 @@ return [
     [
         'date' => '2019-05-03', 'modified' => '2023-06-15', 'mins' => 7, 'tone' => 'coral', 'img' => 'blog/como-trabalhar-com-colegas-que-parecem-estar-sempre-stressados',
         'slug'  => ['pt' => 'como-trabalhar-com-colegas-que-parecem-estar-sempre-stressados'],
-        'cat'   => ['pt' => 'Stress e bem-estar'],
+        'cat'   => ['pt' => 'Stress e Bem-Estar'],
         'title' => ['pt' => 'Como Trabalhar com Colegas que Parecem Estar “SEMPRE” Stressados?'],
         'excerpt' => ['pt' => 'Todos nós conhecemos colegas que parecem estar constantemente stressados – que afirmam estar enterrados em trabalho, sobrecarregados com projetos e sem um…'],
         'body' => ['pt' => '<p>Todos nós conhecemos colegas que parecem estar constantemente stressados – que afirmam estar enterrados em trabalho, sobrecarregados com projetos e sem um minuto de sobra, certo?</p>
@@ -2807,7 +2807,7 @@ return [
     [
         'date' => '2019-01-14', 'modified' => '2023-06-15', 'mins' => 3, 'tone' => 'navy', 'img' => 'blog/ego-o-inimigo-de-um-lider',
         'slug'  => ['pt' => 'ego-o-inimigo-de-um-lider'],
-        'cat'   => ['pt' => 'Liderança'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'EGO - O Inimigo de Um Líder'],
         'excerpt' => ['pt' => 'Quanto mais importante o cargo numa empresa/organização, maior a probabilidade de ficarmos com um ego inflacionado, mais conhecido como “ego inchado”.'],
         'body' => ['pt' => '<p>Quanto mais importante o cargo numa empresa/organização, maior a probabilidade de ficarmos com um ego inflacionado, mais conhecido como “ego inchado”.</p>
@@ -2834,7 +2834,7 @@ return [
     [
         'date' => '2018-07-19', 'modified' => '2023-06-15', 'mins' => 5, 'tone' => 'coral', 'img' => 'blog/o-impacto-da-incerteza-no-stress',
         'slug'  => ['pt' => 'o-impacto-da-incerteza-no-stress'],
-        'cat'   => ['pt' => 'Stress e bem-estar'],
+        'cat'   => ['pt' => 'Stress e Bem-Estar'],
         'title' => ['pt' => 'O Impacto da Incerteza no Stress'],
         'excerpt' => ['pt' => 'O nosso cérebro reage muito mal com a incerteza. É um grande simulador que está sempre a tentar prever o que vai acontecer a seguir.'],
         'body' => ['pt' => '<blockquote><p>Não existe nada certo, excepto a incerteza</p></blockquote>
@@ -2862,7 +2862,7 @@ return [
     [
         'date' => '2018-06-07', 'modified' => '2023-06-15', 'mins' => 4, 'tone' => 'navy', 'img' => 'blog/es-apaixonado-pela-performance-mas-essa-paixao-tira-te-o-foco-das-pessoas-tenta-esta-abordagem',
         'slug'  => ['pt' => 'es-apaixonado-pela-performance-mas-essa-paixao-tira-te-o-foco-das-pessoas-tenta-esta-abordagem'],
-        'cat'   => ['pt' => 'Liderança'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'És apaixonado pela Performance, mas essa paixão tira-te o foco das pessoas? Tenta esta abordagem'],
         'excerpt' => ['pt' => 'Existem pessoas apaixonadas por manterem uma performance ao mais alto nível! Pessoas com uma energia fenomenal e com ideias efervescentes focadas…'],
         'body' => ['pt' => '<p>Existem pessoas apaixonadas por manterem uma <a href="' . url('blog', 'pt', '5-razoes-para-que-a-inteligencia-emocional-seja-uma-ferramenta-indispensavel-para-super-lideres') . '">performance</a> ao mais alto nível! Pessoas com uma energia fenomenal e com ideias efervescentes focadas continuadamente em melhorias.</p>
@@ -2891,7 +2891,7 @@ return [
     [
         'date' => '2018-05-08', 'modified' => '2023-06-15', 'mins' => 5, 'tone' => 'blue', 'img' => 'photos/hybrid-room',
         'slug'  => ['pt' => 'sentes-que-nao-es-valorizado-no-teu-local-de-trabalho-mas-gostas-do-que-fazes'],
-        'cat'   => ['pt' => 'Carreira e desempenho'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'Sentes que não és valorizado no teu local de trabalho, mas gostas do que fazes?'],
         'excerpt' => ['pt' => 'Se não te sentes valorizado no teu local de trabalho, antes de pensares em mudar de emprego, tenta estas 5 abordagens. Não tens a nada a perder, certo?'],
         'body' => ['pt' => '<p>Se não te sentes valorizado no teu local de trabalho, antes de pensares em mudar de emprego, tenta estas 5 abordagens. Não tens a nada a perder, certo?</p>
@@ -2935,7 +2935,7 @@ return [
     [
         'date' => '2017-12-14', 'modified' => '2023-06-15', 'mins' => 5, 'tone' => 'blue', 'img' => 'blog/a-inteligencia-emocional-na-gestao-de-equipas',
         'slug'  => ['pt' => 'a-inteligencia-emocional-na-gestao-de-equipas'],
-        'cat'   => ['pt' => 'Equipas'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'A Inteligência Emocional na Gestão de Equipas'],
         'excerpt' => ['pt' => 'O QE (Quociente Emocional), tal como o QI, é uma ferramenta de extrema importância na vida profissional e pessoal, considerado por muitos especialistas como a…'],
         'body' => ['pt' => '<p>O QE (Quociente Emocional), tal como o QI, é uma ferramenta de extrema importância na vida profissional e pessoal, considerado por muitos especialistas como a “chave secreta” para o sucesso. E uma grande notícia, é que conseguimos aumentar o nosso QE.</p>
@@ -2987,7 +2987,7 @@ return [
     [
         'date' => '2017-11-13', 'modified' => '2023-06-15', 'mins' => 3, 'tone' => 'navy', 'img' => 'photos/stage-keynote',
         'slug'  => ['pt' => '5-razoes-para-que-a-inteligencia-emocional-seja-uma-ferramenta-indispensavel-para-super-lideres'],
-        'cat'   => ['pt' => 'Liderança'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => '5 Razões para que a Inteligência Emocional seja uma ferramenta indispensável para Super Líderes'],
         'excerpt' => ['pt' => 'Sempre que pensamos em pessoas inteligentes, imaginamos matemáticos a resolver equações dificílimas, grandes escritores premiados com o Nobel da Literatura ou…'],
         'body' => ['pt' => '<p>Sempre que pensamos em pessoas inteligentes, imaginamos matemáticos a resolver equações dificílimas, grandes escritores premiados com o Nobel da Literatura ou filósofos, certo?</p>
@@ -3022,7 +3022,7 @@ return [
     [
         'date' => '2017-09-18', 'modified' => '2023-06-15', 'mins' => 4, 'tone' => 'teal', 'img' => 'blog/descubra-se-e-emocionalmente-inteligente-no-trabalho',
         'slug'  => ['pt' => 'descubra-se-e-emocionalmente-inteligente-no-trabalho'],
-        'cat'   => ['pt' => 'Inteligência emocional'],
+        'cat'   => ['pt' => 'Inteligência Emocional no Trabalho'],
         'title' => ['pt' => 'Descubra Se É Emocionalmente Inteligente No Trabalho!'],
         'excerpt' => ['pt' => 'Acha que é emocionalmente inteligente no seu local de trabalho? Alguma vez deixou que as suas emoções o levassem a fazer algo que mais tarde se arrependeu ou…'],
         'body' => ['pt' => '<p>Acha que é emocionalmente inteligente no seu local de trabalho?</p>
@@ -3041,7 +3041,7 @@ return [
     [
         'date' => '2017-09-05', 'modified' => '2025-01-09', 'mins' => 3, 'tone' => 'blue', 'img' => 'blog/conseguimos-mudar-os-nossos-colegas-que-nao-tem-autoconsciencia-emocional',
         'slug'  => ['pt' => 'conseguimos-mudar-os-nossos-colegas-que-nao-tem-autoconsciencia-emocional'],
-        'cat'   => ['pt' => 'Equipas'],
+        'cat'   => ['pt' => 'Inteligência Emocional no Trabalho'],
         'title' => ['pt' => 'Conseguimos Mudar os Nossos Colegas Que Não Têm Autoconsciência Emocional?'],
         'excerpt' => ['pt' => 'Tem ou teve que trabalhar com pessoas (colegas e/ou chefes) com níveis baixos de autoconsciência emocional? Será possível mudá-los?'],
         'body' => ['pt' => '<p>Tem ou teve que trabalhar com pessoas (colegas e/ou chefes) com níveis baixos de autoconsciência emocional? Será possível mudá-los?</p>
@@ -3061,7 +3061,7 @@ return [
     [
         'date' => '2017-08-25', 'modified' => '2023-06-15', 'mins' => 4, 'tone' => 'navy', 'img' => 'blog/motivar-pessoas-comeca-tendo-a-atitude-correta',
         'slug'  => ['pt' => 'motivar-pessoas-comeca-tendo-a-atitude-correta'],
-        'cat'   => ['pt' => 'Liderança'],
+        'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'Motivar pessoas começa tendo a atitude correta'],
         'excerpt' => ['pt' => 'A maioria dos líderes sabe muito bem o que é estar fortemente motivado. Mas será que sabem como fomentar essa motivação?'],
         'body' => ['pt' => '<p>A maioria dos líderes sabe muito bem o que é estar fortemente motivado. Mas será que sabem como fomentar essa motivação?</p>
@@ -3085,7 +3085,7 @@ return [
     [
         'date' => '2017-08-21', 'modified' => '2023-06-15', 'mins' => 7, 'tone' => 'blue', 'img' => 'blog/12-comportamentos-que-os-top-performers-tem-em-comum',
         'slug'  => ['pt' => '12-comportamentos-que-os-top-performers-tem-em-comum'],
-        'cat'   => ['pt' => 'Carreira e desempenho'],
+        'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => '12 comportamentos que os "top-performers" têm em comum'],
         'excerpt' => ['pt' => 'Uma das mais importantes categorias da Inteligência Emocional é o autocontrolo (autogestão emocional) e é igualmente a categoria mais difícil de treinar e…'],
         'body' => ['pt' => '<p>Uma das mais importantes categorias da Inteligência Emocional é o autocontrolo (autogestão emocional) e é igualmente a categoria mais difícil de treinar e desenvolver.</p>
