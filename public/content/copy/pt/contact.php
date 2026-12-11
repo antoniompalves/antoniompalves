@@ -11,7 +11,7 @@ return [
         'h1' => 'Vamos conversar sobre os desafios da sua organização?',
         'p'  => [
             'Cada organização tem necessidades, equipas e desafios diferentes. Na EQ-Training, acreditamos que o primeiro passo para desenvolver competências emocionais é compreender o contexto em que serão aplicadas.',
-            'Se procura formação em Inteligência Emocional, Gestão de Stress ou Gestão de Conflitos e Negociação, entre em contacto connosco. Teremos todo o gosto em conhecer os desafios da sua organização e explorar consigo as soluções mais adequadas.',
+            'Se procura formação em Inteligência Emocional, Gestão de Stress, Gestão de Conflitos ou Liderança com Inteligência Emocional, entre em contacto connosco. Teremos todo o gosto em conhecer os desafios da sua organização e explorar consigo as soluções mais adequadas.',
         ],
     ],
 
@@ -27,13 +27,13 @@ return [
         'interest' => 'Área de interesse (opcional)',
         'choose'   => 'Selecione uma opção',
         'options'  => [
-            'Inteligência Emocional Aplicada',
+            'Inteligência Emocional',
             'Gestão de Stress',
-            'Gestão de Conflitos e Negociação',
-            'Formação para líderes e equipas',
+            'Gestão de Conflitos',
+            'Liderança com Inteligência Emocional',
             'Outra necessidade / Ainda não definida',
         ],
-        // Option preselected when the visitor arrives from a programme page (?p=id)
+        // Options 0-3 = the 4 programmes (same names as content/courses.php). Option preselected when the visitor arrives from a programme page (?p=id)
         'by_programme' => ['ie' => 0, 'stress' => 1, 'conflict' => 2, 'leadership' => 3],
         'message'  => 'Mensagem',
         'send'     => 'Enviar Pedido de Contacto',

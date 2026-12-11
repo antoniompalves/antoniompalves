@@ -11,7 +11,7 @@ return [
         'h1' => 'Shall we talk about your organisation’s challenges?',
         'p'  => [
             'Every organisation has different needs, teams and challenges. At EQ-Training, we believe that the first step in developing emotional competencies is to understand the context in which they will be applied.',
-            'If you are looking for training in Emotional Intelligence, Stress Management or Conflict Management and Negotiation, please get in touch. We would be delighted to learn about your organisation’s challenges and explore the most suitable solutions with you.',
+            'If you are looking for training in Emotional Intelligence, Stress Management, Conflict Management or Leadership with Emotional Intelligence, please get in touch. We would be delighted to learn about your organisation’s challenges and explore the most suitable solutions with you.',
         ],
     ],
 
@@ -27,13 +27,13 @@ return [
         'interest' => 'Area of interest (optional)',
         'choose'   => 'Select an option',
         'options'  => [
-            'Applied Emotional Intelligence',
+            'Emotional Intelligence',
             'Stress Management',
-            'Conflict Management and Negotiation',
-            'Training for leaders and teams',
+            'Conflict Management',
+            'Leadership with Emotional Intelligence',
             'Other need / Not yet defined',
         ],
-        // Option preselected when the visitor arrives from a programme page (?p=id)
+        // Options 0-3 = the 4 programmes (same names as content/courses.php). Option preselected when the visitor arrives from a programme page (?p=id)
         'by_programme' => ['ie' => 0, 'stress' => 1, 'conflict' => 2, 'leadership' => 3],
         'message'  => 'Message',
         'send'     => 'Send Contact Request',
