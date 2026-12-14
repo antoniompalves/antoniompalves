@@ -8,7 +8,7 @@ $hasPoster = asset_exists($poster);
 <div class="agent" data-agent data-state="closed">
   <!-- Expanded panel -->
   <section class="agent-panel" id="agent-panel" role="dialog" aria-modal="false" aria-labelledby="agent-title" hidden>
-    <div class="agent-media">
+    <div class="agent-media<?= ($hasVideo || $hasPoster) ? '' : ' is-ph' ?>">
       <?php if ($hasVideo): ?>
         <video class="agent-video" data-agent-video playsinline muted loop preload="metadata"<?= $hasPoster ? ' poster="' . e(asset($poster)) . '"' : '' ?>>
           <source src="<?= e(asset($video)) ?>" type="video/mp4">
@@ -19,7 +19,6 @@ $hasPoster = asset_exists($poster);
         <div class="agent-video agent-placeholder" aria-hidden="true">
           <span class="agent-ph-avatar"><?= agent_avatar() ?></span>
           <span class="agent-ph-name"><?= e(cfg('agent_fullname')) ?></span>
-          <span class="agent-ph-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         </div>
       <?php endif; ?>
       <?php if ($hasVideo): ?>
