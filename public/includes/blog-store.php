@@ -74,7 +74,7 @@ function blog_json_update(string $name, callable $load, callable $fn): array
     }
 }
 
-/** Articles of content/posts.php, keyed by id (= PT slug), with the short titles of content/post-meta.php as 'meta_title'. */
+/** Articles of content/posts.php, keyed by id (= PT slug), with their Portuguese SEO from content/post-meta.php. */
 function blog_seed(): array
 {
     static $seed = null;
@@ -83,7 +83,11 @@ function blog_seed(): array
     $seed = [];
     foreach (require ROOT . '/content/posts.php' as $p) {
         $id = $p['slug']['pt'];
-        if (isset($meta[$id]) && empty($p['meta_title'])) $p['meta_title'] = ['pt' => $meta[$id]];
+        $m = $meta[$id] ?? [];
+        if (is_string($m)) $m = ['title' => $m];   // (older format: short title only)
+        foreach (['kw' => 'focus_kw', 'title' => 'meta_title', 'desc' => 'meta_desc', 'score' => 'seo_score'] as $k => $field) {
+            if (($m[$k] ?? '') !== '' && empty($p[$field])) $p[$field] = ['pt' => $k === 'score' ? (int) $m[$k] : (string) $m[$k]];
+        }
         $p['id'] = $id;
         $p['source'] = 'seed';
         $seed[$id] = $p;

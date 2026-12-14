@@ -5,7 +5,7 @@ $GLOBALS['page_title'] = tr($post['title']);
 $seoL = static fn(string $k) => is_array($post[$k] ?? null) ? trim((string) ($post[$k][lang()] ?? '')) : '';
 // <title>: short SEO title (back-office, or content/post-meta.php for imported articles) > headline; add the brand only if it still fits
 $metaTitle = $seoL('meta_title') ?: tr($post['title']);
-$GLOBALS['page_title_full'] = mb_strlen($metaTitle) <= 52 ? $metaTitle . ' | ' . cfg('site_name') : $metaTitle;
+$GLOBALS['page_title_full'] = mb_strlen($metaTitle) <= 47 ? $metaTitle . ' | ' . cfg('site_name') : $metaTitle;
 $GLOBALS['page_desc']  = $seoL('meta_desc') ?: tr($post['excerpt']);
 $GLOBALS['og_image']   = seo_og_image((string) (($post['og_img'] ?? '') ?: ($post['img'] ?? '')));
 $GLOBALS['og_alt']     = tr($post['title']);

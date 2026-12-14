@@ -36,7 +36,7 @@ Old URLs answer with a **301** to the new page (`legacy_routes()` / `legacy_slug
 | The 3 formats (Workshop, Formação, EQ 365) | `content/copy/<lang>/formats.php`; each programme can override the format texts in its own file |
 | UI labels (menu, footer, buttons, form, blog, 404) | `public/lang/pt.php`, `public/lang/en.php` |
 | Blog articles: write, edit, publish, schedule, delete; the 3 featured ones | **Back-office at `/admin/`** (see below) |
-| The 38 articles imported from the WordPress export (covers in `assets/img/blog/`) | `public/content/posts.php`, short SEO titles in `content/post-meta.php`. Edit them in the back-office instead: an edited copy replaces the imported one |
+| The 38 articles imported from the WordPress export (covers in `assets/img/blog/`) | `public/content/posts.php`, their SEO (keyword, Google title and description, score) in `content/post-meta.php`. Edit them in the back-office instead: an edited copy replaces the imported one |
 | Blog categories (5); default featured posts until they are chosen in the back-office | `public/content/blog-cats.php` |
 | Client logos ("Organizações que já confiaram no nosso trabalho") | `public/content/logos.php` + PNG files in `assets/img/clients/` |
 | Privacy and cookies policy | `public/content/privacy.php` |
@@ -76,7 +76,7 @@ The B2C brand **Treino Inteligência Emocional®** (`b2c_url`) is linked from th
 
 ## SEO (built in)
 - **Domain:** `config.php` → `site_url` (default `https://eqtraining.pt`), used for canonical URLs, hreflang, `sitemap.xml`, `robots.txt` and the social/structured-data tags.
-- **Titles & descriptions:** in each page's copy file (`'seo' => ['title', 'desc']`); blog categories use `cat_title` / `cat_desc` in `copy/<lang>/blog.php`. Both can be overridden per page in the back-office (*SEO das páginas*). Posts use their "SEO e partilha" fields (imported posts start with the short titles of `content/post-meta.php`).
+- **Titles & descriptions:** in each page's copy file (`'seo' => ['title', 'desc']`); blog categories use `cat_title` / `cat_desc` in `copy/<lang>/blog.php`. Both can be overridden per page in the back-office (*SEO das páginas*). Posts use their "SEO e partilha" fields (imported posts start with the values of `content/post-meta.php`). A post's `<title>` gets " | EQ-Training" only when its title has 47 characters or fewer, so it is not cut in Google.
 - **Generated routes:** `/sitemap.xml` (pages, programmes, blog categories and posts, PT+EN with hreflang) and `/robots.txt`.
 - **Structured data (JSON-LD):** Organization, Person (Paulo Moreira, founder), WebSite, BreadcrumbList, Course, FAQPage (IE page) and BlogPosting.
 - **Social previews:** `assets/img/og-pt.jpg` / `og-en.jpg` (1200×630) for pages; each article uses its cover (or its own social image), as a 1200×630 JPEG. Fonts are self-hosted in `assets/fonts/`.

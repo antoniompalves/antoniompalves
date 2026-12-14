@@ -982,7 +982,7 @@
       tI.placeholder = headline || 'Título do artigo';
       dI.placeholder = S.excerpt.value.trim() || 'Usa o resumo do artigo';
       const base = tI.value.trim() || headline;
-      const shown = base ? ([...base].length <= 52 ? base + ' | ' + site : base) : '';
+      const shown = base ? ([...base].length <= 47 ? base + ' | ' + site : base) : '';
       const desc = dI.value.trim() || S.excerpt.value.trim();
       seoPreviews(P, { title: shown, desc, url: host + ' › ' + S.base + ' › ' + (S.slug.value || '…'), date: fmtShortDate(date.value), img: og ? og.src() : coverSrc() });
       if (!exists) {
