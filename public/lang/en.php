@@ -95,7 +95,7 @@ return [
     'agent.close'       => 'Close',
     'agent.unmute'      => 'Unmute',
     'agent.mute'        => 'Mute',
-    'agent.powered'     => 'A real person replies within 24h',
+    'agent.powered'     => 'Human, personal support',
 
     // Legal and errors
     'privacy.k'         => 'Legal',

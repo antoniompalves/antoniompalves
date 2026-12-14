@@ -95,7 +95,7 @@ return [
     'agent.close'       => 'Fechar',
     'agent.unmute'      => 'Ativar som',
     'agent.mute'        => 'Silenciar',
-    'agent.powered'     => 'Resposta humana em menos de 24h',
+    'agent.powered'     => 'Atendimento humano e personalizado',
 
     // Legal and errors
     'privacy.k'         => 'Informação legal',
