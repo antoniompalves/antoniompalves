@@ -92,7 +92,7 @@ h3 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 0 20px; border-radius: 999px;
-  font-size: 14.5px; font-weight: 600; line-height: 1; white-space: nowrap; letter-spacing: -.005em;
+  font-size: 14.5px; font-weight: 700; line-height: 1; white-space: nowrap; letter-spacing: -.005em;
   border: 1px solid transparent;
   transition: background .25s var(--ease), color .25s, border-color .25s, transform .25s var(--ease);
 }
@@ -114,7 +114,7 @@ h3 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3
 .btn-outline-light:hover { background: #fff; color: var(--navy-900); }
 /* Arrow links. Stand-alone (a.link-arrow): an outlined pill with a round blue arrow.
    Inside a card that is itself the link (span.link-arrow): the label and a round arrow that fills on hover. */
-.link-arrow { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; font-weight: 600; font-size: 14.5px; line-height: 1.25; color: var(--ink); }
+.link-arrow { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; font-weight: 700; font-size: 14.5px; line-height: 1.25; color: var(--ink); }
 .link-arrow .ic { box-sizing: border-box; width: 28px; height: 28px; padding: 7px; border-radius: 50%; background: var(--ice); color: var(--blue-600); transition: transform .3s var(--ease), background .25s, color .25s; }
 a:hover .link-arrow .ic, a:focus-visible .link-arrow .ic { background: var(--blue-ui); color: #fff; transform: translateX(3px); }
 a.link-arrow { min-height: 44px; padding: 6px 6px 6px 18px; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; transition: border-color .25s, box-shadow .25s, transform .25s var(--ease); }
@@ -144,13 +144,13 @@ a.link-arrow:active { transform: scale(.98); }
 .has-dark-hero .site-header:not(.is-scrolled) .logo-white { opacity: 1; }
 .has-dark-hero .site-header:not(.is-scrolled) .logo-color { opacity: 0; }
 .main-nav .nav-list { display: flex; gap: 2px; }
-.main-nav .nav-top { position: relative; display: block; padding: 8px 12px; font-size: 14.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: color .2s; }
+.main-nav .nav-top { position: relative; display: block; padding: 8px 12px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: color .2s; }
 .main-nav .nav-top::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .35s var(--ease); }
 .main-nav .nav-top:hover { color: var(--ink); }
 .main-nav .nav-top:hover::after, .main-nav .nav-top[aria-current="page"]::after { transform: scaleX(1); }
 .main-nav .nav-top[aria-current="page"] { color: var(--ink); }
 .has-dark-hero .site-header:not(.is-scrolled) .main-nav .nav-top,
-.has-dark-hero .site-header:not(.is-scrolled) .main-nav .sub-toggle { color: rgba(255,255,255,.72); }
+.has-dark-hero .site-header:not(.is-scrolled) .main-nav .sub-toggle { color: rgba(255,255,255,.8); }
 .has-dark-hero .site-header:not(.is-scrolled) .main-nav .nav-top:hover,
 .has-dark-hero .site-header:not(.is-scrolled) .main-nav .nav-top[aria-current="page"] { color: #fff; }
 /* Sub-menus (Sobre, Programas, Blog): hover / focus on desktop, chevron tap on mobile */
@@ -163,10 +163,10 @@ a.link-arrow:active { transform: scale(.98); }
 .sub-menu { position: absolute; top: 100%; left: 0; min-width: 270px; padding: 6px; margin-top: 8px; border-radius: 14px; background: #fff; box-shadow: 0 1px 0 var(--line), 0 18px 40px -14px rgba(12,20,36,.28); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .2s, transform .25s var(--ease), visibility 0s .25s; z-index: 5; }
 .sub-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; }
 .has-sub.is-open > .sub-menu { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .25s var(--ease), visibility 0s; }
-.sub-menu a { display: block; padding: 10px 12px; border-radius: 9px; font-size: 14.5px; line-height: 1.35; color: var(--ink); transition: background .15s, color .15s; }
+.sub-menu a { display: block; padding: 10px 12px; border-radius: 9px; font-size: 14.5px; font-weight: 500; line-height: 1.35; color: var(--ink); transition: background .15s, color .15s; }
 .sub-menu a:hover, .sub-menu a:focus-visible { background: var(--paper); }
-.sub-menu a[aria-current="page"] { color: var(--blue-ui); font-weight: 600; }
-.sub-menu li:first-child a { font-weight: 600; }
+.sub-menu a[aria-current="page"] { color: var(--blue-ui); font-weight: 700; }
+.sub-menu li:first-child a { font-weight: 700; }
 @media (hover: hover) and (min-width: 961px) {
   .has-sub:hover > .sub-menu { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .25s var(--ease), visibility 0s; }
   .has-sub:hover > .sub-toggle .ic { transform: rotate(180deg); }
@@ -175,7 +175,7 @@ a.link-arrow:active { transform: scale(.98); }
 .header-actions { margin-left: auto; display: flex; align-items: center; gap: 16px; }
 /* Language: current only; the other appears on hover / focus / tap */
 .lang-menu { position: relative; }
-.lang-current { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--ink); transition: background .2s, color .2s; }
+.lang-current { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--ink); transition: background .2s, color .2s; }
 .lang-current .ic:last-child { color: var(--ink-3); transition: transform .3s var(--ease); }
 .lang-menu.is-open .lang-current, .lang-current:focus-visible { background: rgba(12,20,36,.06); }
 .lang-menu.is-open .lang-current .ic:last-child { transform: rotate(180deg); }
@@ -257,8 +257,9 @@ a.link-arrow:active { transform: scale(.98); }
 
 .page-head { padding: calc(var(--header-h) + clamp(56px, 7vw, 96px)) 0 clamp(48px, 6vw, 72px); background: var(--paper); border-bottom: 1px solid var(--line); margin-bottom: clamp(48px, 6vw, 80px); }
 .page-head .display { font-size: clamp(36px, 4.2vw, 58px); max-width: 900px; }
-.page-404 { min-height: 72vh; border: 0; margin: 0; }
-.page-404 .btn { margin-top: 36px; }
+/* section.page-404 only: the body also carries the class page-404 */
+section.page-404 { min-height: 72vh; border: 0; margin: 0; }
+section.page-404 .btn { margin-top: 36px; }
 
 /* ---------- Client logo marquee ---------- */
 .logos { padding: 56px 0 64px; border-bottom: 1px solid var(--line); }
@@ -1060,8 +1061,8 @@ body:has(.site-header:not(.is-hidden)) .aud-tabs-wrap { top: var(--header-h); }
   .sub-menu { position: static; flex-basis: 100%; display: none; min-width: 0; margin: -4px 0 0; padding: 0 0 14px; border-radius: 0; background: none; box-shadow: none; opacity: 1; visibility: visible; transform: none; transition: none; }
   .sub-menu::before { display: none; }
   .has-sub.is-open > .sub-menu { display: block; }
-  .sub-menu a { padding: 11px 14px; font-size: 16px; color: var(--ink-2); }
-  .sub-menu li:first-child a { font-weight: 500; }
+  .sub-menu a { padding: 11px 14px; font-size: 16px; font-weight: 500; color: var(--ink-2); }
+  .sub-menu li:first-child a { font-weight: 600; }
   .nav-mobile-extra { display: block; margin-top: 20px; }
   .nav-mobile-extra .btn { width: 100%; }
   .nav-toggle { display: inline-flex; }
@@ -1572,7 +1573,7 @@ body:has(.site-header:not(.is-hidden)) .chap-nav { top: var(--header-h); }
 .chap-list { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
 .chap-list::-webkit-scrollbar { display: none; }
 .chap-list li { flex: 1 0 auto; }
-.chap-link { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 12px; font-size: 14px; font-weight: 500; color: var(--ink-3); white-space: nowrap; transition: color .25s; }
+.chap-link { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--ink-3); white-space: nowrap; transition: color .25s; }
 .chap-link::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--navy-900); transform: scaleX(0); transform-origin: left; transition: transform .4s var(--ease); }
 .chap-link:hover { color: var(--ink); }
 .chap-link.is-active { color: var(--ink); }
