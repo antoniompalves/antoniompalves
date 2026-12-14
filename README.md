@@ -94,5 +94,8 @@ The config keys `pages`, `courses_list` and `course_ids` can still switch pages 
 ## Responsive checks
 The layout is checked at 320, 360, 390, 768, 961–1366 and 1440px: no horizontal scroll, tap targets of at least 44px in the menus and footer, and a mobile menu whose sub-menus (Sobre, Programas, Blog) open with the chevron and close with Escape. Between 961 and 1099px the header button shows only the calendar icon, so the 6 menu items fit.
 
-## Not in use
-`tools/iceberg_gen.py` built the old home-page iceberg animation, which the new home page no longer has. It is kept only for reference.
+## Iceberg (home page scroll story)
+- Sits right after the hero. Its text is in `content/copy/{pt,en}/home.php` → `'ice'` and follows Damiana's wording (home section 2 and the "Inteligência Emocional nas Empresas" page). In `end`, `{text}` is highlighted.
+- The artwork is generated, not hand-drawn: `python3 tools/iceberg_gen.py out.svgfrag` builds a 3D low-poly iceberg and writes the SVG that is inlined in `templates/home.php` (between the `<svg class="ice-svg">` tags). Change the seed or shape parameters to get a different berg.
+- Timing (which text shows when) is in `assets/js/main.js` → `STARTS` / `DIVE`; visibility per element is the `data-steps` attribute in `home.php`.
+- Without JavaScript, or with "reduce motion" on, the section renders as a normal static two-column block.

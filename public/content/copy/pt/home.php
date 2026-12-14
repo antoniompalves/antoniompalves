@@ -18,6 +18,44 @@ return [
         'img_alt' => 'Paulo Moreira numa sessão de formação em Inteligência Emocional',
     ],
 
+    // Iceberg scroll story (restored Dec 2026). Wording taken from Damiana's proposal (home section 2 and
+    // "Inteligência Emocional nas Empresas"). {text} = highlighted word(s), *text* = italic.
+    'ice' => [
+        'k'     => 'Para lá da competência técnica',
+        'h'     => 'O que se vê é apenas a ponta do icebergue.',
+        'p'     => 'Mesmo em organizações com profissionais tecnicamente competentes, muito do que influencia a forma como as pessoas trabalham e colaboram não está à vista.',
+        'above' => 'À superfície',
+        'a'     => [
+            ['Competências técnicas', 'O conhecimento e a experiência de cada profissional'],
+            ['Resultados e indicadores', 'O que a organização acompanha e mede'],
+        ],
+        'below' => 'Abaixo da superfície',
+        'b'     => [
+            ['Comportamentos', 'A forma como reagimos perante a pressão, a crítica e a incerteza'],
+            ['Emoções', 'O que sentimos e a forma como reconhecemos e regulamos essas emoções'],
+            ['Autoconsciência', 'Reconhecer emoções, gatilhos e padrões de reação antes de agir de forma automática'],
+        ],
+        'sees'  => 'O que a organização vê',
+        's'     => [
+            'Comunicação defensiva e dificuldade em dar feedback.',
+            'Conflitos evitados ou mal geridos.',
+            'Stress acumulado e decisões impulsivas sob pressão.',
+            'Baixa confiança e resistência à mudança.',
+            'Equipas menos colaborativas.',
+        ],
+        'fix_h' => 'É aqui que a EQ-Training atua:',
+        'fix'   => [
+            'Conhecimento científico sobre emoções e comportamento humano',
+            'Treino prático em situações do quotidiano profissional',
+            'Acompanhamento da aprendizagem para além das sessões',
+        ],
+        'end_pre' => 'Desenvolver Inteligência Emocional não elimina a pressão, as emoções difíceis ou os conflitos.',
+        'end'     => 'Mas permite preparar as pessoas para lidar com tudo isso de forma mais {consciente e construtiva}.',
+        'cta'     => 'Conhecer os nossos Programas',
+        'dots'    => ['Onde atuamos', 'Em síntese'],
+        'skip'    => 'Saltar animação',
+    ],
+
     'challenges' => [
         'k'      => 'Os desafios das organizações',
         'h'      => 'Os desafios das organizações também são emocionais',

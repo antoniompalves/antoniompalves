@@ -18,6 +18,44 @@ return [
         'img_alt' => 'Paulo Moreira during an Emotional Intelligence training session',
     ],
 
+    // Iceberg scroll story (restored Dec 2026). Wording follows Damiana's proposal (home section 2 and
+    // "Emotional Intelligence at Work"). {text} = highlighted word(s), *text* = italic.
+    'ice' => [
+        'k'     => 'Beyond technical skills',
+        'h'     => 'What you see is only the tip of the iceberg.',
+        'p'     => 'Even in organisations with technically skilled professionals, much of what shapes the way people work and collaborate is out of sight.',
+        'above' => 'Above the surface',
+        'a'     => [
+            ['Technical skills', "Each professional's knowledge and experience"],
+            ['Results and indicators', 'What the organisation tracks and measures'],
+        ],
+        'below' => 'Below the surface',
+        'b'     => [
+            ['Behaviours', 'How we react to pressure, criticism and uncertainty'],
+            ['Emotions', 'What we feel, and how we recognise and regulate it'],
+            ['Self-awareness', 'Recognising emotions, triggers and reaction patterns before acting on autopilot'],
+        ],
+        'sees'  => 'What the organisation sees',
+        's'     => [
+            'Defensive communication and difficulty giving feedback.',
+            'Conflicts avoided or poorly handled.',
+            'Accumulated stress and impulsive decisions under pressure.',
+            'Low trust and resistance to change.',
+            'Less collaborative teams.',
+        ],
+        'fix_h' => 'This is where EQ-Training works:',
+        'fix'   => [
+            'Scientific knowledge about emotions and human behaviour',
+            'Practical training in everyday work situations',
+            'Follow-up of learning beyond the sessions',
+        ],
+        'end_pre' => 'Developing Emotional Intelligence does not remove pressure, difficult emotions or conflict.',
+        'end'     => 'But it prepares people to handle all of it in a more {aware and constructive} way.',
+        'cta'     => 'Explore Our Programmes',
+        'dots'    => ['Where we work', 'In short'],
+        'skip'    => 'Skip animation',
+    ],
+
     'challenges' => [
         'k'      => 'The challenges organisations face',
         'h'      => 'The challenges organisations face are emotional too',
