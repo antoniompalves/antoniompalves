@@ -49,7 +49,7 @@ return [
         ],
     ],
     [
-        'id' => 'leadership', 'detail' => true, 'icon' => 'users', 'cover' => 'photos/stage-keynote',
+        'id' => 'leadership', 'detail' => true, 'icon' => 'users', 'cover' => 'programmes/lideranca',
         'slug'  => ['pt' => 'lideranca-com-inteligencia-emocional', 'en' => 'emotionally-intelligent-leadership'],
         'title' => ['pt' => 'Liderança com Inteligência Emocional', 'en' => 'Leadership with Emotional Intelligence'],
         'short' => ['pt' => 'Liderança com Inteligência Emocional', 'en' => 'Leadership with Emotional Intelligence'],

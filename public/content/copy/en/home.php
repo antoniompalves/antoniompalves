@@ -15,7 +15,7 @@ return [
         ],
         'cta1' => 'Book a Conversation',
         'cta2' => 'Explore Our Programmes',
-        'img_alt' => 'Paulo Moreira during an Emotional Intelligence training session',
+        'img_alt' => 'A team joining hands in a gesture of unity and collaboration',
     ],
 
     // Iceberg scroll story (restored Dec 2026). Wording follows Damiana's proposal (home section 2 and

@@ -15,7 +15,7 @@ return [
         ],
         'cta1' => 'Agendar uma Conversa',
         'cta2' => 'Conhecer os nossos Programas',
-        'img_alt' => 'Paulo Moreira numa sessão de formação em Inteligência Emocional',
+        'img_alt' => 'Equipa reunida num gesto de união e colaboração',
     ],
 
     // Iceberg scroll story (restored Dec 2026). Wording taken from Damiana's proposal (home section 2 and

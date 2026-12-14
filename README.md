@@ -79,7 +79,8 @@ The B2C brand **Treino Inteligência Emocional®** (`b2c_url`) is linked from th
 - **Titles & descriptions:** in each page's copy file (`'seo' => ['title', 'desc']`); blog categories use `cat_title` / `cat_desc` in `copy/<lang>/blog.php`. Both can be overridden per page in the back-office (*SEO das páginas*). Posts use their "SEO e partilha" fields (imported posts start with the values of `content/post-meta.php`). A post's `<title>` gets " | EQ-Training" only when its title has 47 characters or fewer, so it is not cut in Google.
 - **Generated routes:** `/sitemap.xml` (pages, programmes, blog categories and posts, PT+EN with hreflang) and `/robots.txt`.
 - **Structured data (JSON-LD):** Organization, Person (Paulo Moreira, founder), WebSite, BreadcrumbList, Course, FAQPage (IE page) and BlogPosting.
-- **Social previews:** `assets/img/og-pt.jpg` / `og-en.jpg` (1200×630) for pages; each article uses its cover (or its own social image), as a 1200×630 JPEG. Fonts are self-hosted in `assets/fonts/`.
+- **Brand first:** the home page, the default social previews and the programme covers show teams, not a named trainer (other trainers may deliver the programmes). The founder appears on the About page.
+- **Social previews:** `assets/img/og-pt.jpg` / `og-en.jpg` (1200×630, team photo + hero headline) for pages; each article uses its cover (or its own social image), as a 1200×630 JPEG. Fonts are self-hosted in `assets/fonts/`.
 
 ### Before launch
 1. Fill in the tax number in `content/privacy.php` (`NIF [número]`) and have the policy reviewed.

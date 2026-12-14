@@ -17,7 +17,7 @@ $logos = client_logos();
       </div>
     </div>
     <figure class="hero-media">
-      <img src="<?= e(asset('assets/img/photos/stage-dark.webp')) ?>" alt="<?= e($hero['img_alt']) ?>" width="1800" height="1200" fetchpriority="high">
+      <img src="<?= e(asset('assets/img/photos/team-hands.webp')) ?>" alt="<?= e($hero['img_alt']) ?>" width="1800" height="1200" fetchpriority="high">
     </figure>
   </div>
 </section>
