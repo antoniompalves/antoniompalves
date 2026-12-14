@@ -115,7 +115,7 @@ foreach ($GLOBALS['jsonld'] ?? [] as $node) $graph[] = $node;
 <link rel="apple-touch-icon" href="<?= asset('assets/img/apple-touch-icon.png') ?>">
 <link rel="manifest" href="<?= asset('site.webmanifest') ?>">
 <link rel="preload" href="<?= asset('assets/fonts/urbanist-latin-5.woff2') ?>" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="<?= asset('assets/fonts/inter-latin-1.woff2') ?>" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<?= asset('assets/fonts/manrope-latin.woff2') ?>" as="font" type="font/woff2" crossorigin>
 <?php if ($page === 'home'): ?><link rel="preload" href="<?= asset('assets/img/photos/stage-dark.webp') ?>" as="image" fetchpriority="high">
 <?php endif; ?>
 <link rel="stylesheet" href="<?= asset('assets/fonts/fonts.css') ?>">

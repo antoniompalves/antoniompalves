@@ -5,7 +5,7 @@
   --ink: #0c1424; --ink-2: #434b5c; --ink-3: #636977; --line: #e6e3dc; --line-2: #d9d5cc;
   --ok: #157347; --ok-bg: #e7f5ec; --warn: #8a5a00; --warn-bg: #fff4dc; --err: #b42318; --err-bg: #fdecea;
   --font-display: "Urbanist", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --r-sm: 8px; --r: 12px; --r-lg: 16px;
   --top-h: 60px;
 }
