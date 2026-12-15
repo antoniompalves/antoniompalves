@@ -7,14 +7,16 @@
  *   $fits   [format id => sentence] a page's own "who it is for" (replaces the general 'fit')
  *   $names  [format id => name] a page's own name for a format (e.g. EQ 365's long name)
  *   $fit    bool: show the "who it is for" column (default true)
+ *   $compact bool: one short row per format (name, duration, depth | aim | first paragraph), as on the home page
  */
 $texts ??= [];
 $fits  ??= [];
 $names ??= [];
-$fit   ??= true;
+$compact ??= false;
+$fit   = ($fit ?? true) && !$compact;
 $howIcons = ['loop', 'chart', 'target'];
 ?>
-<div class="fmts">
+<div class="fmts<?= $compact ? ' is-compact' : '' ?>">
   <?php foreach (formats() as $f):
       $id   = $f['id'];
       $ps   = (array) ($texts[$id] ?? $f['p']);
@@ -31,7 +33,7 @@ $howIcons = ['loop', 'chart', 'target'];
       <div class="fmtr-main">
         <p class="fmtr-tag"><?= e($f['tag']) ?></p>
         <p class="fmtr-lead"><?= e($lead) ?></p>
-        <?php if ($ps): ?>
+        <?php if ($ps && !$compact): ?>
           <p class="fmtr-k"><?= e(t('fmt.how')) ?></p>
           <ul class="fmtr-how">
             <?php foreach ($ps as $i => $p): ?><li><span class="fmtr-ic"><?= icon($howIcons[$i] ?? 'check', 16) ?></span><span><?= e($p) ?></span></li><?php endforeach; ?>

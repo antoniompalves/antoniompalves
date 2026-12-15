@@ -156,17 +156,11 @@ $logos = client_logos();
     <div class="course-grid">
       <?php foreach (programmes() as $c) partial('course-card', ['c' => $c]); ?>
     </div>
-    <div class="fmt-strip reveal">
-      <div>
-        <h3 class="fmt-strip-h"><?= e($help['formats_h']) ?></h3>
-        <p><?= e($help['formats_p']) ?></p>
-      </div>
-      <ul class="fmt-strip-list">
-        <?php foreach (formats() as $f): ?>
-          <li><strong><?= e($f['name']) ?></strong><span><?= e($f['dur']) ?></span></li>
-        <?php endforeach; ?>
-      </ul>
+    <div class="fmt-intro reveal">
+      <h3 class="fmt-intro-h"><?= e($help['formats_h']) ?></h3>
+      <p><?= e($help['formats_p']) ?></p>
     </div>
+    <?php partial('formats', ['compact' => true]); ?>
     <div class="sec-actions reveal"><a class="btn btn-primary" href="<?= e(url('courses')) ?>"><?= e($help['cta']) ?> <?= icon('arrow', 18) ?></a></div>
   </div>
 </section>

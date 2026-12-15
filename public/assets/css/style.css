@@ -1829,13 +1829,9 @@ body:has(.site-header:not(.is-hidden)) .chap-nav { top: var(--header-h); }
 .ticks-2 .ic { margin-top: 3px; }
 
 /* Home: formats strip under the programme cards */
-.fmt-strip { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px clamp(32px, 5vw, 72px); align-items: center; margin-top: 56px; padding: clamp(28px, 3.4vw, 44px); border-radius: var(--r-lg); background: #fff; }
-.fmt-strip-h { font-family: var(--font-display); font-weight: 400; font-size: clamp(24px, 2.2vw, 30px); letter-spacing: -.02em; line-height: 1.15; margin-bottom: 12px; }
-.fmt-strip p { color: var(--ink-2); font-size: 16px; }
-.fmt-strip-list { display: grid; gap: 10px; }
-.fmt-strip-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 18px; border-radius: 12px; background: var(--paper); }
-.fmt-strip-list strong { font-family: var(--font-display); font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
-.fmt-strip-list span { color: var(--ink-3); font-size: 14px; text-align: right; }
+.fmt-intro { max-width: 820px; margin: 64px 0 26px; }
+.fmt-intro-h { font-family: var(--font-display); font-weight: 400; font-size: clamp(24px, 2.2vw, 30px); letter-spacing: -.02em; line-height: 1.15; margin-bottom: 12px; }
+.fmt-intro p { color: var(--ink-2); font-size: 16px; }
 .course-grid-3 { grid-template-columns: repeat(3, 1fr); }
 
 /* The three formats */
@@ -1868,6 +1864,13 @@ body:has(.site-header:not(.is-hidden)) .chap-nav { top: var(--header-h); }
 .fmtr.is-eq365 .fmtr-fit { border-color: var(--line-dark); }
 .fmtr.is-eq365 .depth i { background: rgba(255,255,255,.2); }
 .fmtr.is-eq365 .depth i.on { background: var(--sky); }
+.fmts.is-compact { gap: 10px; }
+.fmts.is-compact .fmtr { align-items: center; padding: clamp(22px, 2.4vw, 30px) clamp(24px, 3vw, 40px); }
+.fmts.is-compact .fmtr-head h3 { font-size: clamp(26px, 2.2vw, 32px); }
+.fmts.is-compact .fmtr-dur { margin-top: 12px; }
+.fmts.is-compact .fmtr-depth { margin-top: 8px; }
+.fmts.is-compact .fmtr-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(20px, 3vw, 48px); align-items: center; }
+.fmts.is-compact .fmtr-lead { margin-top: 0; }
 
 /* EQ 365 band (home, approach) */
 .eq365 { overflow: hidden; }
@@ -1995,10 +1998,13 @@ body:has(.site-header:not(.is-hidden)) .chap-nav { top: var(--header-h); }
   .fmtr, .fmtr.no-fit { grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); grid-template-areas: "head main" "head fit"; row-gap: 26px; }
   .fmtr-head { grid-area: head; } .fmtr-main { grid-area: main; } .fmtr-fit { grid-area: fit; padding: 22px 0 0; border-left: 0; border-top: 1px solid var(--line-2); }
   .fmtr.is-eq365 .fmtr-fit { border-color: var(--line-dark); }
+  .fmtr.no-fit { grid-template-areas: "head main"; }
+  .fmts.is-compact .fmtr-main { display: block; }
+  .fmts.is-compact .fmtr-lead { margin-top: 10px; }
   .course-grid-3 { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 960px) {
-  .split, .eq365-top, .eq-groups, .mission-grid, .founder-solo, .org-grid, .report, .priv-figs, .fmt-strip { grid-template-columns: 1fr; }
+  .split, .eq365-top, .eq-groups, .mission-grid, .founder-solo, .org-grid, .report, .priv-figs { grid-template-columns: 1fr; }
   .split { gap: 28px; }
   .split > .section-head { margin-bottom: 0; }
   .sticky-head, .org-shot { position: static; }
@@ -2018,6 +2024,7 @@ body:has(.site-header:not(.is-hidden)) .chap-nav { top: var(--header-h); }
 }
 @media (max-width: 640px) {
   .fmtr, .fmtr.no-fit { grid-template-columns: 1fr; grid-template-areas: "head" "main" "fit"; row-gap: 22px; }
+  .fmtr.no-fit { grid-template-areas: "head" "main"; }
   .fmtr-dur { margin-top: 14px; }
   .icards-3, .cols3, .roles, .ticks-2, .course-grid-3 { grid-template-columns: 1fr; }
   .course-grid-3 .course-card p { display: block; }
@@ -2034,8 +2041,6 @@ body:has(.site-header:not(.is-hidden)) .chap-nav { top: var(--header-h); }
   .icard-box { padding: 24px; gap: 16px; }
   .split-body.intro-big p { font-size: 16.5px; font-weight: 400; line-height: 1.5; }
   .dgert { flex-direction: column; align-items: flex-start; }
-  .fmt-strip-list li { flex-direction: column; gap: 2px; }
-  .fmt-strip-list span { text-align: left; }
   .end-note { padding-left: 16px; }
   .logo-grid img { max-height: 32px; max-width: 104px; }
 }
