@@ -134,11 +134,11 @@ $cover = $course['cover'] ?? null;
 
 <!-- 6 · Contact -->
 <div class="chapter" id="<?= $ids[5] ?>" data-chapter>
-  <?php partial('cta', ['c' => $cta, 'btns' => [[$cta['cta1'], null], [t('prog.form'), url('contact') . '?p=' . rawurlencode($course['id']) . '#form']]]); ?>
+  <?php partial('cta', ['c' => $cta, 'cls' => 'on-paper', 'btns' => [[$cta['cta1'], null], [t('prog.form'), url('contact') . '?p=' . rawurlencode($course['id']) . '#form']]]); ?>
 </div>
 
 <?php $others = array_values(array_filter(programmes(), fn($c) => $c['id'] !== $course['id'])); if ($others): ?>
-<section class="section section-tint">
+<section class="section section-tint section-flush">
   <div class="wrap">
     <header class="section-head reveal"><h2 class="display"><?= e(t('prog.related')) ?></h2></header>
     <div class="course-grid course-grid-3">

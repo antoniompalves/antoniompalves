@@ -3,6 +3,7 @@
  * Closing call-to-action band. $c: page copy with 'h', 'p' (paragraph or list), 'cta1' (books a conversation)
  * and optional 'cta2' (label of a second button) with $href2 (its link; default: the contact page).
  * $btns replaces the buttons: [[label, href|null (null = books a conversation)], …].
+ * $cls adds classes to the band, e.g. 'on-paper' to continue a grey section that sits in a wrapper (where the sibling rule cannot see it).
  */
 $c ??= page_copy('home')['cta'];
 $btns ??= array_values(array_filter([
@@ -10,7 +11,7 @@ $btns ??= array_values(array_filter([
     !empty($c['cta2']) ? [$c['cta2'], $href2 ?? url('contact')] : null,
 ]));
 ?>
-<section class="cta-band">
+<section class="cta-band<?= !empty($cls) ? ' ' . e($cls) : '' ?>">
   <div class="wrap cta-inner reveal">
     <div class="cta-copy">
       <h2 class="display"><?= e($c['h']) ?></h2>

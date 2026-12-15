@@ -100,7 +100,7 @@ $GLOBALS['jsonld'][] = [
 <?php partial('cta', ['c' => $help, 'btns' => [[$help['cta2'], null], [$help['cta1'], url('courses')]]]); ?>
 
 <!-- FAQ -->
-<section class="section section-flush">
+<section class="section">
   <div class="wrap faq-grid">
     <?= sec_head($faq) ?>
     <div class="faq">

@@ -513,8 +513,8 @@ section.page-404 .btn { margin-top: 36px; }
 
 /* CTA band */
 .cta-band { padding: 0 0 var(--section); }
-.section-paper + .cta-band, .section-tint + .cta-band { background: var(--paper); }
-.cta-inner { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 48px; padding: clamp(44px, 6vw, 88px); border-radius: var(--r-xl); color: #fff; background: var(--navy-900); max-width: calc(var(--wrap) - 2 * var(--gutter)); }
+.section-paper + .cta-band, .section-tint + .cta-band, .cta-band.on-paper { background: var(--paper); }
+.cta-inner { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 48px; padding: clamp(44px, 6vw, 88px); border-radius: var(--r-xl); color: #fff; background: var(--navy-900); width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--wrap) - 2 * var(--gutter)); }
 .cta-inner::before { content: ""; position: absolute; right: -10%; top: -60%; width: 60%; height: 200%; background: radial-gradient(closest-side, rgba(5,120,224,.35), transparent); pointer-events: none; }
 .cta-inner > * { position: relative; }
 .cta-inner .display { font-size: clamp(28px, 3vw, 42px); margin-bottom: 16px; }
@@ -1126,6 +1126,7 @@ body:has(.site-header:not(.is-hidden)) .aud-tabs-wrap { top: var(--header-h); }
 }
 
 @media (max-width: 640px) {
+  .cta-inner { padding: 40px 26px; gap: 32px; }
   body { font-size: 16px; }
   .section-lead { font-size: 16px; }
   .post-grid, .course-grid, .course-grid-lg, .audience, .certs, .field-row, .stats, .results-solo .stats, .principles, .process, .topics, .press-grid { grid-template-columns: 1fr; }
