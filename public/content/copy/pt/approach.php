@@ -64,18 +64,20 @@ return [
         'items' => [
             'workshop' => [
                 'Uma intervenção breve e participativa que permite explorar conceitos fundamentais e realizar exercícios práticos relacionados com o tema.',
-                'É uma opção para organizações que pretendem proporcionar uma primeira experiência de aprendizagem e sensibilizar os participantes para a importância de determinadas competências emocionais.',
             ],
             'training' => [
                 'Uma intervenção que permite dedicar mais tempo à compreensão dos conceitos, à reflexão e à realização de atividades práticas.',
-                'É uma opção para organizações que procuram um maior aprofundamento do tema e oportunidades de treino concentradas num único dia.',
             ],
             'eq365' => [
                 'Um formato que combina sessões múltiplas de formação, desafios diários e uma plataforma digital de acompanhamento.',
                 'Entre sessões, os participantes são incentivados a aplicar as competências trabalhadas em situações reais do quotidiano profissional, registando as suas experiências e reflexões.',
                 'A plataforma permite acompanhar o percurso individual de aprendizagem e disponibiliza à organização indicadores agregados de participação e evolução das competências avaliadas.',
-                'O EQ 365 destina-se a organizações que procuram um processo de desenvolvimento mais prolongado, com oportunidades de prática continuada e acompanhamento estruturado.',
             ],
+        ],
+        'fit'   => [
+            'workshop' => 'É uma opção para organizações que pretendem proporcionar uma primeira experiência de aprendizagem e sensibilizar os participantes para a importância de determinadas competências emocionais.',
+            'training' => 'É uma opção para organizações que procuram um maior aprofundamento do tema e oportunidades de treino concentradas num único dia.',
+            'eq365' => 'O EQ 365 destina-se a organizações que procuram um processo de desenvolvimento mais prolongado, com oportunidades de prática continuada e acompanhamento estruturado.',
         ],
         'eq365_name' => 'Percurso de desenvolvimento acompanhado',
         'cta'   => 'Conhecer os Nossos Programas',

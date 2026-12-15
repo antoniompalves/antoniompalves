@@ -32,7 +32,7 @@ $img = fn($f) => e(asset('assets/img/app/' . $f . '.webp'));
 <section class="section" id="formats">
   <div class="wrap">
     <?= sec_head($fm) ?>
-    <?php partial('formats', ['texts' => $fm['items'], 'names' => ['eq365' => $fm['eq365_name']], 'fit' => false]); ?>
+    <?php partial('formats', ['texts' => $fm['items'], 'fits' => $fm['fit'], 'names' => ['eq365' => $fm['eq365_name']]]); ?>
     <div class="sec-actions reveal"><a class="link-arrow" href="<?= e(url('courses')) ?>"><?= e($fm['cta']) ?> <?= icon('arrow', 16) ?></a></div>
   </div>
 </section>

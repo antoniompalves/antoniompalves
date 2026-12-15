@@ -116,7 +116,7 @@ $cover = $course['cover'] ?? null;
   <section class="section">
     <div class="wrap">
       <?= sec_head(['k' => $label(3)] + $fm, ['n' => 4]) ?>
-      <?php partial('formats', ['texts' => $fm['items'], 'fit' => false]); ?>
+      <?php partial('formats', ['texts' => $fm['items']]); ?>
       <div class="sec-actions reveal"><a class="link-arrow" href="<?= e(url('approach')) ?>"><?= e($fm['cta']) ?> <?= icon('arrow', 16) ?></a></div>
     </div>
   </section>

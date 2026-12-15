@@ -62,18 +62,20 @@ return [
         'items' => [
             'workshop' => [
                 'A short, participatory intervention for exploring core concepts and carrying out practical exercises related to the topic.',
-                'It suits organisations that want to offer a first learning experience and raise participants’ awareness of the importance of certain emotional competencies.',
             ],
             'training' => [
                 'An intervention that allows more time for understanding concepts, for reflection and for practical activities.',
-                'It suits organisations looking to explore the topic in greater depth, with practice opportunities concentrated in a single day.',
             ],
             'eq365' => [
                 'A format that combines several training sessions, daily challenges and a digital follow-up platform.',
                 'Between sessions, participants are encouraged to apply the competencies covered in real situations from their working day, recording their experiences and reflections.',
                 'The platform makes it possible to follow each individual’s learning journey and provides the organisation with aggregated indicators of participation and of change in the competencies assessed.',
-                'EQ 365 is intended for organisations seeking a longer development process, with opportunities for ongoing practice and structured follow-up.',
             ],
+        ],
+        'fit'   => [
+            'workshop' => 'It suits organisations that want to offer a first learning experience and raise participants’ awareness of the importance of certain emotional competencies.',
+            'training' => 'It suits organisations looking to explore the topic in greater depth, with practice opportunities concentrated in a single day.',
+            'eq365' => 'EQ 365 is intended for organisations seeking a longer development process, with opportunities for ongoing practice and structured follow-up.',
         ],
         'eq365_name' => 'Supported development journey',
         'cta'   => 'Explore Our Programmes',

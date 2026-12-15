@@ -58,6 +58,8 @@ return [
     'prog.form'         => 'Pedir proposta',
     'prog.related'      => 'Outros programas',
     'fmt.depth'         => 'Profundidade',
+    'fmt.how'           => 'Como funciona',
+    'fmt.for'           => 'Para quem',
 
     // Blog
     'blog.cat.seg'      => 'categoria',   // URL segment: /blog/categoria/{slug}/
