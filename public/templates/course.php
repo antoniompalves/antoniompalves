@@ -29,7 +29,7 @@ $label = fn($i) => t('prog.' . $ids[$i]);
 $cover = $course['cover'] ?? null;
 ?>
 <section class="hero hero-course">
-  <img class="hero-backdrop" src="<?= e(asset('assets/img/photos/training-room.webp')) ?>" alt="" width="1600" height="900">
+  <img class="hero-backdrop" src="<?= e(asset('assets/img/photos/workshop-room.webp')) ?>" alt="" width="1600" height="900">
   <div class="hero-glow" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">

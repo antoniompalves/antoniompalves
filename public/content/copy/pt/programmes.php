@@ -17,7 +17,7 @@ return [
             'Na EQ-Training, desenvolvemos programas de formação em Inteligência Emocional que ajudam líderes e equipas a desenvolver competências emocionais e comportamentais relevantes para o seu contexto profissional.',
             'Combinamos fundamentação científica, aprendizagem prática e diferentes níveis de aprofundamento, procurando criar oportunidades para que o conhecimento adquirido seja aplicado no dia a dia das organizações.',
         ],
-        'img_alt' => 'Sessão de formação em Inteligência Emocional numa empresa',
+        'img_alt' => 'Equipa numa sessão de trabalho em grupo',
     ],
 
     'list' => [

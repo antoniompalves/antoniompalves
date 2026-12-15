@@ -17,7 +17,7 @@ return [
             'At EQ-Training, we develop Emotional Intelligence training programmes that help leaders and teams to build emotional and behavioural skills relevant to their professional context.',
             'We combine a scientific foundation, practical learning and different levels of depth, aiming to create opportunities for the knowledge gained to be applied in the day-to-day life of organisations.',
         ],
-        'img_alt' => 'Emotional Intelligence training session at a company',
+        'img_alt' => 'A team in a group work session',
     ],
 
     'list' => [

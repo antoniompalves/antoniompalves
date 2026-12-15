@@ -10,7 +10,7 @@ $GLOBALS['jsonld'][] = [
 ];
 ?>
 <?php partial('page-hero', ['k' => $hero['k'], 'h1' => $hero['h1'], 'p' => $hero['p'],
-    'img' => 'photos/stage-keynote', 'w' => 960, 'h' => 640, 'alt' => '',
+    'img' => 'photos/team-office', 'w' => 1600, 'h' => 1200, 'alt' => '',
     'btns' => [[$hero['cta1'], url('courses')], [$hero['cta2'], null]]]); ?>
 
 <!-- What it is -->

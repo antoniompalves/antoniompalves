@@ -4,7 +4,7 @@ $P = page_copy('programmes');
 [$hero, $list, $fm, $sk, $ad] = [$P['hero'], $P['list'], $P['formats'], $P['skills'], $P['adapted']];
 ?>
 <?php partial('page-hero', ['k' => $hero['k'], 'h1' => $hero['h1'], 'p' => $hero['p'],
-    'img' => 'photos/hybrid-room', 'w' => 1600, 'h' => 901, 'alt' => $hero['img_alt']]); ?>
+    'img' => 'photos/workshop-session', 'w' => 1600, 'h' => 1200, 'alt' => $hero['img_alt']]); ?>
 
 <!-- The four programmes -->
 <section class="section">

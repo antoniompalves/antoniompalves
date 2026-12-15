@@ -2337,7 +2337,7 @@ return [
 <p>Começa por não personalizar, define limites claros, foca no comportamento e não na pessoa. E, acima de tudo, lembra-te: nem todas as batalhas merecem ser travadas. Saber escolher onde põr a tua energia é, por si só, um superpoder profissional.</p>'],
     ],
     [
-        'date' => '2025-07-19', 'modified' => '2025-07-19', 'mins' => 7, 'tone' => 'navy', 'img' => 'photos/training-room',
+        'date' => '2025-07-19', 'modified' => '2025-07-19', 'mins' => 7, 'tone' => 'navy', 'img' => 'blog/como-desenvolver-a-inteligencia-emocional-na-lideranca',
         'slug'  => ['pt' => 'como-desenvolver-a-inteligencia-emocional-na-lideranca'],
         'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => 'Como Desenvolver a Inteligência Emocional na Liderança'],
@@ -2891,7 +2891,7 @@ return [
 <p><em><a href="https://www.trainingzone.co.uk/lead/strategy/emotional-intelligence-the-ear-approach">https://www.trainingzone.co.uk/lead/strategy/emotional-intelligence-the-ear-approach</a></em></p>'],
     ],
     [
-        'date' => '2018-05-08', 'modified' => '2023-06-15', 'mins' => 5, 'tone' => 'blue', 'img' => 'photos/hybrid-room',
+        'date' => '2018-05-08', 'modified' => '2023-06-15', 'mins' => 5, 'tone' => 'blue', 'img' => 'blog/sentes-que-nao-es-valorizado-no-teu-local-de-trabalho-mas-gostas-do-que-fazes',
         'slug'  => ['pt' => 'sentes-que-nao-es-valorizado-no-teu-local-de-trabalho-mas-gostas-do-que-fazes'],
         'cat'   => ['pt' => 'Cultura e Desenvolvimento Organizacional'],
         'title' => ['pt' => 'Sentes que não és valorizado no teu local de trabalho, mas gostas do que fazes?'],
@@ -2987,7 +2987,7 @@ return [
 <p><em>Tradução adaptada de <a href="https://lattice.com/blog/managers-you-can-raise-your-eq/">https://lattice.com/blog/managers-you-can-raise-your-eq/</a></em></p>'],
     ],
     [
-        'date' => '2017-11-13', 'modified' => '2023-06-15', 'mins' => 3, 'tone' => 'navy', 'img' => 'photos/stage-keynote',
+        'date' => '2017-11-13', 'modified' => '2023-06-15', 'mins' => 3, 'tone' => 'navy', 'img' => 'blog/5-razoes-para-que-a-inteligencia-emocional-seja-uma-ferramenta-indispensavel-para-super-lideres',
         'slug'  => ['pt' => '5-razoes-para-que-a-inteligencia-emocional-seja-uma-ferramenta-indispensavel-para-super-lideres'],
         'cat'   => ['pt' => 'Liderança e Equipas'],
         'title' => ['pt' => '5 Razões para que a Inteligência Emocional seja uma ferramenta indispensável para Super Líderes'],
