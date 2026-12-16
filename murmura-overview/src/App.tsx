@@ -15,6 +15,7 @@ import { I18nProvider, useI18n } from './i18n'
 import { workspace } from './data/mock'
 import { loadSetting, saveSetting } from './storage'
 import { isPlanner, routeShown } from './data/planner'
+import { canOpen } from './data/permissions'
 import { matchRoute, tabRoutes } from './data/routes'
 import type { RouteId } from './data/routes'
 import { selectOverview } from './data/selectors'
@@ -204,7 +205,8 @@ function Shell() {
     document.title = t.shell.documentTitle(page.label, openContact)
   }, [t, page, openContact])
 
-  const tabs: NavItem[] = tabRoutes.filter((r) => routeShown(ws, r.id)).map((r) => ({
+  // Only the pages this person can use (a client has no composer).
+  const tabs: NavItem[] = tabRoutes.filter((r) => canOpen(ws, ws.currentUserId, r.id)).map((r) => ({
     id: r.id,
     label: t.routes[r.id].label,
     href: r.path,

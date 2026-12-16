@@ -10,6 +10,8 @@ import type { MediaAsset } from './types'
  */
 
 export const PREVIEW_BYTES = 100 * 1024
+/** Planner mode keeps a visual reference only: at most 960 px and 40 KB. */
+export const REFERENCE = { bytes: 40 * 1024, long: 960 }
 
 export interface LightCopy {
   blob: Blob
@@ -23,8 +25,8 @@ export interface LightCopy {
 const toBlob = (canvas: HTMLCanvasElement, type: string, q: number) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, q))
 
 /** Draws `source` at most `long` px on its long side and squeezes it under `max` bytes (WebP, else JPEG). */
-async function squeeze(source: CanvasImageSource, w: number, h: number, max: number) {
-  let long = Math.min(1600, Math.max(w, h))
+async function squeeze(source: CanvasImageSource, w: number, h: number, max: number, longest = 1600) {
+  let long = Math.min(longest, Math.max(w, h))
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')!
   for (;;) {
@@ -59,11 +61,11 @@ function coverFrame(file: File) {
   })
 }
 
-export async function lightCopy(file: File, max = PREVIEW_BYTES): Promise<LightCopy> {
+export async function lightCopy(file: File, max = PREVIEW_BYTES, longest = 1600): Promise<LightCopy> {
   if (file.type.startsWith('video/')) {
     const { video, duration, done } = await coverFrame(file)
     try {
-      const s = await squeeze(video, video.videoWidth, video.videoHeight, max)
+      const s = await squeeze(video, video.videoWidth, video.videoHeight, max, longest)
       return { ...s, kind: 'video', duration, originalBytes: file.size }
     } finally {
       done()
@@ -72,7 +74,7 @@ export async function lightCopy(file: File, max = PREVIEW_BYTES): Promise<LightC
   if (!file.type.startsWith('image/')) throw new Error('Photos and videos only')
   const bitmap = await createImageBitmap(file)
   try {
-    const s = await squeeze(bitmap, bitmap.width, bitmap.height, max)
+    const s = await squeeze(bitmap, bitmap.width, bitmap.height, max, longest)
     return { ...s, kind: 'image', originalBytes: file.size }
   } finally {
     bitmap.close()
@@ -99,8 +101,8 @@ async function upload(body: Blob, role: 'preview' | 'original') {
  * server, or inside the demo's own data); the original is uploaded only when
  * `keepOriginal` (posts will be published from Kataru), for the time it takes.
  */
-export async function addToLibrary(file: File, o: { server: boolean; keepOriginal: boolean; brandId: string; by: string; now: Date }): Promise<MediaAsset> {
-  const copy = await lightCopy(file)
+export async function addToLibrary(file: File, o: { server: boolean; keepOriginal: boolean; brandId: string; by: string; now: Date; reference?: boolean }): Promise<MediaAsset> {
+  const copy = o.reference ? await lightCopy(file, REFERENCE.bytes, REFERENCE.long) : await lightCopy(file)
   const seed = o.server ? await upload(copy.blob, 'preview') : await asDataUrl(copy.blob)
   const original = o.server && o.keepOriginal ? await upload(file, 'original') : undefined
   return {

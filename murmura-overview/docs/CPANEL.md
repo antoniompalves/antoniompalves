@@ -108,10 +108,11 @@ owner; invite the team from the account menu → **Team & access**.
 If you left `KATARU_SETUP_CODE` empty, the code is in the app's log: `stderr.log`
 in the app folder (or the app page's log, depending on the host).
 
-## 7. Keep it awake (scheduled posts)
+## 7. Keep it awake (backups, numbers, scheduled posts)
 
-Passenger stops an app that gets no visits for a while, and scheduled posts go out
-from the running app. cPanel → **Cron Jobs**, every 5 minutes:
+Passenger stops an app that gets no visits for a while. The running app makes the
+nightly backup, records the followers and numbers each day, and (when not in
+planner mode) publishes scheduled posts. cPanel → **Cron Jobs**, every 5 minutes:
 
 ```
 */5 * * * * curl -fsS https://kataru.example.com/health > /dev/null

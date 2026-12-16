@@ -365,7 +365,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       const added: string[] = []
       for (const f of files) {
         try {
-          const asset = await addToLibrary(f, { server: mode === 'server', keepOriginal, brandId: brand.id, by: me, now })
+          const asset = await addToLibrary(f, { server: mode === 'server', keepOriginal, brandId: brand.id, by: me, now, reference: isPlanner(ws) })
           dispatch({ type: 'saveMedia', asset })
           added.push(asset.seed)
           const kept = t.data.bytes(asset.bytes ?? 0)

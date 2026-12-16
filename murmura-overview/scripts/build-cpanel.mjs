@@ -88,6 +88,8 @@ DATABASE_URL=mysql://cpuser_kataru:PASSWORD@localhost:3306/cpuser_kataru
 KATARU_STATIC_DIR=./public
 # Asked once, on the setup screen. If empty, a code is printed in the app's log (stderr.log).
 KATARU_SETUP_CODE=
+# planner: Kataru only plans (no network connections, nothing posted automatically). Leave empty to choose in the app.
+KATARU_MODE=planner
 
 # Email for invitations and password resets (a mailbox from cPanel → Email Accounts works).
 # Encode @ in the user name as %40.
