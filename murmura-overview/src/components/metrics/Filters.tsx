@@ -91,7 +91,7 @@ function Chip({ on, onClick, n, icon, hint, children }: { on: boolean; onClick: 
       onClick={onClick}
       className={cn('inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-2xs font-semibold', on ? 'border-transparent bg-pill text-on-pill' : 'border-rim bg-glass-2 hover:bg-glass-3')}
     >
-      {icon}
+      {icon && <span aria-hidden className="contents">{icon}</span>}
       {children}
       <span className={cn('tabular-nums', on ? 'opacity-70' : 'text-muted')}>{n}</span>
     </button>
