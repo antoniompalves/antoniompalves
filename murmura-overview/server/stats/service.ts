@@ -9,7 +9,10 @@ import type { Hub } from '../workspace/hub.ts'
 import { readStats } from './read.ts'
 import { readFollowers } from './channels.ts'
 import { buildHistory, historyDays } from '../../src/data/history.ts'
-import { autoMonthly, entryOf, valueId } from '../../src/data/metrics.ts'
+import { CATALOG, META_MONTHLY, autoMonthly, entryOf, valueId } from '../../src/data/metrics.ts'
+import type { MetricDef } from '../../src/data/types.ts'
+import { readAccountMonth } from './account.ts'
+import { accountFor } from './channels.ts'
 import type { MetricValue } from '../../src/data/types.ts'
 import type { FollowerDay, PostDay } from '../../src/data/history.ts'
 
@@ -63,12 +66,81 @@ export function targets(ws: Workspace): Target[] {
 
 export function createStats(deps: StatsDeps) {
   let busy = false
-  const context = (handle?: string) => ({ fetch: deps.fetch, now: deps.now(), metaVersion: deps.metaVersion, youtubeKey: deps.youtubeKey, ...(deps.source?.() ?? { connections: [], jobs: [] }), handle })
+  let issues: string[] = []
+  const report = (s: string) => {
+    deps.log(`[stats] ${s}`)
+    issues.push(s.slice(0, 200))
+  }
+  const context = (handle?: string) => ({ fetch: deps.fetch, now: deps.now(), metaVersion: deps.metaVersion, youtubeKey: deps.youtubeKey, ...(deps.source?.() ?? { connections: [], jobs: [] }), handle, report })
+  const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7)
+  const monthsBack = (n: number) => {
+    const d = new Date(deps.now())
+    return Array.from({ length: n }, (_, i) => monthOf(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 15)))
+  }
+
+  /** Each Instagram and Facebook profile's whole months, from Meta's account insights (account.ts). */
+  async function readMonths(months: string[]) {
+    let read = 0
+    for (const c of deps.hub.ws!.channels) {
+      if (c.network !== 'instagram' && c.network !== 'facebook') continue
+      for (const month of months) {
+        const n = await readAccountMonth(c, month, context())
+        if (!n) continue
+        await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'month', id: c.id, day: month, data: JSON.stringify(n) })
+        read++
+      }
+    }
+    return read
+  }
+
+  /**
+   * Once Meta is read: the metrics it fills (META_MONTHLY) that a brand with
+   * a matched profile doesn't follow yet join its list, next to that
+   * network's others.
+   */
+  async function addMetaMetrics() {
+    const ws = deps.hub.ws!
+    const conns = deps.source?.().connections ?? []
+    const actions: WorkspaceAction[] = []
+    const stamp = deps.now().toString(36)
+    for (const b of ws.brands) {
+      const defs = (ws.metricDefs ?? []).filter((d) => d.brandId === b.id).sort((x, y) => x.order - y.order)
+      const list: (MetricDef & { fresh?: boolean })[] = [...defs]
+      for (const c of ws.channels.filter((x) => x.brandId === b.id && META_MONTHLY[x.network] && accountFor(x, conns))) {
+        for (const type of META_MONTHLY[c.network]!) {
+          const key = `${c.network}.${type}`
+          const entry = CATALOG.find((e) => e.key === key)
+          if (!entry || list.some((d) => d.key === key)) continue
+          // After the last metric of the same network, or at the end.
+          let at = -1
+          list.forEach((d, i) => d.key.startsWith(`${c.network}.`) && (at = i))
+          list.splice(at < 0 ? list.length : at + 1, 0, { id: `m-${b.id}-${key.replace('.', '-')}-${stamp}`, brandId: b.id, key, kind: entry.kind, order: 0, fresh: true })
+        }
+      }
+      list.forEach((d, i) => {
+        if (d.fresh || d.order !== i) {
+          const { fresh: _, ...def } = d
+          actions.push({ type: 'saveMetric', def: { ...def, order: i } })
+        }
+      })
+    }
+    if (actions.length) await deps.hub.apply(SYSTEM, actions)
+    return actions.length
+  }
+
+  /** The Meta card's last problems (planner mode): what Meta refused in the latest reads. */
+  async function keepIssues() {
+    const mr = deps.hub.ws?.settings.metaRead
+    if (!mr) return
+    const next = [...new Set(issues)].slice(-8)
+    issues = []
+    if (JSON.stringify(next) !== JSON.stringify(mr.issues ?? [])) await deps.hub.apply(SYSTEM, [{ type: 'settings', patch: { metaRead: { ...mr, issues: next, checkedAt: new Date(deps.now()).toISOString() } } }])
+  }
 
   async function snapshot(t: Target, s: LiveStats) {
     if (s.error) return
     const day = s.at.slice(0, 10)
-    const numbers = Object.fromEntries((['views', 'reach', 'likes', 'comments', 'shares', 'saves'] as const).filter((k) => s[k] !== undefined).map((k) => [k, s[k]]))
+    const numbers = Object.fromEntries((['views', 'reach', 'likes', 'comments', 'shares', 'saves', 'follows', 'profileVisits', 'linkClicks', 'avgWatch', 'skipRate'] as const).filter((k) => s[k] !== undefined).map((k) => [k, s[k]]))
     await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: t.kind, id: t.id, day, data: JSON.stringify(numbers) })
   }
 
@@ -108,10 +180,38 @@ export function createStats(deps: StatsDeps) {
         if (!posts.some((x) => x.postId === p.id && x.day === day)) posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day, views: p.liveStats.views, engagements: eng(p.liveStats), reach: p.liveStats.reach, shares: p.liveStats.shares, saves: p.liveStats.saves })
       }
     // Nothing recorded yet (a new or sample workspace): leave its history as it is.
-    if (!followers.length && !posts.length) return false
+    if (!followers.length && !posts.length && !(await deps.db.get("SELECT 1 AS x FROM kt_stats WHERE kind = 'month' LIMIT 1"))) return false
     const analytics = buildHistory({ channels: ws.channels, followers, posts, today, heat: ws.analytics.heat })
     // The monthly report: what Kataru recorded fills the metrics that can be filled, never over a value typed in or pasted.
     const monthly = autoMonthly(ws.channels, followers, posts)
+    // What the posts read through Meta add (per month they went out): profile visits and bio link clicks summed, watch time and skips averaged.
+    const avg = new Map<string, number[]>()
+    for (const p of ws.posts) {
+      const s = p.liveStats
+      if (!s || s.source !== 'own' || !p.publishedUrl) continue
+      const net = parsePostLink(p.publishedUrl)?.network
+      if (!net) continue
+      const k = (type: string) => `${p.brandId}|${net}.${type}|${p.scheduledAt.slice(0, 7)}`
+      if (s.profileVisits !== undefined) monthly.set(k('profileVisits'), (monthly.get(k('profileVisits')) ?? 0) + s.profileVisits)
+      if (s.linkClicks !== undefined) monthly.set(k('linkClicks'), (monthly.get(k('linkClicks')) ?? 0) + s.linkClicks)
+      if (s.avgWatch !== undefined) avg.set(k('avgWatchTime'), [...(avg.get(k('avgWatchTime')) ?? []), s.avgWatch])
+      if (s.skipRate !== undefined) avg.set(k('skipRate'), [...(avg.get(k('skipRate')) ?? []), s.skipRate])
+    }
+    for (const [key, list] of avg) monthly.set(key, Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10)
+    // The accounts' own months (Meta insights) are the whole picture: they win over the posts' sums.
+    const accountMonths = await deps.db.all<{ id: string; day: string; data: string }>("SELECT id, day, data FROM kt_stats WHERE kind = 'month'")
+    const chOf = new Map(ws.channels.map((c) => [c.id, c]))
+    const fromAccounts = new Map<string, number>()
+    for (const r of accountMonths) {
+      const c = chOf.get(r.id)
+      if (!c) continue
+      for (const [type, v] of Object.entries(JSON.parse(r.data) as Record<string, number>)) {
+        const key = `${c.brandId}|${c.network}.${type}|${r.day}`
+        // Several profiles of a brand on one network add up; a share (percent) keeps the last.
+        fromAccounts.set(key, entryOf(`${c.network}.${type}`)?.unit === 'percent' ? v : (fromAccounts.get(key) ?? 0) + v)
+      }
+    }
+    for (const [key, v] of fromAccounts) monthly.set(key, v)
     const have = new Map((ws.metricValues ?? []).map((v) => [v.id, v]))
     const fill: MetricValue[] = []
     for (const d of ws.metricDefs ?? []) {
@@ -142,7 +242,11 @@ export function createStats(deps: StatsDeps) {
       await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'channel', id: c.id, day, data: JSON.stringify({ followers: got.count, source: got.source, at: new Date(deps.now()).toISOString() }) })
       read++
     }
+    // The month so far and the one before (Meta settles numbers within 48 hours).
+    await readMonths(monthsBack(2)).catch((e) => report(`months: ${(e as Error).message}`))
+    await addMetaMetrics()
     await rebuild()
+    await keepIssues()
     return read
   }
 
@@ -155,7 +259,7 @@ export function createStats(deps: StatsDeps) {
     await deps.hub.sync()
     const day = new Date(deps.now()).toISOString().slice(0, 10)
     for (const c of deps.hub.ws!.channels.filter((x) => networks.includes(x.network))) {
-      const got = await readFollowers(c, context()).catch(() => null)
+      const got = await readFollowers(c, context()).catch((e) => (report(`${c.network} ${c.handle}: ${(e as Error).message}`), null))
       if (got) await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'channel', id: c.id, day, data: JSON.stringify({ followers: got.count, source: got.source, at: new Date(deps.now()).toISOString() }) })
     }
     const todo = targets(deps.hub.ws!)
@@ -164,7 +268,11 @@ export function createStats(deps: StatsDeps) {
     const actions: WorkspaceAction[] = []
     for (const t of todo) actions.push({ type: 'liveStats', kind: t.kind, id: t.id, stats: await read({ ...t, prev: undefined }) })
     if (actions.length) await deps.hub.apply(SYSTEM, actions)
+    // A year of whole months, and the metrics they fill on each brand's list.
+    await readMonths(monthsBack(13)).catch((e) => report(`months: ${(e as Error).message}`))
+    await addMetaMetrics()
     await rebuild()
+    await keepIssues()
     return todo.length
   }
 
@@ -215,7 +323,7 @@ export function createStats(deps: StatsDeps) {
     return rows.map((r) => ({ day: r.day, ...(JSON.parse(r.data) as Omit<LiveStats, 'at' | 'source'>) }))
   }
 
-  return { tick, refresh, history, rebuild, channelsDaily, logFollowers, readNow }
+  return { tick, refresh, history, rebuild, channelsDaily, logFollowers, readNow, readMonths, addMetaMetrics }
 }
 
 export type Stats = ReturnType<typeof createStats>

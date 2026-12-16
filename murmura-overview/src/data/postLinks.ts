@@ -107,5 +107,7 @@ export const readableIn = (planner: boolean, metaRead?: { accounts: { network: N
 
 const norm = (s: string | undefined) => (s ?? '').toLowerCase().replace(/^@/, '').replace(/[\s._-]/g, '')
 /** The Meta account a profile is read through: same network, same handle or Page name (as the server matches it). */
-export const metaAccountFor = (channel: { network: NetworkId; handle: string }, metaRead?: { accounts: { network: NetworkId; name: string; handle?: string }[] } | null) =>
-  metaRead?.accounts.find((a) => a.network === channel.network && (norm(a.handle) === norm(channel.handle) || norm(a.name) === norm(channel.handle))) ?? null
+export function metaAccountFor(channel: { network: NetworkId; handle: string; url?: string }, metaRead?: { accounts: { network: NetworkId; name: string; handle?: string; id?: string }[] } | null) {
+  const wants = [norm(channel.handle), norm(channel.url?.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop())].filter(Boolean)
+  return metaRead?.accounts.find((a) => a.network === channel.network && (wants.includes(norm(a.handle)) || wants.includes(norm(a.name)) || wants.includes(norm(a.id)))) ?? null
+}

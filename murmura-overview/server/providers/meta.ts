@@ -26,6 +26,7 @@ export const META_READ_SCOPES = ['pages_show_list', 'pages_read_engagement', 'bu
 interface PageNode {
   id: string
   name: string
+  username?: string
   access_token: string
   tasks?: string[]
   picture?: { data?: { url?: string } }
@@ -58,7 +59,7 @@ export function metaProvider(c: Config['meta'], opts: { pollMs?: number; readOnl
     const granted = await call('meta', `${graph}/me/permissions`, { bearer: token })
     const pages: PageNode[] = []
     let next: string | undefined = withQuery(`${graph}/me/accounts`, {
-      fields: 'id,name,access_token,tasks,picture{url},instagram_business_account{id,username,name,profile_picture_url}',
+      fields: 'id,name,username,access_token,tasks,picture{url},instagram_business_account{id,username,name,profile_picture_url}',
       limit: 100,
     })
     for (let i = 0; next && i < 10; i++) {
@@ -70,7 +71,7 @@ export function metaProvider(c: Config['meta'], opts: { pollMs?: number; readOnl
     for (const p of pages) {
       // Posting needs the "Create content" task on the Page; reading, any task that sees its insights.
       if (p.tasks && !p.tasks.some((t) => (opts.readOnly ? ['ANALYZE', 'CREATE_CONTENT', 'MANAGE'] : ['CREATE_CONTENT']).includes(t))) continue
-      accounts.push({ id: `facebook:${p.id}`, network: 'facebook', remoteId: p.id, name: p.name, avatar: p.picture?.data?.url, token: p.access_token })
+      accounts.push({ id: `facebook:${p.id}`, network: 'facebook', remoteId: p.id, name: p.name, ...(p.username && { handle: p.username }), avatar: p.picture?.data?.url, token: p.access_token })
       const ig = p.instagram_business_account
       if (ig)
         accounts.push({

@@ -17,12 +17,16 @@ const YOUTUBE = 'https://www.googleapis.com/youtube/v3'
 
 const norm = (s: string | undefined) => (s ?? '').toLowerCase().replace(/^@/, '').replace(/[\s._-]/g, '')
 
-/** The connected account behind a profile: same network, same handle (or page name). */
+/** The last part of a profile link: "facebook.com/emotygames" → "emotygames". */
+export const slugOf = (url?: string) => url?.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop()
+
+/** The connected account behind a profile: same network, and its handle or page name (or the link's last part) matches. */
 export function accountFor(channel: Channel, connections: Connection[]): { connection: Connection; account: Account } | null {
-  const want = norm(channel.handle)
+  const wants = [norm(channel.handle), norm(slugOf(channel.url))].filter(Boolean)
   for (const connection of connections) {
     if (connection.status === 'expired') continue
-    for (const account of connection.accounts) if (account.network === channel.network && (norm(account.handle) === want || norm(account.name) === want)) return { connection, account }
+    for (const account of connection.accounts)
+      if (account.network === channel.network && (wants.includes(norm(account.handle)) || wants.includes(norm(account.name)) || wants.includes(norm(account.remoteId)))) return { connection, account }
   }
   return null
 }
@@ -47,8 +51,14 @@ export async function readFollowers(channel: Channel, ctx: ReadContext): Promise
       }
       case 'facebook': {
         if (!own?.account.token) return null
-        const b = await getJson(ctx, `${graph}/${own.account.remoteId}?${q({ fields: 'followers_count,fan_count', access_token: own.account.token })}`)
-        const n = num(b.followers_count) ?? num(b.fan_count)
+        // fan_count (Page likes) is being retired: followers first, on its own, so a refused field can't sink the read.
+        let n: number | undefined
+        try {
+          n = num((await getJson(ctx, `${graph}/${own.account.remoteId}?${q({ fields: 'followers_count', access_token: own.account.token })}`)).followers_count)
+        } catch (e) {
+          if (!(e instanceof ReadError) || e.code === 'auth') throw e
+        }
+        if (n === undefined) n = num((await getJson(ctx, `${graph}/${own.account.remoteId}?${q({ fields: 'fan_count', access_token: own.account.token })}`)).fan_count)
         return n === undefined ? null : { count: n, source: 'own' }
       }
       case 'threads': {
@@ -76,7 +86,10 @@ export async function readFollowers(channel: Channel, ctx: ReadContext): Promise
         return null
     }
   } catch (e) {
-    if (e instanceof ReadError) return null
+    if (e instanceof ReadError) {
+      ctx.report?.(`${channel.network} ${channel.handle}: ${e.message}`)
+      return null
+    }
     throw e
   }
 }

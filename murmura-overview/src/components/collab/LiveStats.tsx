@@ -91,6 +91,19 @@ export function PostStatsPanel({ post, now }: { post: Post; now: Date }) {
   const values: Partial<Record<Metric, number>> = s ? s : !planner && m ? { views: m.views || m.impressions, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saves } : {}
   const shown = METRICS.filter((x) => values[x] !== undefined)
   const line = statsLine(t, s, post.publishedUrl, now)
+  // What Meta adds beyond the six counts: the signals Instagram ranks on (sends and likes per reach, watch time) and what the post brought to the profile.
+  const rate = (n?: number) => (n !== undefined && s?.reach ? t.numbers.pct1(n / s.reach) : undefined)
+  const extras = (
+    [
+      [k.extra.shareRate, rate(s?.shares)],
+      [k.extra.likeRate, rate(s?.likes)],
+      [k.extra.avgWatch, s?.avgWatch !== undefined ? k.extra.seconds(t.numbers.decimal(s.avgWatch)) : undefined],
+      [k.extra.skipRate, s?.skipRate !== undefined ? t.numbers.pct1(s.skipRate / 100) : undefined],
+      [k.extra.follows, s?.follows !== undefined ? t.numbers.int(s.follows) : undefined],
+      [k.extra.profileVisits, s?.profileVisits !== undefined ? t.numbers.int(s.profileVisits) : undefined],
+      [k.extra.linkClicks, s?.linkClicks !== undefined ? t.numbers.int(s.linkClicks) : undefined],
+    ] as [string, string | undefined][]
+  ).filter((x): x is [string, string] => !s?.error && x[1] !== undefined)
   const series = days.filter((d): d is { day: string; views: number } => d.views !== undefined).map((d) => ({ ...d, label: t.dates.monthDay(new Date(`${d.day}T12:00:00Z`)), short: String(Number(d.day.slice(8))) }))
   const views = series.map((d) => d.views)
   const top = Math.max(1, ...views)
@@ -160,6 +173,17 @@ export function PostStatsPanel({ post, now }: { post: Post; now: Date }) {
         </dl>
       ) : (
         <p className="text-xs text-muted">{k.none}</p>
+      )}
+
+      {extras.length > 0 && (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-2xl border border-line bg-glass-2 px-3.5 py-3 tablet:grid-cols-3">
+          {extras.map(([label, value]) => (
+            <div key={label} className="flex min-w-0 items-baseline justify-between gap-2 text-2xs">
+              <dt className="truncate text-muted">{label}</dt>
+              <dd className="font-bold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       {views.length > 1 && (

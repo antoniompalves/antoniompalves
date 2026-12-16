@@ -127,7 +127,7 @@ export async function createKataru(config: Config, deps: KataruDeps) {
    */
   async function metaChanged() {
     const conns = (deps.publisher?.().connections ?? []).filter((c) => c.provider === 'meta' && c.status !== 'expired')
-    const accounts = conns.flatMap((c) => c.accounts.filter((x) => x.network === 'instagram' || x.network === 'facebook').map((x) => ({ network: x.network as 'instagram' | 'facebook', name: x.name, ...(x.handle && { handle: x.handle }), connectionId: c.id })))
+    const accounts = conns.flatMap((c) => c.accounts.filter((x) => x.network === 'instagram' || x.network === 'facebook').map((x) => ({ network: x.network as 'instagram' | 'facebook', name: x.name, ...(x.handle && { handle: x.handle }), id: x.remoteId, connectionId: c.id })))
     const metaRead = conns.length ? { label: conns.map((c) => c.label).filter(Boolean).join(', '), at: iso(), accounts } : null
     await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { metaRead } }])
     if (metaRead) await stats.readNow(['instagram', 'facebook'])

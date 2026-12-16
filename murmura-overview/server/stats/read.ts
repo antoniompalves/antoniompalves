@@ -29,6 +29,8 @@ export interface ReadContext {
   jobs: Job[]
   /** The creator's handle on this network (deliverables), for public numbers. */
   handle?: string
+  /** Where a failed read is told (planner mode shows the last ones on the Meta card). */
+  report?: (message: string) => void
 }
 
 type Numbers = Omit<LiveStats, 'at' | 'source' | 'error' | 'remoteId'>
@@ -99,7 +101,30 @@ async function instagram(ctx: ReadContext, ref: PostRef, known?: string): Promis
       const f = await getJson(ctx, `${graph}/${mediaId}?${q({ fields: 'like_count,comments_count', access_token: account.token! })}`)
       m = { likes: num(f.like_count), comments: num(f.comments_count) }
     }
-    return { views: m.views, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saved }
+    return { views: m.views, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saved, ...(await extras(account, mediaId)) }
+  }
+  // What each kind of post adds; Meta refuses metrics a kind doesn't have, so a refusal just means "try the other kind".
+  const extras = async (account: Account, mediaId: string): Promise<Numbers> => {
+    const ask = async (params: Record<string, string>) => {
+      try {
+        return await getJson(ctx, `${graph}/${mediaId}/insights?${q({ ...params, access_token: account.token! })}`)
+      } catch (e) {
+        if (!(e instanceof ReadError) || e.code === 'auth') throw e
+        return null
+      }
+    }
+    const reel = await ask({ metric: 'ig_reels_avg_watch_time,reels_skip_rate' })
+    if (reel) {
+      const m = insights(reel)
+      // Meta gives the watch time in milliseconds.
+      return { avgWatch: m.ig_reels_avg_watch_time === undefined ? undefined : Math.round(m.ig_reels_avg_watch_time / 100) / 10, skipRate: m.reels_skip_rate }
+    }
+    const feed = await ask({ metric: 'follows,profile_visits' })
+    if (!feed) return {}
+    const m = insights(feed)
+    const activity = await ask({ metric: 'profile_activity', breakdown: 'action_type' })
+    const bio = (activity?.data?.[0]?.total_value?.breakdowns?.[0]?.results ?? []).find((r: any) => String(r.dimension_values?.[0]).toUpperCase() === 'BIO_LINK_CLICKED')
+    return { follows: m.follows, profileVisits: m.profile_visits, linkClicks: activity ? (num(bio?.value) ?? 0) : undefined }
   }
   // Already found once: straight to it.
   const [accId, mediaId] = (known ?? '').split('|')

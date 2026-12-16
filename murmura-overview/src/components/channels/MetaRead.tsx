@@ -91,6 +91,16 @@ export function MetaReadCard() {
           </ul>
         )}
         {read && !read.accounts.length && <p className="text-2xs text-coral">{k.noAccounts}</p>}
+        {read?.issues && read.issues.length > 0 && (
+          <details className="rounded-2xl border border-line bg-glass-2 px-3.5 py-2.5 text-2xs">
+            <summary className="cursor-pointer font-semibold">{k.issues(read.issues.length)}</summary>
+            <ul className="mt-1.5 grid gap-1 text-muted">
+              {read.issues.map((s) => (
+                <li key={s} className="break-words font-mono text-[11.5px]">{s}</li>
+              ))}
+            </ul>
+          </details>
+        )}
         {ready === false && !read && <p className="text-2xs text-muted">{k.notConfigured}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Button icon={manage ? (read ? Link : Eye) : Lock} disabled={!manage || busy || ready === false} title={lock} onClick={() => void connect()}>

@@ -60,7 +60,7 @@ function fakeApis() {
       if (p.endsWith('/ig1/media')) return json({ data: [{ id: 'm9', shortcode: 'OTHER' }, { id: 'm1', shortcode: 'IGCODE' }] })
       if (p.endsWith('/m1/insights')) return json({ data: ['views', 'reach', 'likes', 'comments', 'shares', 'saved'].map((name, i) => ({ name, period: 'lifetime', values: [{ value: [5000, 3200, 410, 22, 15, 37][i] }] })) })
       if (p.endsWith('/ig1') && url.searchParams.get('fields') === 'followers_count') return json({ followers_count: 12500, id: 'ig1' })
-      if (p.endsWith('/page1') && url.searchParams.get('fields') === 'followers_count,fan_count') return json({ followers_count: 4300, fan_count: 4100, id: 'page1' })
+      if (p.endsWith('/page1') && url.searchParams.get('fields') === 'followers_count') return json({ followers_count: 4300, id: 'page1' })
       if (p.endsWith('/ig1') && url.searchParams.get('fields')?.startsWith('business_discovery')) return json({ business_discovery: { media: { data: [{ id: 'c1', shortcode: 'CREATOR1', like_count: 900, comments_count: 40 }] } } })
       if (p.endsWith('/page1_777')) return json({ id: 'page1_777', reactions: { summary: { total_count: 88 } }, comments: { summary: { total_count: 9 } }, shares: { count: 4 } })
       if (p.endsWith('/page1_777/insights')) return json({ data: [{ name: 'post_media_view', values: [{ value: 2100 }] }, { name: 'post_total_media_view_unique', values: [{ value: 1500 }] }] })
@@ -110,7 +110,8 @@ test('reading each network', async () => {
   // Found once: the next read goes straight to the post.
   calls.length = 0
   s = await readStats('https://www.instagram.com/p/IGCODE/', s, ctx())
-  assert.deepEqual(calls, ['GET graph.facebook.com/v26.0/m1/insights'])
+  // (The post's own insights, then what its kind adds: no search through the account's posts.)
+  assert.ok(calls.length >= 1 && calls.every((c) => c === 'GET graph.facebook.com/v26.0/m1/insights'), calls.join())
 
   // A creator's post: public likes and comments, with their handle.
   s = await readStats('https://www.instagram.com/p/CREATOR1/', undefined, ctx({ handle: '@ana.creates' }))

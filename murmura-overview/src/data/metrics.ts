@@ -41,6 +41,17 @@ export type MetricType =
   | 'revenue'
   | 'aov'
   | 'conversionRate'
+  // Read from Meta (Instagram/Facebook) since the read-only sign-in.
+  | 'likes'
+  | 'comments'
+  | 'reposts'
+  | 'follows'
+  | 'unfollows'
+  | 'accountsEngaged'
+  | 'nonFollowerReach'
+  | 'shareRate'
+  | 'likeRate'
+  | 'skipRate'
 
 export type MetricUnit = 'count' | 'percent' | 'seconds' | 'hours' | 'money'
 
@@ -55,8 +66,8 @@ export interface CatalogEntry {
   unit: MetricUnit
   /** Part of the recommended set for a brand on this network. */
   core?: boolean
-  /** What the server fills it from, when it can. */
-  auto?: 'followers' | 'views' | 'interactions' | 'reach' | 'shares' | 'saves'
+  /** What the server fills it from, when it can (the metric type it reads). */
+  auto?: MetricType
   derive?: Derivation
 }
 
@@ -86,6 +97,16 @@ const TYPE: Record<MetricType, { kind: MetricKind; unit: MetricUnit }> = {
   revenue: { kind: 'sum', unit: 'money' },
   aov: { kind: 'average', unit: 'money' },
   conversionRate: { kind: 'average', unit: 'percent' },
+  likes: { kind: 'sum', unit: 'count' },
+  comments: { kind: 'sum', unit: 'count' },
+  reposts: { kind: 'sum', unit: 'count' },
+  follows: { kind: 'sum', unit: 'count' },
+  unfollows: { kind: 'sum', unit: 'count' },
+  accountsEngaged: { kind: 'sum', unit: 'count' },
+  nonFollowerReach: { kind: 'average', unit: 'percent' },
+  shareRate: { kind: 'average', unit: 'percent' },
+  likeRate: { kind: 'average', unit: 'percent' },
+  skipRate: { kind: 'average', unit: 'percent' },
 }
 
 /**
@@ -94,17 +115,31 @@ const TYPE: Record<MetricType, { kind: MetricKind; unit: MetricUnit }> = {
  * track most; shares and sends, then saves, are Instagram's and TikTok's
  * strongest signals; retention (average watch time, completion, watch hours,
  * CTR) drives video; net new followers shows growth; profile visits and link
- * clicks show intent.
+ * clicks show intent. On Instagram, the three signals its head names as
+ * weighing most in ranking (2026): watch time, likes per reach and sends
+ * (shares) per reach; reach from non-followers shows discovery.
  */
 const NETWORK_METRICS: Record<NetworkId, { types: MetricType[]; core: MetricType[] }> = {
-  instagram: { types: ['followers', 'newFollowers', 'reach', 'views', 'interactions', 'engagementRate', 'shares', 'saves', 'profileVisits', 'linkClicks', 'avgWatchTime', 'posts'], core: ['followers', 'newFollowers', 'reach', 'views', 'interactions', 'engagementRate', 'shares', 'saves', 'posts'] },
-  facebook: { types: ['followers', 'newFollowers', 'reach', 'views', 'interactions', 'engagementRate', 'shares', 'linkClicks', 'posts'], core: ['followers', 'newFollowers', 'reach', 'views', 'interactions', 'engagementRate', 'posts'] },
+  instagram: {
+    types: ['followers', 'newFollowers', 'follows', 'unfollows', 'reach', 'nonFollowerReach', 'views', 'accountsEngaged', 'interactions', 'engagementRate', 'likes', 'comments', 'shares', 'saves', 'reposts', 'shareRate', 'likeRate', 'profileVisits', 'linkClicks', 'avgWatchTime', 'skipRate', 'posts'],
+    core: ['followers', 'newFollowers', 'reach', 'views', 'interactions', 'engagementRate', 'shares', 'saves', 'posts'],
+  },
+  facebook: { types: ['followers', 'newFollowers', 'follows', 'unfollows', 'reach', 'views', 'interactions', 'engagementRate', 'shares', 'linkClicks', 'posts'], core: ['followers', 'newFollowers', 'reach', 'views', 'interactions', 'engagementRate', 'posts'] },
   tiktok: { types: ['followers', 'newFollowers', 'views', 'interactions', 'engagementRate', 'shares', 'saves', 'profileVisits', 'avgWatchTime', 'completionRate', 'posts'], core: ['followers', 'newFollowers', 'views', 'interactions', 'engagementRate', 'shares', 'avgWatchTime', 'posts'] },
   youtube: { types: ['subscribers', 'newFollowers', 'views', 'watchHours', 'avgWatchTime', 'ctr', 'interactions', 'engagementRate', 'posts'], core: ['subscribers', 'newFollowers', 'views', 'watchHours', 'avgWatchTime', 'ctr', 'posts'] },
   linkedin: { types: ['followers', 'newFollowers', 'reach', 'views', 'interactions', 'engagementRate', 'shares', 'linkClicks', 'posts'], core: ['followers', 'newFollowers', 'views', 'interactions', 'engagementRate', 'linkClicks', 'posts'] },
   threads: { types: ['followers', 'newFollowers', 'views', 'interactions', 'engagementRate', 'shares', 'posts'], core: ['followers', 'newFollowers', 'views', 'interactions', 'engagementRate', 'posts'] },
   x: { types: ['followers', 'newFollowers', 'views', 'interactions', 'engagementRate', 'linkClicks', 'posts'], core: ['followers', 'newFollowers', 'views', 'interactions', 'engagementRate', 'posts'] },
   pinterest: { types: ['followers', 'newFollowers', 'views', 'saves', 'linkClicks', 'posts'], core: ['followers', 'views', 'saves', 'linkClicks', 'posts'] },
+}
+
+/** What the server can fill by itself: from the posts it reads and, on Instagram and Facebook, the account's own monthly insights. */
+const AUTO: MetricType[] = ['views', 'interactions', 'reach', 'shares', 'saves', 'likes', 'comments', 'reposts', 'follows', 'unfollows', 'accountsEngaged', 'nonFollowerReach', 'profileVisits', 'linkClicks', 'avgWatchTime', 'skipRate']
+
+/** Read from Meta's account insights each month (server/stats/account.ts): the metrics worth adding to a brand once Meta is connected. */
+export const META_MONTHLY: Partial<Record<NetworkId, MetricType[]>> = {
+  instagram: ['followers', 'newFollowers', 'follows', 'unfollows', 'reach', 'nonFollowerReach', 'views', 'accountsEngaged', 'interactions', 'engagementRate', 'likes', 'comments', 'shares', 'saves', 'reposts', 'shareRate', 'likeRate', 'profileVisits', 'linkClicks', 'avgWatchTime', 'skipRate', 'posts'],
+  facebook: ['followers', 'newFollowers', 'follows', 'unfollows', 'reach', 'views', 'interactions', 'engagementRate', 'posts'],
 }
 
 function networkEntry(net: NetworkId, type: MetricType, core: boolean): CatalogEntry {
@@ -114,8 +149,10 @@ function networkEntry(net: NetworkId, type: MetricType, core: boolean): CatalogE
     type === 'newFollowers' ? { op: 'diff', of: `${net}.${audience}` }
     : type === 'engagementRate' ? { op: 'ratio', num: `${net}.interactions`, den: [`${net}.reach`, `${net}.views`], scale: 100 }
     : type === 'posts' ? { op: 'posts', network: net }
+    : type === 'shareRate' ? { op: 'ratio', num: `${net}.shares`, den: [`${net}.reach`], scale: 100 }
+    : type === 'likeRate' ? { op: 'ratio', num: `${net}.likes`, den: [`${net}.reach`], scale: 100 }
     : undefined
-  const auto = type === 'followers' || type === 'subscribers' ? 'followers' : type === 'views' || type === 'interactions' || type === 'reach' || type === 'shares' || type === 'saves' ? type : undefined
+  const auto: MetricType | undefined = type === 'followers' || type === 'subscribers' ? 'followers' : AUTO.includes(type) ? type : undefined
   return { key, source: net, type, ...TYPE[type], ...(core && { core }), ...(auto && { auto }), ...(derive && { derive }) }
 }
 
@@ -464,6 +501,8 @@ const FACET: Partial<Record<MetricType, MetricFacet>> = {
   followers: 'audience', subscribers: 'audience', newFollowers: 'audience', users: 'audience',
   reach: 'reach', views: 'reach', plays: 'reach', visits: 'reach', watchHours: 'reach', posts: 'reach',
   interactions: 'engagement', engagementRate: 'engagement', shares: 'engagement', saves: 'engagement', avgWatchTime: 'engagement', completionRate: 'engagement', profileVisits: 'engagement',
+  likes: 'engagement', comments: 'engagement', reposts: 'engagement', accountsEngaged: 'engagement', shareRate: 'engagement', likeRate: 'engagement', skipRate: 'engagement',
+  follows: 'audience', unfollows: 'audience', nonFollowerReach: 'reach',
   linkClicks: 'conversion', ctr: 'conversion', fromSocial: 'conversion', conversions: 'conversion', orders: 'conversion', revenue: 'conversion', aov: 'conversion', conversionRate: 'conversion',
 }
 

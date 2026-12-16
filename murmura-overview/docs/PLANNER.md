@@ -188,3 +188,19 @@ Planner mode opens just `GET /api/accounts`, `POST /api/connect/meta`,
 server records the read accounts in `settings.metaRead` (members can't set it), reads
 followers and every linked Instagram/Facebook post without numbers, and from then on
 the usual stats schedule applies. Profiles are matched to accounts by `@handle` or Page name.
+
+### What Meta fills by itself
+
+- **Whole months per profile** (`server/stats/account.ts`, kt_stats kind `month`): Instagram
+  reach, views, total interactions, accounts engaged, likes, comments, shares, saves, reposts,
+  follows and unfollows (`follows_and_unfollows` by `follow_type`) and the share of reach from
+  non-followers (`reach` by `follow_type`); Facebook Page media views, unique viewers, post
+  engagements, daily follows and unfollows. The current and previous month are read daily; a
+  sign-in reads the last 13 months. These win over the sums of the posts' numbers.
+- **Each Instagram post** also gets follows, profile visits and bio-link taps (feed posts), or
+  average watch time and the 3-second skip rate (reels). Monthly profile visits and bio-link taps
+  are summed from posts; watch time and skips are averaged.
+- **Derived**: sends (shares) per reach and likes per reach, the two Instagram ranking signals
+  next to watch time.
+- After a sign-in, each brand with a matched profile gets the metrics in `META_MONTHLY` added to
+  its list. Values typed in or pasted are never overwritten; what Meta refused shows on the card.

@@ -261,6 +261,13 @@ export interface LiveStats {
   comments?: number
   shares?: number
   saves?: number
+  /** Instagram, read through Meta: follows from the post, profile visits and bio link taps it brought (feed posts and stories). */
+  follows?: number
+  profileVisits?: number
+  linkClicks?: number
+  /** Reels: average seconds watched, and the share of plays skipped in the first 3 seconds (percent). */
+  avgWatch?: number
+  skipRate?: number
   /** The last read failed (the numbers above are from the read before). */
   error?: StatsError
   /** The network's id for the post, once found, so later reads go straight to it. */
@@ -555,7 +562,10 @@ export type ApprovalRule = 'off' | 'perm' | 'all'
 export interface MetaRead {
   label: string
   at: string
-  accounts: { network: 'instagram' | 'facebook'; name: string; handle?: string; connectionId: string }[]
+  accounts: { network: 'instagram' | 'facebook'; name: string; handle?: string; id?: string; connectionId: string }[]
+  /** What Meta refused in the latest reads (a missing permission, a retired metric…). */
+  issues?: string[]
+  checkedAt?: string
 }
 
 export interface WorkspaceSettings {
