@@ -5,7 +5,8 @@ import { MenuDivider, MenuItem, Popover } from '../Popover'
 import { Avatar, Badge, BrandMark, Button, IconButton, NetIcon, StatusPill, cn } from '../ui'
 import { deliverableWhere } from './Dialogs'
 import { statsLine, useRefreshStats } from '../collab/LiveStats'
-import { READABLE, parsePostLink } from '../../data/postLinks'
+import { parsePostLink, readableIn } from '../../data/postLinks'
+import { isPlanner } from '../../data/planner'
 import { useWorkspace } from '../../data/store'
 import { avatar } from '../../data/assets'
 import { STATUS_ORDER, campaignState, creatorRecord, deliverablesOf, hasResults, isOverdue, rateOf, totals } from '../../data/creators'
@@ -100,9 +101,9 @@ function DeliverableRow({ d, ws, now, h }: { d: Deliverable; ws: Workspace; now:
   const profile = creator?.profiles.find((p) => p.network === d.network)
   const late = isOverdue(d, now)
   const rate = rateOf(d.results)
-  const { mode } = useWorkspace()
+  const { mode, all } = useWorkspace()
   const refresh = useRefreshStats()
-  const readable = mode === 'server' && !!d.url && READABLE.includes(parsePostLink(d.url)?.network ?? 'x')
+  const readable = mode === 'server' && !!d.url && readableIn(isPlanner(all)).includes(parsePostLink(d.url)?.network ?? 'x')
   const auto = d.liveStats && d.liveStats.source !== 'manual' ? statsLine(t, d.liveStats, d.url, new Date(now)) : null
   return (
     <li className="grid grid-cols-[minmax(150px,1.3fr)_minmax(140px,1.1fr)_96px_minmax(120px,0.9fr)_118px_minmax(150px,1.2fr)_34px] items-center gap-3 border-t border-line py-3 first:border-t-0 max-[1100px]:grid-cols-[minmax(150px,1.3fr)_minmax(140px,1fr)_96px_minmax(120px,0.9fr)_110px_34px] max-[900px]:flex max-[900px]:flex-wrap max-[900px]:items-start max-[900px]:gap-x-4 max-[900px]:gap-y-2.5">

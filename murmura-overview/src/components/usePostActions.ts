@@ -1,6 +1,6 @@
 import { Send } from 'lucide-react'
 import { isPlanner } from '../data/planner'
-import { READABLE, parsePostLink } from '../data/postLinks'
+import { parsePostLink, readableIn } from '../data/postLinks'
 import { api } from '../data/server'
 import { NETWORK_LABEL } from '../data/selectors'
 import { useWorkspace } from '../data/store'
@@ -24,7 +24,7 @@ export function usePostActions(now: Date, afterChange: () => void) {
       change(text, { type: 'publish', id, at: now.toISOString(), ...(url && { url }) }, Send)
       // The first numbers straight away, once the change has reached the server.
       const net = url ? parsePostLink(url)?.network : undefined
-      if (mode === 'server' && net && READABLE.includes(net)) window.setTimeout(() => void api('POST', `/stats/post/${id}/refresh`).catch(() => undefined), 1500)
+      if (mode === 'server' && net && readableIn(isPlanner(ws)).includes(net)) window.setTimeout(() => void api('POST', `/stats/post/${id}/refresh`).catch(() => undefined), 1500)
       afterChange()
     },
     duplicate: (id: string) => change(t.postActions.duplicated, { type: 'duplicate', id, newId: `p${Date.now()}`, at: now.toISOString() }),

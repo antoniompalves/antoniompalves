@@ -1,5 +1,5 @@
 import type { FollowerDay, PostDay } from './history.ts'
-import type { Channel, MetricKind, MetricValue, NetworkId, Workspace } from './types.ts'
+import type { Channel, MetricDef, MetricKind, MetricValue, NetworkId, Workspace } from './types.ts'
 
 /**
  * The monthly report (#/metrics): per brand, a row per metric and a column
@@ -448,4 +448,50 @@ export function parsePasted(text: string): { rows: ImportedRow[]; skipped: strin
     rows.push({ label, key: matchLabel(label), values: values.slice(0, 12) })
   }
   return { rows, skipped }
+}
+
+/* ───────────── Filters ───────────── */
+
+/** The kinds of place a metric comes from, the first level of the filter. */
+export type MetricGroup = 'social' | 'web' | 'audio' | 'shop' | 'other'
+/** What a metric tells, across sources: the third level of the filter. */
+export type MetricFacet = 'audience' | 'reach' | 'engagement' | 'conversion' | 'other'
+
+export const METRIC_GROUPS: MetricGroup[] = ['social', 'web', 'audio', 'shop', 'other']
+export const METRIC_FACETS: MetricFacet[] = ['audience', 'reach', 'engagement', 'conversion', 'other']
+
+const FACET: Partial<Record<MetricType, MetricFacet>> = {
+  followers: 'audience', subscribers: 'audience', newFollowers: 'audience', users: 'audience',
+  reach: 'reach', views: 'reach', plays: 'reach', visits: 'reach', watchHours: 'reach', posts: 'reach',
+  interactions: 'engagement', engagementRate: 'engagement', shares: 'engagement', saves: 'engagement', avgWatchTime: 'engagement', completionRate: 'engagement', profileVisits: 'engagement',
+  linkClicks: 'conversion', ctr: 'conversion', fromSocial: 'conversion', conversions: 'conversion', orders: 'conversion', revenue: 'conversion', aov: 'conversion', conversionRate: 'conversion',
+}
+
+/** "instagram", "web", "shop"…, or "other" for a custom metric. */
+export const sourceOf = (def: Pick<MetricDef, 'key'>): MetricSource => (entryOf(def.key)?.source ?? 'other')
+export const groupOf = (source: MetricSource): MetricGroup =>
+  source === 'web' ? 'web' : source === 'spotify' || source === 'podcast' ? 'audio' : source === 'shop' ? 'shop' : source === 'other' ? 'other' : 'social'
+export const facetOf = (def: Pick<MetricDef, 'key'>): MetricFacet => {
+  const e = entryOf(def.key)
+  return (e && FACET[e.type]) ?? 'other'
+}
+
+/** Empty lists mean "all". Sources only narrow the groups they belong to. */
+export interface MetricFilter {
+  groups: MetricGroup[]
+  sources: MetricSource[]
+  facets: MetricFacet[]
+}
+export const NO_FILTER: MetricFilter = { groups: [], sources: [], facets: [] }
+export const isFiltered = (f: MetricFilter) => f.groups.length + f.sources.length + f.facets.length > 0
+
+export function matchesFilter(def: Pick<MetricDef, 'key'>, f: MetricFilter): boolean {
+  const source = sourceOf(def)
+  const group = groupOf(source)
+  if (f.groups.length && !f.groups.includes(group)) return false
+  // A source picked in a group narrows that group only: Instagram + Website shows both.
+  const pickedHere = f.sources.filter((s) => groupOf(s) === group)
+  if (pickedHere.length && !pickedHere.includes(source)) return false
+  if (f.facets.length && !f.facets.includes(facetOf(def))) return false
+  return true
 }

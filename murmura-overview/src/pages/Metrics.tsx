@@ -5,13 +5,27 @@ import { useToast } from '../components/Toast'
 import { download } from '../components/analytics/exportCsv'
 import { AddMetricDialog, ImportDialog, ThresholdsDialog } from '../components/metrics/Dialogs'
 import type { PastedPlan } from '../components/metrics/Dialogs'
+import { MetricFilters } from '../components/metrics/Filters'
 import { AlertsCard, MetricChart, MetricsTable, useMetricText } from '../components/metrics/Report'
 import { BrandMark, Button, Card, IconButton, cn } from '../components/ui'
 import { can } from '../data/access'
-import { CATALOG, alertRule, alertsFor, change, defsOf, monthsOf, suggestedKeys, valueId, valueMap, yearChange } from '../data/metrics'
+import { CATALOG, NO_FILTER, alertRule, alertsFor, change, defsOf, isFiltered, matchesFilter, monthsOf, suggestedKeys, valueId, valueMap, yearChange } from '../data/metrics'
+import type { MetricFilter } from '../data/metrics'
 import { brandsFor } from '../data/scope'
 import { useWorkspace } from '../data/store'
 import type { MetricDef, MetricValue, Notice } from '../data/types'
+
+const FILTER_KEY = 'kataru.metrics.filter'
+/** The viewer's last filter, kept in this browser only (a convenience: it may come back empty). */
+function loadFilter(): MetricFilter {
+  try {
+    const f = JSON.parse(localStorage.getItem(FILTER_KEY) ?? 'null')
+    if (f && Array.isArray(f.groups) && Array.isArray(f.sources) && Array.isArray(f.facets)) return f
+  } catch {
+    /* private window or blocked storage */
+  }
+  return NO_FILTER
+}
 
 /** Who keeps the numbers: clients and others only look. */
 export const editsMetrics = (ws: Parameters<typeof can>[0], me: string) => ['analytics.export', 'channels.manage', 'settings.manage'].some((p) => can(ws, me, p as 'settings.manage'))
@@ -33,13 +47,23 @@ export function Metrics({ now }: { now: Date }) {
   const [picked, setPicked] = useState<string | null>(null)
   const brandId = ws.brandScope ?? (picked && brands.some((b) => b.id === picked) ? picked : brands[0]?.id) ?? ''
   const brand = all.brands.find((b) => b.id === brandId)
-  const defs = defsOf(ws, brandId)
+  const allDefs = defsOf(ws, brandId)
+  const [filter, setFilterState] = useState<MetricFilter>(loadFilter)
+  const setFilter = (f: MetricFilter) => {
+    setFilterState(f)
+    try {
+      localStorage.setItem(FILTER_KEY, JSON.stringify(f))
+    } catch {
+      /* not kept: fine */
+    }
+  }
+  const defs = isFiltered(filter) ? allDefs.filter((d) => matchesFilter(d, filter)) : allDefs
   const values = useMemo(() => valueMap(ws, brandId), [ws, brandId])
   const years = useMemo(() => [...new Set([now.getUTCFullYear(), ...[...values.values()].map((v) => Number(v.month.slice(0, 4)))])].sort((a, b) => b - a), [values, now])
   const latestYear = Math.max(...[...values.values()].map((v) => Number(v.month.slice(0, 4))), 0) || now.getUTCFullYear()
   const [yearPick, setYearPick] = useState<number | null>(null)
   const year = yearPick ?? latestYear
-  const alerts = alertsFor(ws, brandId)
+  const alerts = alertsFor(ws, brandId).filter((a) => defs.some((d) => d.id === a.defId))
   const rule = alertRule(all)
   const [selectedId, setSelected] = useState<string | null>(null)
   const selected = defs.find((d) => d.id === selectedId) ?? defs.find((d) => alerts[0]?.defId === d.id) ?? defs[0]
@@ -153,7 +177,19 @@ export function Metrics({ now }: { now: Date }) {
         </div>
       </header>
 
-      {defs.length === 0 ? (
+      {allDefs.length > 1 && (
+        <Card className="mb-4" title={m.filter.label}>
+          <MetricFilters defs={allDefs} value={filter} onChange={(f) => (setFilter(f), setSelected(null))} />
+        </Card>
+      )}
+
+      {allDefs.length > 0 && defs.length === 0 ? (
+        <Card title={m.filter.none}>
+          <button type="button" onClick={() => setFilter(NO_FILTER)} className="cursor-pointer text-xs font-semibold underline">
+            {m.filter.clear}
+          </button>
+        </Card>
+      ) : defs.length === 0 ? (
         <Card title={m.empty}>
           <p className="mb-4 max-w-[640px] text-xs text-muted">{m.emptySub}</p>
           {editable && (
@@ -201,8 +237,8 @@ export function Metrics({ now }: { now: Date }) {
         </div>
       )}
 
-      {dialog === 'add' && <AddMetricDialog brandId={brandId} defs={defs} recommended={suggestedKeys(ws.channels, brandId)} onAdd={(made) => made.length && toast({ text: m.added(made.length), undo: undoable(...made.map((def) => ({ type: 'saveMetric' as const, def }))) })} onClose={() => setDialog(null)} />}
-      {dialog === 'import' && <ImportDialog brandId={brandId} defs={defs} year={year} onImport={importPlan} onClose={() => setDialog(null)} />}
+      {dialog === 'add' && <AddMetricDialog brandId={brandId} defs={allDefs} recommended={suggestedKeys(ws.channels, brandId)} onAdd={(made) => made.length && toast({ text: m.added(made.length), undo: undoable(...made.map((def) => ({ type: 'saveMetric' as const, def }))) })} onClose={() => setDialog(null)} />}
+      {dialog === 'import' && <ImportDialog brandId={brandId} defs={allDefs} year={year} onImport={importPlan} onClose={() => setDialog(null)} />}
       {dialog === 'thresholds' && <ThresholdsDialog onClose={() => setDialog(null)} />}
     </>
   )

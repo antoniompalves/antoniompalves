@@ -5,7 +5,7 @@ import { useToast } from '../Toast'
 import { Button, cn } from '../ui'
 import { can } from '../../data/access'
 import { isPlanner } from '../../data/planner'
-import { READABLE, parsePostLink } from '../../data/postLinks'
+import { parsePostLink, readableIn } from '../../data/postLinks'
 import { NETWORK_LABEL } from '../../data/selectors'
 import { api } from '../../data/server'
 import { useWorkspace } from '../../data/store'
@@ -70,6 +70,7 @@ export function PostStatsPanel({ post, now }: { post: Post; now: Date }) {
   const { run, busy } = useRefreshStats()
   const ref = post.publishedUrl ? parsePostLink(post.publishedUrl) : null
   const server = mode === 'server'
+  const READABLE = readableIn(planner)
 
   // The curve: one snapshot a day, kept on the server.
   useEffect(() => {
@@ -84,7 +85,8 @@ export function PostStatsPanel({ post, now }: { post: Post; now: Date }) {
   }, [server, post.id, post.publishedUrl, post.liveStats?.at])
 
   // Numbers read from the link, or (connected demo data) the post's metrics; planner mode has only real ones.
-  const s = post.liveStats
+  // A failed read left over from before (planner mode can't read Instagram, Facebook…): not an error, just logged by hand.
+  const s = planner && post.liveStats?.error && ref && !READABLE.includes(ref.network) ? undefined : post.liveStats
   const m = post.metrics
   const values: Partial<Record<Metric, number>> = s ? s : !planner && m ? { views: m.views || m.impressions, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saves } : {}
   const shown = METRICS.filter((x) => values[x] !== undefined)
@@ -177,6 +179,7 @@ export function PostStatsPanel({ post, now }: { post: Post; now: Date }) {
 
       {line && <p className={cn('text-2xs font-semibold', line.bad ? 'text-bad' : 'text-muted')}>{line.text}</p>}
       {post.publishedUrl && ref && READABLE.includes(ref.network) && !s?.error && <p className="text-2xs text-muted">{server ? k.schedule : k.needsServer}</p>}
+      {post.publishedUrl && ref && !READABLE.includes(ref.network) && planner && !s && <p className="text-2xs text-muted">{k.plannerByHand(NETWORK_LABEL[ref.network])}</p>}
 
       <div className="flex flex-wrap gap-2">
         {server && ref && READABLE.includes(ref.network) && (

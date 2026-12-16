@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
-import { alertsFor, autoMonthly, change, matchLabel, parseNumber, parsePasted, valueMap, yearChange } from '../../src/data/metrics.ts'
+import { NO_FILTER, alertsFor, autoMonthly, change, groupOf, matchLabel, matchesFilter, parseNumber, parsePasted, valueMap, yearChange } from '../../src/data/metrics.ts'
 import type { MetricDef, MetricValue, Workspace } from '../../src/data/types.ts'
 import { Browser, boot, cleanup, freshDb } from './harness.ts'
 
@@ -166,4 +166,19 @@ test('worked-out metrics: engagement rate, new followers, average order, posts p
   assert.equal(matchLabel('Youtube - Horas de visualização'), 'youtube.watchHours')
   assert.equal(matchLabel('TikTok - Taxa de conclusão'), 'tiktok.completionRate')
   assert.equal(matchLabel('Instagram - Cliques no link'), 'instagram.linkClicks')
+})
+
+test('the metrics filter: type, then source within it, then measure', () => {
+  const d = (key: string) => ({ key })
+  const all = ['instagram.followers', 'instagram.views', 'facebook.followers', 'web.visits', 'shop.revenue', 'podcast.plays', 'custom'].map(d)
+  const keys = (f: Parameters<typeof matchesFilter>[1]) => all.filter((x) => matchesFilter(x, f)).map((x) => x.key)
+  assert.deepEqual(keys(NO_FILTER), all.map((x) => x.key))
+  assert.deepEqual(keys({ groups: ['social'], sources: [], facets: [] }), ['instagram.followers', 'instagram.views', 'facebook.followers'])
+  assert.deepEqual(keys({ groups: ['social'], sources: ['instagram'], facets: [] }), ['instagram.followers', 'instagram.views'])
+  // A source narrows its own group only: Instagram plus the whole website.
+  assert.deepEqual(keys({ groups: ['social', 'web'], sources: ['instagram'], facets: [] }), ['instagram.followers', 'instagram.views', 'web.visits'])
+  assert.deepEqual(keys({ groups: [], sources: [], facets: ['audience'] }), ['instagram.followers', 'facebook.followers'])
+  assert.deepEqual(keys({ groups: [], sources: [], facets: ['conversion'] }), ['shop.revenue'])
+  assert.deepEqual(keys({ groups: ['other'], sources: [], facets: [] }), ['custom'])
+  assert.equal(groupOf('spotify'), 'audio')
 })

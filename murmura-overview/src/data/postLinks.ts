@@ -100,3 +100,5 @@ export function statsDue(publishedAt: number, lastAt: number | undefined, now: n
 
 /** Networks whose numbers Kataru can read from a link (the rest are logged by hand). */
 export const READABLE: NetworkId[] = ['instagram', 'facebook', 'threads', 'tiktok', 'youtube']
+/** Planner mode signs in to no network: only YouTube (public, with an API key) is read; the rest are logged by hand. */
+export const readableIn = (planner: boolean): NetworkId[] => (planner ? ['youtube'] : READABLE)
