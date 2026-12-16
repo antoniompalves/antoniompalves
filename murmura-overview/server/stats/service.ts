@@ -1,6 +1,6 @@
 import { READABLE, parsePostLink, statsDue } from '../../src/data/postLinks.ts'
 import type { WorkspaceAction } from '../../src/data/reducer.ts'
-import type { LiveStats, Workspace } from '../../src/data/types.ts'
+import type { LiveStats, NetworkId, Workspace } from '../../src/data/types.ts'
 import type { Db } from '../db.ts'
 import { upsert } from '../db.ts'
 import type { Connection } from '../providers/types.ts'
@@ -146,6 +146,28 @@ export function createStats(deps: StatsDeps) {
     return read
   }
 
+  /**
+   * Straight after signing in (planner mode's Meta connection): these networks'
+   * followers today, and every post on them still without numbers or with an
+   * error, whatever its age (insights stay readable for older posts too).
+   */
+  async function readNow(networks: NetworkId[]) {
+    await deps.hub.sync()
+    const day = new Date(deps.now()).toISOString().slice(0, 10)
+    for (const c of deps.hub.ws!.channels.filter((x) => networks.includes(x.network))) {
+      const got = await readFollowers(c, context()).catch(() => null)
+      if (got) await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'channel', id: c.id, day, data: JSON.stringify({ followers: got.count, source: got.source, at: new Date(deps.now()).toISOString() }) })
+    }
+    const todo = targets(deps.hub.ws!)
+      .filter((t) => networks.includes(parsePostLink(t.link)?.network ?? 'x') && t.prev?.source !== 'manual' && (!t.prev || t.prev.error))
+      .slice(0, 300)
+    const actions: WorkspaceAction[] = []
+    for (const t of todo) actions.push({ type: 'liveStats', kind: t.kind, id: t.id, stats: await read({ ...t, prev: undefined }) })
+    if (actions.length) await deps.hub.apply(SYSTEM, actions)
+    await rebuild()
+    return todo.length
+  }
+
   /** A profile's followers typed in (planner mode, or a network Kataru can't read). */
   async function logFollowers(channelId: string, count: number) {
     const day = new Date(deps.now()).toISOString().slice(0, 10)
@@ -193,7 +215,7 @@ export function createStats(deps: StatsDeps) {
     return rows.map((r) => ({ day: r.day, ...(JSON.parse(r.data) as Omit<LiveStats, 'at' | 'source'>) }))
   }
 
-  return { tick, refresh, history, rebuild, channelsDaily, logFollowers }
+  return { tick, refresh, history, rebuild, channelsDaily, logFollowers, readNow }
 }
 
 export type Stats = ReturnType<typeof createStats>

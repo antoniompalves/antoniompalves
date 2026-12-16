@@ -51,7 +51,7 @@ export interface Booted {
   close(): Promise<void>
 }
 
-export async function boot(o: { db: Db; url: string; env?: Record<string, string>; clock?: { now: number }; fetch?: typeof fetch; publisher?: () => { connections: any[]; jobs: any[] } }): Promise<Booted> {
+export async function boot(o: { db: Db; url: string; env?: Record<string, string>; clock?: { now: number }; fetch?: typeof fetch; publisher?: () => { connections: any[]; jobs: any[] }; providers?: Record<string, unknown> }): Promise<Booted> {
   const server = createServer()
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -75,10 +75,10 @@ export async function boot(o: { db: Db; url: string; env?: Record<string, string
     },
   }
   const clock = o.clock ?? { now: Date.now() }
-  const kataru = await createKataru(config, { db: o.db, mailer, now: () => clock.now, log: () => undefined, fetch: o.fetch, publisher: o.publisher })
   const store = await new Store(dir, keyFrom(config.secret)).load()
+  const kataru = await createKataru(config, { db: o.db, mailer, now: () => clock.now, log: () => undefined, fetch: o.fetch, publisher: o.publisher ?? (() => store.data) })
   const media = new MediaLibrary(dir, store, config.publicUrl, config.maxMediaBytes)
-  server.on('request', createHandler(config, { store, providers: {} as never, media, kataru }))
+  server.on('request', createHandler(config, { store, providers: (o.providers ?? {}) as never, media, kataru }))
   return {
     base,
     kataru,

@@ -173,3 +173,18 @@ Three pages in the dock, each with its sections on the left. Each section has it
   There is no billing section: Kataru isn't sold.
 
 Pages a role can't use (a client's library or team, for example) are left out of the dock and the "More" sheet. Opening their link lands on the overview.
+
+## Instagram and Facebook numbers, read-only
+
+Planner mode can still sign in to Meta **to read** (`server/providers/meta.ts`, `readOnly`):
+with `META_APP_ID`, `META_APP_SECRET` (and optionally `META_CONFIG_ID`, a Facebook Login for
+Business configuration with only the reading permissions), `#/channels` shows a
+"Instagram and Facebook numbers" card. The sign-in asks for `pages_show_list`,
+`pages_read_engagement`, `business_management`, `instagram_basic`,
+`instagram_manage_insights` and `read_insights` only; publishing through it is refused.
+
+Planner mode opens just `GET /api/accounts`, `POST /api/connect/meta`,
+`DELETE /api/connections/:id` and the Meta callback. After a sign-in or sign-out the
+server records the read accounts in `settings.metaRead` (members can't set it), reads
+followers and every linked Instagram/Facebook post without numbers, and from then on
+the usual stats schedule applies. Profiles are matched to accounts by `@handle` or Page name.

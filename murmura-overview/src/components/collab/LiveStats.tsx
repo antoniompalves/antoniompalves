@@ -70,7 +70,7 @@ export function PostStatsPanel({ post, now }: { post: Post; now: Date }) {
   const { run, busy } = useRefreshStats()
   const ref = post.publishedUrl ? parsePostLink(post.publishedUrl) : null
   const server = mode === 'server'
-  const READABLE = readableIn(planner)
+  const READABLE = readableIn(planner, all.settings.metaRead)
 
   // The curve: one snapshot a day, kept on the server.
   useEffect(() => {

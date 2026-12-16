@@ -13,6 +13,8 @@ import { useWorkspace } from '../../data/store'
 import { api } from '../../data/server'
 import type { Channel, NetworkId } from '../../data/types'
 import { useI18n } from '../../i18n'
+import { MetaReadCard } from './MetaRead'
+import { metaAccountFor } from '../../data/postLinks'
 
 const field = 'h-[46px] w-full min-w-0 rounded-[14px] border border-line-2 bg-glass-2 px-3 text-sm text-text outline-none focus-visible:border-text'
 
@@ -51,7 +53,8 @@ export function Profiles({ now }: { now: Date }) {
           </Button>
         </div>
       </header>
-      <p className="mb-4 max-w-[720px] text-xs text-muted">{p.sub}</p>
+      <p className="mb-4 max-w-[720px] text-xs text-muted">{ws.settings.metaRead ? p.subRead : p.sub}</p>
+      <MetaReadCard />
       <div className="grid gap-4 tablet:grid-cols-2 desk:grid-cols-3">
         {brands.map((b) => {
           const list = ws.channels.filter((c) => c.brandId === b.id).sort((x, y) => SUPPORTED.indexOf(x.network) - SUPPORTED.indexOf(y.network))
@@ -80,6 +83,7 @@ export function Profiles({ now }: { now: Date }) {
                         <b className="truncate text-xs font-semibold">{c.handle}</b>
                         <small className="truncate text-2xs text-muted">
                           {NETWORK_LABEL[c.network]}
+                          {metaAccountFor(c, ws.settings.metaRead) ? ` · ${p.readAuto}` : ''}
                           {c.followersAt ? ` · ${p.followersLine(t.numbers.compact(c.followers), t.dates.ago(c.followersAt, now))}` : ''}
                         </small>
                       </span>

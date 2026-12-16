@@ -109,8 +109,11 @@ KATARU_SSO_ROLE=analyst
 
 # Publishing to the networks (docs/PUBLISHING.md); leave empty until you set up each network's app.
 PUBLISHER_DATA_DIR=./data
+# In planner mode (KATARU_MODE=planner) the Meta app only reads Instagram and Facebook numbers: no posting.
 META_APP_ID=
 META_APP_SECRET=
+# Facebook Login for Business configuration id (in planner mode, one with only the reading permissions).
+META_CONFIG_ID=
 LINKEDIN_CLIENT_ID=
 LINKEDIN_CLIENT_SECRET=
 TIKTOK_CLIENT_KEY=

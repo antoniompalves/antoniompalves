@@ -101,4 +101,11 @@ export function statsDue(publishedAt: number, lastAt: number | undefined, now: n
 /** Networks whose numbers Kataru can read from a link (the rest are logged by hand). */
 export const READABLE: NetworkId[] = ['instagram', 'facebook', 'threads', 'tiktok', 'youtube']
 /** Planner mode signs in to no network: only YouTube (public, with an API key) is read; the rest are logged by hand. */
-export const readableIn = (planner: boolean): NetworkId[] => (planner ? ['youtube'] : READABLE)
+/** What the server reads by itself: in planner mode YouTube, plus Instagram and Facebook once Meta is signed in to read (settings.metaRead). */
+export const readableIn = (planner: boolean, metaRead?: { accounts: { network: NetworkId }[] } | null): NetworkId[] =>
+  planner ? ['youtube', ...(['instagram', 'facebook'] as NetworkId[]).filter((n) => metaRead?.accounts.some((a) => a.network === n))] : READABLE
+
+const norm = (s: string | undefined) => (s ?? '').toLowerCase().replace(/^@/, '').replace(/[\s._-]/g, '')
+/** The Meta account a profile is read through: same network, same handle or Page name (as the server matches it). */
+export const metaAccountFor = (channel: { network: NetworkId; handle: string }, metaRead?: { accounts: { network: NetworkId; name: string; handle?: string }[] } | null) =>
+  metaRead?.accounts.find((a) => a.network === channel.network && (norm(a.handle) === norm(channel.handle) || norm(a.name) === norm(channel.handle))) ?? null

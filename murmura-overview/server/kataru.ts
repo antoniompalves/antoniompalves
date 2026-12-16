@@ -120,6 +120,19 @@ export async function createKataru(config: Config, deps: KataruDeps) {
   const firstStats = setTimeout(() => void stats.tick(), 60_000)
   firstStats.unref?.()
 
+  /**
+   * Planner mode, after a Meta sign-in or sign-out: tells everyone which
+   * Instagram and Facebook accounts are read (settings.metaRead), then reads
+   * followers and the posts that couldn't be read until now.
+   */
+  async function metaChanged() {
+    const conns = (deps.publisher?.().connections ?? []).filter((c) => c.provider === 'meta' && c.status !== 'expired')
+    const accounts = conns.flatMap((c) => c.accounts.filter((x) => x.network === 'instagram' || x.network === 'facebook').map((x) => ({ network: x.network as 'instagram' | 'facebook', name: x.name, ...(x.handle && { handle: x.handle }), connectionId: c.id })))
+    const metaRead = conns.length ? { label: conns.map((c) => c.label).filter(Boolean).join(', '), at: iso(), accounts } : null
+    await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { metaRead } }])
+    if (metaRead) await stats.readNow(['instagram', 'facebook'])
+  }
+
   /* ───── helpers ───── */
 
   const setSession = (res: ServerResponse, token: string, stage: 'full' | 'mfa') =>
@@ -1031,6 +1044,7 @@ export async function createKataru(config: Config, deps: KataruDeps) {
     hub,
     accounts,
     stats,
+    metaChanged,
     setupCode,
     async close() {
       clearInterval(sweeper)

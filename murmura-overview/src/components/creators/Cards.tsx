@@ -103,7 +103,7 @@ function DeliverableRow({ d, ws, now, h }: { d: Deliverable; ws: Workspace; now:
   const rate = rateOf(d.results)
   const { mode, all } = useWorkspace()
   const refresh = useRefreshStats()
-  const readable = mode === 'server' && !!d.url && readableIn(isPlanner(all)).includes(parsePostLink(d.url)?.network ?? 'x')
+  const readable = mode === 'server' && !!d.url && readableIn(isPlanner(all), all.settings.metaRead).includes(parsePostLink(d.url)?.network ?? 'x')
   const auto = d.liveStats && d.liveStats.source !== 'manual' ? statsLine(t, d.liveStats, d.url, new Date(now)) : null
   return (
     <li className="grid grid-cols-[minmax(150px,1.3fr)_minmax(140px,1.1fr)_96px_minmax(120px,0.9fr)_118px_minmax(150px,1.2fr)_34px] items-center gap-3 border-t border-line py-3 first:border-t-0 max-[1100px]:grid-cols-[minmax(150px,1.3fr)_minmax(140px,1fr)_96px_minmax(120px,0.9fr)_110px_34px] max-[900px]:flex max-[900px]:flex-wrap max-[900px]:items-start max-[900px]:gap-x-4 max-[900px]:gap-y-2.5">

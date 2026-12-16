@@ -25,7 +25,7 @@ const STATE_TTL = 15 * 60_000
 
 export function buildProviders(c: Config): Record<PublishProvider, Provider> {
   return {
-    meta: metaProvider(c.meta),
+    meta: metaProvider(c.meta, { readOnly: c.planner }),
     threads: threadsProvider(c.threads),
     linkedin: linkedinProvider(c.linkedin),
     tiktok: tiktokProvider(c.tiktok),
@@ -66,6 +66,10 @@ function publisherNeeds(method: string, path: string): Permission[] {
   if (path === '/api/media') return ['post.create', 'post.publish', 'library.manage']
   return ['post.publish']
 }
+
+/** What planner mode allows of the publishing API: Meta's read-only sign-in, its accounts, and signing out. */
+export const plannerMetaRoute = (method: string, path: string) =>
+  (method === 'GET' && path === '/api/accounts') || (method === 'POST' && path === '/api/connect/meta') || (method === 'DELETE' && /^\/api\/connections\/[\w-]+$/.test(path))
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)
 
@@ -151,6 +155,7 @@ export function createHandler(config: Config, deps: Deps & { media: MediaLibrary
       const t = now()
       const saved = deps.store.upsert({ id: randomId('c'), provider, subject: got.subject, label: got.label, tokens: got.tokens, accounts: got.accounts, status: 'ok', createdAt: t, updatedAt: t })
       await deps.store.save()
+      if (config.planner) void deps.kataru?.metaChanged().catch(() => undefined)
       page({ type: 'kataru:publisher', ok: true, provider, accounts: saved.accounts.map((a) => accountSummary(saved, a)) })
     } catch (e) {
       page({ type: 'kataru:publisher', ok: false, provider, error: (e as Error).message })
@@ -209,7 +214,7 @@ export function createHandler(config: Config, deps: Deps & { media: MediaLibrary
       return send(res, 200, health)
     }
     let m = path.match(/^\/auth\/(\w+)\/callback$/)
-    if (m && method === 'GET' && PROVIDERS.includes(m[1] as PublishProvider) && !config.planner) return callback(res, m[1] as PublishProvider, url)
+    if (m && method === 'GET' && PROVIDERS.includes(m[1] as PublishProvider) && (!config.planner || m[1] === 'meta')) return callback(res, m[1] as PublishProvider, url)
     m = path.match(/^\/media\/([\w-]+)$/)
     if (m && method === 'GET') {
       const rec = deps.media.record(m[1])
@@ -221,8 +226,8 @@ export function createHandler(config: Config, deps: Deps & { media: MediaLibrary
     // Accounts, the shared workspace and the built app.
     if (deps.kataru && (await deps.kataru.handle(req, res, path, url))) return
     if (!path.startsWith('/api/')) return fail(res, 404, 'not_found', 'Not found')
-    // Planner mode: only the light copies of photos and covers are stored; nothing connects or publishes.
-    if (config.planner && !(path === '/api/media' && method === 'POST')) return fail(res, 404, 'planner_mode', 'Kataru is a planner only on this server (KATARU_MODE=planner)')
+    // Planner mode: only the light copies of photos and covers are stored, and Meta can be signed in to read numbers; nothing publishes.
+    if (config.planner && !(path === '/api/media' && method === 'POST') && !plannerMetaRoute(method, path)) return fail(res, 404, 'planner_mode', 'Kataru is a planner only on this server (KATARU_MODE=planner)')
     const auth = req.headers.authorization ?? ''
     const keyed = !!config.apiKey && auth.startsWith('Bearer ') && safeEqual(auth.slice(7), config.apiKey)
     // Without the key, someone signed in whose role allows it.
@@ -234,8 +239,9 @@ export function createHandler(config: Config, deps: Deps & { media: MediaLibrary
     if (m && method === 'POST') {
       const provider = m[1] as PublishProvider
       if (!PROVIDERS.includes(provider)) return fail(res, 404, 'not_found', 'Unknown network')
-      if (!deps.providers[provider].configured) return fail(res, 409, 'not_configured', `${provider} has no app credentials on the server`)
-      const origin = req.headers.origin && config.appOrigins.includes(req.headers.origin) ? req.headers.origin : config.appOrigins[0]
+      if (!deps.providers[provider]?.configured) return fail(res, 409, 'not_configured', `${provider} has no app credentials on the server`)
+      const known = [...config.appOrigins, new URL(config.publicUrl).origin]
+      const origin = req.headers.origin && known.includes(req.headers.origin) ? req.headers.origin : config.appOrigins[0]
       const state = randomId('s', 24)
       const auth = deps.providers[provider].authorize(state, redirectUri(provider))
       for (const [k, v] of pending) if (now() - v.at > STATE_TTL) pending.delete(k)
@@ -248,6 +254,7 @@ export function createHandler(config: Config, deps: Deps & { media: MediaLibrary
       deps.store.data.connections = deps.store.data.connections.filter((c) => c.id !== id)
       for (const j of deps.store.data.jobs) if (j.connectionId === id && j.status === 'scheduled') deps.store.patchJob(j.id, { status: 'canceled' })
       await deps.store.save()
+      if (config.planner) await deps.kataru?.metaChanged().catch(() => undefined)
       return send(res, 200, { ok: true })
     }
 

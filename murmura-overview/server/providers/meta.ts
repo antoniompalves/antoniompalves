@@ -17,6 +17,12 @@ export const META_SCOPES = [
   'read_insights',
 ]
 
+/**
+ * Planner mode: only what reading numbers needs — the Pages and Instagram
+ * accounts, their followers and each post's insights. Nothing to post or comment with.
+ */
+export const META_READ_SCOPES = ['pages_show_list', 'pages_read_engagement', 'business_management', 'instagram_basic', 'instagram_manage_insights', 'read_insights']
+
 interface PageNode {
   id: string
   name: string
@@ -35,7 +41,7 @@ type ContainerStatus = 'IN_PROGRESS' | 'FINISHED' | 'PUBLISHED' | 'ERROR' | 'EXP
  * Both post with the Page access token, which has no expiry of its own when
  * it comes from a long-lived user token.
  */
-export function metaProvider(c: Config['meta'], opts: { pollMs?: number } = {}): Provider {
+export function metaProvider(c: Config['meta'], opts: { pollMs?: number; readOnly?: boolean } = {}): Provider {
   const graph = `https://graph.facebook.com/${c.version}`
   const video = `https://graph-video.facebook.com/${c.version}`
   const pollMs = opts.pollMs ?? 5000
@@ -62,8 +68,8 @@ export function metaProvider(c: Config['meta'], opts: { pollMs?: number } = {}):
     }
     const accounts: Account[] = []
     for (const p of pages) {
-      // Posting needs the "Create content" task on the Page.
-      if (p.tasks && !p.tasks.includes('CREATE_CONTENT')) continue
+      // Posting needs the "Create content" task on the Page; reading, any task that sees its insights.
+      if (p.tasks && !p.tasks.some((t) => (opts.readOnly ? ['ANALYZE', 'CREATE_CONTENT', 'MANAGE'] : ['CREATE_CONTENT']).includes(t))) continue
       accounts.push({ id: `facebook:${p.id}`, network: 'facebook', remoteId: p.id, name: p.name, avatar: p.picture?.data?.url, token: p.access_token })
       const ig = p.instagram_business_account
       if (ig)
@@ -233,12 +239,14 @@ export function metaProvider(c: Config['meta'], opts: { pollMs?: number } = {}):
     configured: !!(c.appId && c.appSecret),
     authorize(state, redirectUri) {
       const q: Record<string, string> = { client_id: c.appId, redirect_uri: redirectUri, state, response_type: 'code' }
+      // A Login configuration (META_CONFIG_ID) sets the permissions itself; in planner mode it should hold only the reading ones.
       if (c.configId) q.config_id = c.configId
-      else q.scope = META_SCOPES.join(',')
+      else q.scope = (opts.readOnly ? META_READ_SCOPES : META_SCOPES).join(',')
       return { url: withQuery(`https://www.facebook.com/${c.version}/dialog/oauth`, q) }
     },
     exchange,
     publish(ctx) {
+      if (opts.readOnly) throw invalid('meta: this server only reads numbers (KATARU_MODE=planner)', 'meta')
       if (!ctx.account.token) throw invalid('meta: this account has no Page token; sign in again', 'meta')
       return ctx.account.network === 'instagram' ? publishInstagram(ctx) : publishFacebook(ctx)
     },

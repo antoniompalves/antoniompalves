@@ -551,6 +551,13 @@ export interface HashtagSet {
  */
 export type ApprovalRule = 'off' | 'perm' | 'all'
 
+/** Planner mode: the Instagram and Facebook accounts the server reads numbers from (a read-only Meta sign-in). Set by the server. */
+export interface MetaRead {
+  label: string
+  at: string
+  accounts: { network: 'instagram' | 'facebook'; name: string; handle?: string; connectionId: string }[]
+}
+
 export interface WorkspaceSettings {
   name: string
   /** 1 = weeks start on Monday. */
@@ -580,6 +587,7 @@ export interface WorkspaceSettings {
   modeLocked?: boolean
   /** Thresholds for the monthly metrics' alerts, in percent (data/metrics.ts). */
   metricAlerts?: { growth: number; decline: number; streak: number }
+  metaRead?: MetaRead | null
 }
 
 export interface SavedReply {
