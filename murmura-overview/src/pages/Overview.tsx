@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
+  CalendarX,
+  ImageOff,
+  TrendingDown,
   ArrowUpRight,
   CalendarDays,
   Check,
@@ -314,6 +317,11 @@ function NeedsYou({ model, now, className }: SectionProps & { now: Date }) {
                   <Clock size={19} aria-hidden />
                 </span>
               )}
+              {(todo.kind === 'noImage' || todo.kind === 'gap' || todo.kind === 'metric') && (
+                <span className={cn('grid size-10 place-items-center rounded-[13px]', todo.kind === 'metric' ? toneFill.coral : toneFill.sea)}>
+                  {todo.kind === 'noImage' ? <ImageOff size={19} aria-hidden /> : todo.kind === 'gap' ? <CalendarX size={19} aria-hidden /> : <TrendingDown size={19} aria-hidden />}
+                </span>
+              )}
               {todo.kind === 'channel' && todo.channel && <NetIcon network={todo.channel.network} size="md" />}
               {todo.kind === 'unhappy' && todo.conversation && <Avatar src={todo.conversation.contact.avatar} name={todo.conversation.contact.name} size="lg" />}
             </span>
@@ -350,6 +358,16 @@ function NeedsYou({ model, now, className }: SectionProps & { now: Date }) {
               {todo.kind === 'unhappy' && todo.conversation && (
                 <Button size="sm" icon={Reply} href={`#/inbox/${todo.conversation.id}`}>
                   {t.overview.todo.reply}
+                </Button>
+              )}
+              {todo.kind === 'noImage' && todo.post && (
+                <Button size="sm" onClick={() => setOpenId(todo.post!.id)}>
+                  {t.overview.todo.addImage}
+                </Button>
+              )}
+              {(todo.kind === 'gap' || todo.kind === 'metric') && todo.href && (
+                <Button size="sm" variant="ghost" href={todo.href}>
+                  {todo.kind === 'gap' ? t.overview.todo.plan : t.overview.todo.view}
                 </Button>
               )}
               {todo.kind === 'myPending' && (

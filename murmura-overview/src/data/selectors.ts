@@ -20,6 +20,7 @@ import { queue as approvalQueue } from './approvals'
 import { expiresIn } from './channels'
 import { can } from './permissions'
 import { noticesFor } from './notices'
+import { alertRule, alertsFor, entryOf, monthKey as metricMonth, prevMonth } from './metrics'
 import type { Messages } from '../i18n'
 
 /* ───────────────────────── labels ───────────────────────── */
@@ -61,12 +62,16 @@ export type GrowthRange = 30 | 90
 
 export interface TodoView {
   id: string
-  kind: 'approval' | 'changes' | 'failed_post' | 'channel' | 'unhappy' | 'myPending'
+  kind: 'approval' | 'changes' | 'failed_post' | 'channel' | 'unhappy' | 'myPending' | 'noImage' | 'gap' | 'metric'
   title: string
   detail: string
   post?: Post
   channel?: Channel
   conversation?: Conversation
+  /** gap: the brand; metric: where to look. */
+  href?: string
+  /** metric: falling (always, for now). */
+  down?: boolean
 }
 
 export interface DayView {
@@ -151,6 +156,49 @@ export function selectOverview(ws: Workspace, now: Date, t: Messages, everyBrand
   if (can(ws, me, 'inbox.reply') && !isPlanner(ws))
     for (const c of ws.conversations.filter((x) => x.status === 'open' && x.sentiment === 'negative' && (!x.assigneeId || x.assigneeId === me)).slice(0, 2))
       todos.push({ id: `cv-${c.id}`, kind: 'unhappy', conversation: c, title: t.overview.todo.unhappy(c.contact.name), detail: `“${clip(lastMessage(c).text, 70)}”` })
+  // Posts going out in the next week with no picture yet (text-first networks don't need one).
+  const weekEnd = now.getTime() + 7 * 86_400_000
+  if (can(ws, me, 'post.create')) {
+    const bare = ws.posts
+      .filter((p) => ['draft', 'scheduled', 'awaiting_approval', 'changes_requested'].includes(p.status) && !p.media.length && p.networks.some((n) => !['x', 'threads', 'linkedin'].includes(n)))
+      .filter((p) => Date.parse(p.scheduledAt) > now.getTime() - 3_600_000 && Date.parse(p.scheduledAt) < weekEnd)
+      .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))
+    for (const p of bare) {
+      const when = new Date(p.scheduledAt)
+      todos.push({ id: `ni-${p.id}`, kind: 'noImage', post: p, title: t.overview.todo.noImage(brand(p.brandId).name, `${t.dates.relativeDay(when, now)} ${t.dates.time(when)}`), detail: clip(p.text, 64) || t.overview.todo.noText })
+    }
+    // Days of the coming week with nothing planned, per brand that has been posting (a brand not started yet stays quiet).
+    for (const b of ws.brands) {
+      const mine = ws.posts.filter((p) => p.brandId === b.id && p.status !== 'failed')
+      if (mine.filter((p) => { const ago = now.getTime() - Date.parse(p.scheduledAt); return ago > 0 && ago < 30 * 86_400_000 }).length < 3) continue
+      const empty = Array.from({ length: 7 }, (_, i) => addDays(startOfDay(now), i)).filter((d) => !mine.some((p) => dayKey(new Date(p.scheduledAt)) === dayKey(d)))
+      if (empty.length) todos.push({ id: `gap-${b.id}`, kind: 'gap', title: t.overview.todo.gap(b.name, empty.length), detail: empty.map((d) => t.dates.relativeDay(d, now)).join(' · '), href: '#/calendar' })
+    }
+  }
+  // Numbers falling: the last full week against the one before, per network (what the server records from posts and profiles)…
+  if (can(ws, me, 'analytics.view') || can(ws, me, 'post.create')) {
+    const rule = alertRule(ws)
+    for (const [net, s] of Object.entries(ws.analytics?.series ?? {}) as [NetworkId, { impressions: number[]; engagements: number[] }][]) {
+      for (const what of ['impressions', 'engagements'] as const) {
+        const a = s[what] ?? []
+        const last = a.slice(-8, -1).reduce((x, y) => x + y, 0)
+        const before = a.slice(-15, -8).reduce((x, y) => x + y, 0)
+        if (before < 20 || a.length < 15) continue
+        const change = (last - before) / before
+        if (-change * 100 >= rule.decline)
+          todos.push({ id: `wk-${net}-${what}`, kind: 'metric', down: true, title: t.overview.todo.weekDown(NETWORK_LABEL[net], t.overview.todo.weekWhat[what], t.numbers.signedPct1(change)), detail: t.overview.todo.weekDetail, href: '#/analytics' })
+      }
+    }
+    // …and the monthly report's drops in the last full month (the current one is still filling in).
+    const lastFull = prevMonth(metricMonth(now.getUTCFullYear(), now.getUTCMonth()))
+    for (const b of ws.brands)
+      for (const al of alertsFor(ws, b.id, lastFull).filter((x) => x.kind !== 'growth').slice(0, 2)) {
+        const def = ws.metricDefs.find((d) => d.id === al.defId)
+        const e = def && entryOf(def.key)
+        const label = def?.name || (e ? `${(NETWORK_LABEL as Record<string, string>)[e.source] ?? t.metrics.sources[e.source] ?? e.source} · ${t.metrics.types[e.type] ?? e.type}` : '')
+        todos.push({ id: `mt-${al.defId}`, kind: 'metric', down: true, title: t.overview.todo.monthDown(b.name, label), detail: al.kind === 'streak' ? t.metrics.alert.streak(al.value, t.dates.monthYear(new Date(`${lastFull}-15T12:00:00Z`))) : t.metrics.alert.decline(t.numbers.signedPct1(al.value), t.dates.monthYear(new Date(`${lastFull}-15T12:00:00Z`))), href: '#/metrics' })
+      }
+  }
   const mineWaiting = ws.posts.filter((x) => x.status === 'awaiting_approval' && x.authorId === me).length
   if (mineWaiting) todos.push({ id: 'my-pending', kind: 'myPending', title: t.overview.todo.myPending(mineWaiting), detail: t.overview.todo.myPendingDetail })
 
