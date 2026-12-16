@@ -7,6 +7,7 @@ import { Button, IconButton, NetIcon, Segmented, cn } from '../components/ui'
 import { Chip, STATUS_FILTERS, StatusDot } from '../components/calendar/parts'
 import { can } from '../data/access'
 import { PlanView } from '../components/calendar/PlanView'
+import { BoardView } from '../components/calendar/BoardView'
 import { ColourBy, PillarsDialog, editsPillars } from '../components/collab/Pillars'
 import { ListView } from '../components/calendar/ListView'
 import { MonthView } from '../components/calendar/MonthView'
@@ -37,7 +38,7 @@ import { ComingUpCard, EvergreenCard } from '../components/collab/Editorial'
 import { datesByDay } from '../data/editorial'
 import { loadSetting, saveSetting } from '../storage'
 
-const VIEWS: CalendarView[] = ['week', 'month', 'list', 'plan']
+const VIEWS: CalendarView[] = ['week', 'month', 'list', 'plan', 'board']
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
@@ -163,7 +164,7 @@ export function Calendar({ now }: { now: Date }) {
       <FilterBar filters={filters} setFilters={setFilters} campaigns={ws.campaigns} brandName={(id) => brands.get(id)?.name ?? ''} showDates={showDates} setShowDates={setShowDates} />
       {pillarsOpen && <PillarsDialog onClose={() => setPillarsOpen(false)} />}
 
-      <div className={cn('grid items-start gap-4', view === 'plan' ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_300px] min-[1500px]:grid-cols-[minmax(0,1fr)_330px] max-desk:grid-cols-1')}>
+      <div className={cn('grid items-start gap-4', view === 'plan' || view === 'board' ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_300px] min-[1500px]:grid-cols-[minmax(0,1fr)_330px] max-desk:grid-cols-1')}>
         <section
           aria-labelledby="cl-cal-t"
           className="relative min-w-0 rounded-card border border-rim bg-glass p-[18px] shadow-card max-mobile:px-2.5 max-mobile:py-3.5"
@@ -251,6 +252,7 @@ export function Calendar({ now }: { now: Date }) {
                 onCreateAt={createAt}
               />
             )}
+            {view === 'board' && <BoardView posts={visible} brands={brands} now={now} onOpen={setOpenId} />}
             {view === 'plan' && <PlanView days={shownDays} posts={inPeriod} brands={brands} now={now} editable={() => ['post.create', 'post.publish', 'post.approve'].some((x) => can(ws, ws.currentUserId, x as 'post.create'))} onOpen={setOpenId} onCreateAt={createAt} />}
             {view === 'list' && <ListView days={shownDays} posts={inPeriod} brands={brands} team={team} now={now} onOpen={setOpenId} />}
 
@@ -269,7 +271,7 @@ export function Calendar({ now }: { now: Date }) {
           </ColourBy.Provider>
         </section>
 
-        <aside aria-label={t.calendar.planningTools} className={cn("grid min-w-0 content-start gap-4 max-desk:grid-cols-2 max-desk:items-start max-mobile:grid-cols-1", view === "plan" && "hidden")}>
+        <aside aria-label={t.calendar.planningTools} className={cn("grid min-w-0 content-start gap-4 max-desk:grid-cols-2 max-desk:items-start max-mobile:grid-cols-1", (view === "plan" || view === "board") && "hidden")}>
           <MiniCalendar
             anchor={anchor}
             now={now}

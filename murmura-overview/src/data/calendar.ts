@@ -15,7 +15,7 @@ export const SNAP_MIN = 30
 const DAY_MS = 86_400_000
 const HOUR_MS = 3_600_000
 
-export type CalendarView = 'week' | 'month' | 'list' | 'plan'
+export type CalendarView = 'week' | 'month' | 'list' | 'plan' | 'board' | 'timetable'
 export type StatusFilter = 'scheduled' | 'pending' | 'published' | 'draft' | 'failed'
 
 export interface Filters {
