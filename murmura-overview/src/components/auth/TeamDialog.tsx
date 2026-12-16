@@ -57,7 +57,8 @@ const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => 
 
 /* ───────────── people ───────────── */
 
-function People() {
+/** People: invite, change role or brands, suspend, reset links (server mode; also on Team → Members). */
+export function People() {
   const { t, locale } = useI18n()
   const s = t.auth.team
   const { all, server } = useWorkspace()
@@ -430,7 +431,7 @@ function BrandsDialog({ member, onClose, onSave }: { member: TeamMember; onClose
 
 /* ───────────── brands ───────────── */
 
-function Brands() {
+export function Brands() {
   const { t } = useI18n()
   const b = t.auth.team.brandsTab
   const { all, dispatch } = useWorkspace()
@@ -524,7 +525,7 @@ function Row({ title, hint, children }: { title: string; hint: string; children?
   )
 }
 
-function Security() {
+export function Security() {
   const { t } = useI18n()
   const s = t.auth.team.security
   const { all, dispatch, server } = useWorkspace()

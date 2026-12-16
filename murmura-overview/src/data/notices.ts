@@ -53,5 +53,19 @@ export const ideaNotices = (ws: Workspace, me: string, brandId: string, title: s
 /** Tells whoever had the idea what happened to it. */
 export const ideaAnswerNotices = (me: string, by: string, title: string, accepted: boolean, at: number) => (by === me ? [] : [notice({ type: 'ideaAnswer', by: me, title, accepted }, '#/approvals?tab=ideas', at, by)])
 
-/** Notifications meant for `me`, newest first. */
-export const noticesFor = (ws: Workspace, me: string) => ws.notices.filter((n) => !n.for || n.for === me)
+/** Which switch in Settings → Notifications turns each kind off (ideas and metric alerts always come through). */
+const SWITCH: Partial<Record<NoticeEvent['type'], 'approvals' | 'mentions' | 'failures'>> = {
+  waiting: 'approvals',
+  submitted: 'approvals',
+  approved: 'approvals',
+  changes: 'approvals',
+  clientReview: 'approvals',
+  mentioned: 'mentions',
+  trending: 'mentions',
+  disconnected: 'failures',
+  expiring: 'failures',
+}
+
+/** Notifications meant for `me`, newest first, leaving out the kinds the workspace turned off. */
+export const noticesFor = (ws: Workspace, me: string) =>
+  ws.notices.filter((n) => (!n.for || n.for === me) && (!SWITCH[n.event.type] || ws.settings.notify?.[SWITCH[n.event.type]!] !== false))

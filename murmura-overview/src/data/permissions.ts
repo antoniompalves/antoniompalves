@@ -85,6 +85,8 @@ export const ROUTE_NEEDS: Partial<Record<RouteId, Permission[]>> = {
   metrics: ['analytics.view'],
   listening: ['analytics.view', 'listening.manage'],
   creators: ['creators.manage', 'analytics.view'],
+  library: ['library.manage', 'post.create', 'inbox.reply'],
+  team: ['team.manage', 'settings.manage'],
 }
 
 export const canOpen = (ws: Workspace, memberId: string, route: RouteId) => routeShown(ws, route) && (!ROUTE_NEEDS[route] || ROUTE_NEEDS[route]!.some((p) => can(ws, memberId, p)))

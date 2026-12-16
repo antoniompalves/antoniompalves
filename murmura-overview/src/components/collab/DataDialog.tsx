@@ -107,22 +107,30 @@ function Section({ title, icon: Icon, aside, children }: { title: string; icon: 
 
 export function DataDialog({ open, onClose, now }: { open: boolean; onClose: () => void; now: Date }) {
   const { t } = useI18n()
+  return (
+    <Modal open={open} onClose={onClose} title={t.data.title} sub={t.data.sub} size="lg">
+      {open && <DataPanel now={now} />}
+    </Modal>
+  )
+}
+
+/** Backups, the archive and storage: in the dialog, or on Settings → Data. */
+export function DataPanel({ now }: { now: Date }) {
+  const { t } = useI18n()
   const d = t.data
   const { all, mode } = useWorkspace()
   const [tab, setTab] = useState<'backups' | 'archive' | 'storage'>('backups')
   const [info, setInfo] = useState<DataInfo | null>(null)
   const server = mode === 'server'
   const load = useCallback(() => (server ? api<DataInfo>('GET', '/data').then(setInfo, () => undefined) : Promise.resolve()), [server])
-  useEffect(() => {
-    if (open) void load()
-  }, [open, load])
+  useEffect(() => void load(), [load])
   return (
-    <Modal open={open} onClose={onClose} title={d.title} sub={d.sub} size="lg">
+    <>
       <Segmented label={d.title} value={tab} onChange={setTab} options={(['backups', 'archive', 'storage'] as const).map((v) => ({ value: v, label: d.tabs[v] }))} />
-      {open && tab === 'backups' && <Backups info={info} onChange={load} now={now} />}
-      {open && tab === 'archive' && <ArchiveTab info={info} onChange={load} />}
-      {open && tab === 'storage' && <Storage info={info} ws={all} server={server} />}
-    </Modal>
+      {tab === 'backups' && <Backups info={info} onChange={load} now={now} />}
+      {tab === 'archive' && <ArchiveTab info={info} onChange={load} />}
+      {tab === 'storage' && <Storage info={info} ws={all} server={server} />}
+    </>
   )
 }
 

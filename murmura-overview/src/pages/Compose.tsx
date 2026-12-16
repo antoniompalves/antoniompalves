@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Calendar, CalendarDays, Check, Copy, FileText, History, Image as ImageIcon, Lightbulb, Link as LinkIcon, Plus, Repeat as RepeatIcon, Send, Shield, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
+import { Calendar, CalendarDays, Check, Copy, FileText, History, Lightbulb, Link as LinkIcon, Plus, Repeat as RepeatIcon, Send, Shield, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
 import { PageTitle, Stat } from '../components/PageHead'
 import { useToast } from '../components/Toast'
 import { usePostActions } from '../components/usePostActions'
@@ -19,11 +19,10 @@ import { useWorkspace } from '../data/store'
 import { clientNotices, excerpt, ideaAnswerNotices, submittedNotices } from '../data/notices'
 import { clientsOf, firstStage, needsClient, occurrenceAt, occurrenceText } from '../data/workflow'
 import { CollabCard, RepeatCard } from '../components/collab/Repeat'
-import { addToLibrary } from '../data/lightMedia'
-import { api } from '../data/server'
 import { Presence } from '../components/collab/Presence'
 import type { AuditAction, AuditEvent, NetworkId, Post, PostStatus, PostVersion, RepeatRule, Template } from '../data/types'
 import { useI18n } from '../i18n'
+import { useLibraryUpload } from '../components/library/useUpload'
 
 const DAY = 86_400_000
 
@@ -35,7 +34,7 @@ const DAY = 86_400_000
  * preview | when, the publish bar and your drafts.
  */
 export function Compose({ now, hash }: { now: Date; hash: string }) {
-  const { ws, dispatch, undoable, mode } = useWorkspace()
+  const { ws, dispatch, undoable } = useWorkspace()
   const { t } = useI18n()
   const toast = useToast()
   const c = t.compose
@@ -363,30 +362,10 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
   }
 
   /* ───── uploads: a light copy each, added to the brand's library and to this post ───── */
-  const [uploading, setUploading] = useState(false)
+  const { upload: addFiles, uploading } = useLibraryUpload()
   const upload = async (files: File[]) => {
-    setUploading(true)
-    try {
-      // The original goes to the server only when posts are published from Kataru (connected accounts).
-      // Originals are kept only for automatic publishing; planner mode keeps the light copy alone.
-      const keepOriginal = mode === 'server' && !isPlanner(ws) && (await api<unknown[]>('GET', '/accounts').catch(() => [])).length > 0
-      const added: string[] = []
-      for (const f of files) {
-        try {
-          const asset = await addToLibrary(f, { server: mode === 'server', keepOriginal, brandId: brand.id, by: me, now, reference: isPlanner(ws) })
-          dispatch({ type: 'saveMedia', asset })
-          added.push(asset.seed)
-          const kept = t.data.bytes(asset.bytes ?? 0)
-          const of = t.data.bytes(asset.originalBytes ?? 0)
-          toast({ text: asset.kind === 'video' ? t.data.upload.video(kept, of) : t.data.upload.done(kept, of), icon: ImageIcon })
-        } catch {
-          toast({ text: t.data.upload.failed, icon: TriangleAlert })
-        }
-      }
-      if (added.length) setDraft({ media: [...draft.media, ...added].slice(0, 20) })
-    } finally {
-      setUploading(false)
-    }
+    const added = await addFiles(files, brand.id, now)
+    if (added.length) setDraft({ media: [...draft.media, ...added].slice(0, 20) })
   }
 
   const removePhoto = (seedId: string) => {

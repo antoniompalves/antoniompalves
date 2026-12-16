@@ -19,6 +19,7 @@ import { activeNetworks, daily, engagementRate, engagements, networkRows, publis
 import { queue as approvalQueue } from './approvals'
 import { expiresIn } from './channels'
 import { can } from './permissions'
+import { noticesFor } from './notices'
 import type { Messages } from '../i18n'
 
 /* ───────────────────────── labels ───────────────────────── */
@@ -221,7 +222,7 @@ export function selectOverview(ws: Workspace, now: Date, t: Messages, everyBrand
     badges: {
       inbox: open.filter((c) => c.unread).length,
       approvals: approvalQueue(ws, me, 'mine', now.getTime()).length,
-      notifications: ws.notices.filter((n) => !n.read && (!n.for || n.for === me)).length,
+      notifications: noticesFor(ws, me).filter((n) => !n.read).length,
       channelsNeedAttention: ws.channels.some((c) => c.status !== 'connected'),
     },
     upNext: { hero: queue[0], comingUp: queue.slice(1, 7) },

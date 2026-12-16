@@ -450,3 +450,33 @@ export function Stars({ n, size = 14, className }: { n: number; size?: number; c
     </span>
   )
 }
+
+/** On/off switch (a button with role="switch"). */
+export function Switch({ on, label, onChange, disabled }: { on: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className={cn('relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50', on ? 'bg-pine' : 'bg-line-2')}
+    >
+      <span className={cn('absolute top-1 size-5 rounded-full bg-white shadow transition-[left]', on ? 'left-6' : 'left-1')} />
+    </button>
+  )
+}
+
+/** A setting: its name and a line of explanation, with the control on the right (or under it on phones). */
+export function SettingRow({ title, hint, children }: { title: ReactNode; hint?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-[18px] border border-line bg-glass-2 p-4 max-mobile:flex-wrap">
+      <span className="grid min-w-0 gap-1">
+        <b className="text-xs font-bold">{title}</b>
+        {hint && <small className="text-[12.5px] leading-[1.45] text-muted">{hint}</small>}
+      </span>
+      {children}
+    </div>
+  )
+}

@@ -40,20 +40,35 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
  */
 export function AccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n()
+  const { server } = useWorkspace()
+  return (
+    <Modal open={open} onClose={onClose} title={t.auth.account.title} sub={server?.user.email} size="lg">
+      {open && <AccountSections part="all" />}
+    </Modal>
+  )
+}
+
+/**
+ * The account's sections, in the dialog or on Settings: the name and title
+ * ('profile'), and the password, two-step verification, devices and linked
+ * sign-ins ('security').
+ */
+export function AccountSections({ part }: { part: 'profile' | 'security' | 'all' }) {
+  const { t } = useI18n()
   const a = t.auth.account
-  const { all, server } = useWorkspace()
+  const { all } = useWorkspace()
   const toast = useToast()
   const me = all.team.find((m) => m.id === all.currentUserId)
   const [info, setInfo] = useState<AccountInfo | null>(null)
   const load = useCallback(() => api<AccountInfo>('GET', '/account').then(setInfo, () => undefined), [])
   useEffect(() => {
-    if (open) void load()
-  }, [open, load])
+    if (part !== 'profile') void load()
+  }, [part, load])
 
   return (
-    <Modal open={open} onClose={onClose} title={a.title} sub={info?.email ?? server?.user.email} size="lg">
-      {open && me && <Profile name={me.name} title={me.title ?? ''} onSaved={() => toast({ text: a.saved, icon: Save })} />}
-      {info && (
+    <>
+      {part !== 'security' && me && <Profile name={me.name} title={me.title ?? ''} onSaved={() => toast({ text: a.saved, icon: Save })} />}
+      {part !== 'profile' && info && (
         <>
           <Password has={info.hasPassword} onChanged={() => (toast({ text: a.changed, icon: KeyRound }), void load())} />
           <TwoStep info={info} required={all.settings.requireMfa} onChange={load} />
@@ -61,7 +76,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
           {info.sso.length > 0 && <Sso info={info} onChange={load} />}
         </>
       )}
-    </Modal>
+    </>
   )
 }
 

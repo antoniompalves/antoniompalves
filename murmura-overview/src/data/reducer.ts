@@ -11,6 +11,9 @@ import type {
   Pillar,
   WorkSession,
   MediaAsset,
+  HashtagSet,
+  SavedReply,
+  Template,
   PostComment,
   Channel,
   Conversation,
@@ -123,6 +126,15 @@ export type WorkspaceAction =
   | { type: 'unarchive'; lists: Partial<Record<CollectionKey, unknown[]>> }
   /** A photo or video added to a brand's library (its light copy), or changed. */
   | { type: 'saveMedia'; asset: MediaAsset }
+  /** The library page: a file taken out of the library (posts already using it keep it). */
+  | { type: 'deleteMedia'; seed: string }
+  /** The library page: caption templates, hashtag sets and saved replies — add or replace by id, or remove. */
+  | { type: 'saveTemplate'; template: Template }
+  | { type: 'deleteTemplate'; id: string }
+  | { type: 'saveHashtagSet'; set: HashtagSet }
+  | { type: 'deleteHashtagSet'; id: string }
+  | { type: 'saveReply'; reply: SavedReply }
+  | { type: 'deleteReply'; id: string }
   /* This browser only: never sent to the server. */
   /** Replace everything: a reset, a save from another tab, or what the server sent. */
   | { type: 'load'; ws: Workspace }
@@ -403,7 +415,21 @@ export function reduce(ws: Workspace, action: WorkspaceAction): Workspace {
     case 'settings':
       return { ...ws, settings: { ...ws.settings, ...action.patch } }
     case 'saveMedia':
-      return { ...ws, media: [...ws.media.filter((m) => m.seed !== action.asset.seed), action.asset] }
+      return { ...ws, media: ws.media.some((m) => m.seed === action.asset.seed) ? ws.media.map((m) => (m.seed === action.asset.seed ? action.asset : m)) : [...ws.media, action.asset] }
+    case 'deleteMedia':
+      return { ...ws, media: ws.media.filter((m) => m.seed !== action.seed) }
+    case 'saveTemplate':
+      return { ...ws, templates: upsert(ws.templates, action.template) }
+    case 'deleteTemplate':
+      return { ...ws, templates: ws.templates.filter((x) => x.id !== action.id) }
+    case 'saveHashtagSet':
+      return { ...ws, hashtagSets: upsert(ws.hashtagSets, action.set) }
+    case 'deleteHashtagSet':
+      return { ...ws, hashtagSets: ws.hashtagSets.filter((x) => x.id !== action.id) }
+    case 'saveReply':
+      return { ...ws, savedReplies: upsert(ws.savedReplies, action.reply) }
+    case 'deleteReply':
+      return { ...ws, savedReplies: ws.savedReplies.filter((x) => x.id !== action.id) }
     case 'archive': {
       let next = ws
       for (const [key, ids] of Object.entries(action.lists) as [CollectionKey, string[]][]) {
