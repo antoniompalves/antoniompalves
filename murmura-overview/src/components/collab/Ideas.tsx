@@ -1,8 +1,10 @@
-import { useState } from 'react'
-import { Lightbulb, PenLine, Undo2, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Lightbulb, PenLine, Plus, Search, Shuffle, Undo2, X } from 'lucide-react'
 import { Modal } from '../Modal'
 import { useToast } from '../Toast'
-import { Avatar, Badge, BrandMark, Button } from '../ui'
+import { Avatar, Badge, BrandMark, Button, cn } from '../ui'
+import { PillarDot } from './Pillars'
+import { pillarsFor } from '../../data/pillars'
 import { excerpt, ideaAnswerNotices, ideaNotices } from '../../data/notices'
 import { can, seesBrand } from '../../data/permissions'
 import { brandsFor } from '../../data/scope'
@@ -41,11 +43,52 @@ export function IdeasList({ brandId, now }: { brandId: string | null; now: Date 
   const toast = useToast()
   const me = ws.currentUserId
   const [declining, setDeclining] = useState<Idea | null>(null)
+  const [query, setQuery] = useState('')
+  const [pillar, setPillar] = useState('')
+  const [show, setShow] = useState<'open' | 'used' | 'all'>('open')
+  const [spark, setSpark] = useState<{ title: string; format: string; pillar: string } | null>(null)
   const order: Record<string, number> = { new: 0, accepted: 1, declined: 2 }
-  const ideas = (ws.ideas ?? []).filter((i) => !brandId || i.brandId === brandId).sort((a, b) => order[a.status]! - order[b.status]! || b.at.localeCompare(a.at))
+  const all = (ws.ideas ?? []).filter((i) => !brandId || i.brandId === brandId)
+  const used = (i: Idea) => !!i.postId || i.status === 'declined'
+  const q = query.trim().toLowerCase()
+  const ideas = all
+    .filter((i) => show === 'all' || (show === 'used' ? used(i) : !used(i)))
+    .filter((i) => !pillar || i.pillarId === pillar)
+    .filter((i) => !q || `${i.title} ${i.text} ${i.format ?? ''} ${(i.tags ?? []).join(' ')}`.toLowerCase().includes(q))
+    .sort((a, b) => order[a.status]! - order[b.status]! || b.at.localeCompare(a.at))
+  const pillars = pillarsFor(ws, brandId)
+  const toolbar = (
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <label className="relative min-w-[220px] flex-1">
+        <span className="sr-only">{d.search}</span>
+        <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={d.search} className="h-10 w-full rounded-full border border-line-2 bg-glass-2 pl-9 pr-3 text-sm outline-none focus-visible:border-text" />
+      </label>
+      {pillars.length > 0 && (
+        <select aria-label={d.pillar} value={pillar} onChange={(e) => setPillar(e.target.value)} className="h-10 rounded-full border border-line-2 bg-glass-2 px-3 text-xs font-semibold">
+          <option value="">{t.pillars.all}</option>
+          {pillars.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+      )}
+      <div role="group" aria-label={d.tab} className="inline-flex rounded-full bg-well p-[3px]">
+        {(['open', 'used', 'all'] as const).map((k) => (
+          <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} className={cn('h-9 cursor-pointer rounded-full px-3.5 text-xs font-semibold', show === k ? 'bg-solid shadow-sm' : 'text-muted')}>
+            {d.show[k]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 
-  if (!ideas.length)
-    return (
+  return (
+    <div className="grid items-start gap-4 desk:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0">
+        {toolbar}
+        {all.length === 0 ? (
       <div className="grid justify-items-center gap-2 rounded-card border border-rim bg-glass px-6 py-[clamp(36px,6vw,72px)] text-center shadow-card">
         <span className="mb-2 grid size-16 place-items-center rounded-[20px] bg-butter text-[#16191d]">
           <Lightbulb size={30} aria-hidden />
@@ -53,10 +96,9 @@ export function IdeasList({ brandId, now }: { brandId: string | null; now: Date 
         <p className="text-[22px] font-bold tracking-[-0.02em]">{d.empty.title}</p>
         <p className="max-w-[380px] text-sm text-muted">{d.empty.text}</p>
       </div>
-    )
-
-  return (
-    <>
+        ) : ideas.length === 0 ? (
+          <p className="rounded-card border border-dashed border-line-2 p-6 text-center text-sm text-muted">{d.noMatch}</p>
+        ) : (
       <div role="list" aria-label={d.tab} className="grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] items-stretch gap-4 max-mobile:gap-3.5">
         {ideas.map((idea) => {
           const brand = ws.brands.find((b) => b.id === idea.brandId)
@@ -75,6 +117,25 @@ export function IdeasList({ brandId, now }: { brandId: string | null; now: Date 
               </header>
               <h3 className="text-lg font-bold leading-[1.3] tracking-[-0.01em]">{idea.title}</h3>
               <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted">{idea.text}</p>
+              {(idea.pillarId || idea.format || idea.tags?.length) && (
+                <p className="flex flex-wrap items-center gap-1.5 text-[12px]">
+                  {(() => {
+                    const pl = ws.pillars?.find((x) => x.id === idea.pillarId)
+                    return pl ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-px font-semibold">
+                        <PillarDot pillar={pl} />
+                        {pl.name}
+                      </span>
+                    ) : null
+                  })()}
+                  {idea.format && <span className="rounded-full bg-well px-2 py-px font-semibold">{idea.format}</span>}
+                  {idea.tags?.map((tag) => (
+                    <span key={tag} className="text-muted">
+                      #{tag}
+                    </span>
+                  ))}
+                </p>
+              )}
               {idea.link && (
                 <a href={idea.link} target="_blank" rel="noreferrer" className="truncate text-xs font-semibold underline underline-offset-4">
                   {idea.link}
@@ -117,6 +178,10 @@ export function IdeasList({ brandId, now }: { brandId: string | null; now: Date 
           )
         })}
       </div>
+        )}
+      </div>
+      <Sparks pillars={pillars} onUse={(x) => setSpark(x)} />
+      {spark && <IdeaDialog now={now} defaultBrand={brandId} prefill={{ title: spark.title, format: spark.format, pillarId: pillars.find((p) => p.name.toLowerCase() === (t.pillars.starterNames[spark.pillar] ?? '').toLowerCase())?.id }} onClose={() => setSpark(null)} />}
       {declining && (
         <DeclineDialog
           idea={declining}
@@ -130,7 +195,56 @@ export function IdeasList({ brandId, now }: { brandId: string | null; now: Date 
           }}
         />
       )}
-    </>
+    </div>
+  )
+}
+
+/** Idea sparks: prompts that work for most brands, by pillar; use one to start an idea. */
+function Sparks({ pillars, onUse }: { pillars: { id: string; name: string }[]; onUse: (x: { title: string; format: string; pillar: string }) => void }) {
+  const { t } = useI18n()
+  const k = t.collab.ideas.sparks
+  const [filter, setFilter] = useState('')
+  const [seed, setSeed] = useState(0)
+  const list = useMemo(() => {
+    const pool = k.list.filter(([p]) => !filter || p === filter)
+    let x = seed * 9301 + 49297
+    const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280)
+    return [...pool].sort(() => (seed ? rnd() - 0.5 : 0)).slice(0, 7)
+  }, [k.list, filter, seed])
+  void pillars
+  const keys = [...new Set(k.list.map(([p]) => p))]
+  return (
+    <aside aria-label={k.title} className="grid content-start gap-3 rounded-card border border-rim bg-glass p-4 shadow-card">
+      <div>
+        <h3 className="text-base font-semibold">{k.title}</h3>
+        <p className="text-2xs text-muted">{k.sub}</p>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {['', ...keys].map((p) => (
+          <button key={p || 'all'} type="button" aria-pressed={filter === p} onClick={() => setFilter(p)} className={cn('h-8 cursor-pointer rounded-full border px-3 text-2xs font-semibold', filter === p ? 'border-transparent bg-pill text-on-pill' : 'border-line-2 bg-glass-2')}>
+            {p ? t.pillars.starterNames[p] : k.all}
+          </button>
+        ))}
+      </div>
+      <ul className="grid gap-2">
+        {list.map(([p, title, format]) => (
+          <li key={title} className="flex items-center gap-2 rounded-[16px] border border-line bg-glass-2 p-2.5">
+            <span className="grid min-w-0 flex-1">
+              <b className="text-xs font-semibold leading-[1.35]">{title}</b>
+              <small className="text-[11.5px] text-muted">
+                {t.pillars.starterNames[p]} · {format}
+              </small>
+            </span>
+            <Button size="sm" variant="ghost" icon={Plus} onClick={() => onUse({ title, format, pillar: p })}>
+              {k.use}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <Button variant="ghost" icon={Shuffle} onClick={() => setSeed((n) => n + 1)}>
+        {k.shuffle}
+      </Button>
+    </aside>
   )
 }
 
@@ -171,7 +285,7 @@ const field = 'h-[46px] w-full min-w-0 rounded-[14px] border border-line-2 bg-gl
 const caption = 'px-0.5 text-2xs font-semibold text-muted'
 
 /** "Suggest an idea": open to anyone who sees a brand, clients included. */
-export function IdeaDialog({ now, defaultBrand, onClose }: { now: Date; defaultBrand: string | null; onClose: () => void }) {
+export function IdeaDialog({ now, defaultBrand, prefill, onClose }: { now: Date; defaultBrand: string | null; prefill?: { title?: string; text?: string; format?: string; pillarId?: string }; onClose: () => void }) {
   const { t } = useI18n()
   const d = t.collab.ideas
   const { ws, dispatch } = useWorkspace()
@@ -179,14 +293,17 @@ export function IdeaDialog({ now, defaultBrand, onClose }: { now: Date; defaultB
   const me = ws.currentUserId
   const brands = brandsFor(ws)
   const [brandId, setBrandId] = useState(defaultBrand && brands.some((b) => b.id === defaultBrand) ? defaultBrand : (brands[0]?.id ?? ''))
-  const [title, setTitle] = useState('')
-  const [text, setText] = useState('')
+  const [title, setTitle] = useState(prefill?.title ?? '')
+  const [text, setText] = useState(prefill?.text ?? '')
+  const [pillarId, setPillarId] = useState(prefill?.pillarId ?? '')
+  const [format, setFormat] = useState(prefill?.format ?? '')
+  const [tags, setTags] = useState('')
   const [wantedBy, setWantedBy] = useState('')
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
 
   const submit = () => {
-    if (!title.trim() || !text.trim() || !brandId) return setError(d.missing)
+    if (!title.trim() || !brandId) return setError(d.missing)
     const at = now.getTime()
     const idea: Idea = {
       id: `idea-${at.toString(36)}`,
@@ -198,6 +315,9 @@ export function IdeaDialog({ now, defaultBrand, onClose }: { now: Date; defaultB
       status: 'new',
       ...(wantedBy && { wantedBy }),
       ...(link.trim() && { link: link.trim() }),
+      ...(pillarId && { pillarId }),
+      ...(format.trim() && { format: format.trim().slice(0, 40) }),
+      ...(tags.trim() && { tags: [...new Set(tags.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean))].slice(0, 8) }),
     }
     dispatch({ type: 'saveIdea', idea })
     dispatch({ type: 'notify', notices: ideaNotices(ws, me, brandId, idea.title, at) })
@@ -250,6 +370,32 @@ export function IdeaDialog({ now, defaultBrand, onClose }: { now: Date; defaultB
           rows={4}
           className="w-full resize-y rounded-[14px] border border-line-2 bg-glass-2 px-3 py-2.5 text-sm text-text outline-none focus-visible:border-text"
         />
+      </label>
+      <div className="grid grid-cols-2 gap-3 max-mobile:grid-cols-1">
+        <label className="grid gap-1.5">
+          <span className={caption}>{d.pillar}</span>
+          <select value={pillarId} onChange={(e) => setPillarId(e.target.value)} className={field}>
+            <option value="">{t.pillars.none}</option>
+            {pillarsFor(ws, brandId).map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1.5">
+          <span className={caption}>{d.format}</span>
+          <input list="idea-formats" value={format} onChange={(e) => setFormat(e.target.value)} className={field} />
+          <datalist id="idea-formats">
+            {t.compose.editor.contentTypes.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+        </label>
+      </div>
+      <label className="grid gap-1.5">
+        <span className={caption}>{d.tags}</span>
+        <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder={d.tagsHint} className={field} />
       </label>
       <div className="grid grid-cols-2 gap-3 max-mobile:grid-cols-1">
         <label className="grid gap-1.5">

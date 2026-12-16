@@ -370,6 +370,10 @@ export interface Idea {
   reply?: string
   /** The post made from it. */
   postId?: string
+  /** Its content pillar, the format it suits ("Reels", "Carousel"…) and free tags ("quick win"). */
+  pillarId?: string
+  format?: string
+  tags?: string[]
 }
 
 /** A date for the editorial calendar that the team added (the built-in ones are in observances.ts). */

@@ -3,6 +3,7 @@ import { LucideProvider } from 'lucide-react'
 import { CloudOff, Wifi } from 'lucide-react'
 import { AuthGate, Unreachable } from './components/auth/AuthGate'
 import { AppFrame, Dock, Mesh, MobileNav, TopBar } from './components/AppShell'
+import { IdeaDialog } from './components/collab/Ideas'
 import { Card } from './components/ui'
 import { ShortcutsDrawer } from './components/Drawer'
 import type { ThemePref } from './components/shell/Account'
@@ -153,6 +154,7 @@ function Shell() {
   const hash = useHash()
   const { theme, pref, setPref, toggle: toggleTheme } = useTheme()
   const [finder, setFinder] = useState(false)
+  const [capture, setCapture] = useState(false)
   const [shortcuts, setShortcuts] = useState(false)
 
   // ⌘K / Ctrl+K anywhere; elsewhere single keys, not while typing or with a dialog open, and not when a page already used the key.
@@ -226,7 +228,7 @@ function Shell() {
     <>
       <Mesh />
       <AppFrame>
-        <TopBar tabs={tabs} activeTab={routeId} user={model.user} now={now} theme={pref} onTheme={setPref} onSearch={() => setFinder(true)} onShortcuts={() => setShortcuts(true)} />
+        <TopBar tabs={tabs} activeTab={routeId} user={model.user} now={now} theme={pref} onTheme={setPref} onSearch={() => setFinder(true)} onShortcuts={() => setShortcuts(true)} onIdea={() => setCapture(true)} />
         <main id="main" className="relative">
           {routeId === 'overview' ? (
             <Overview model={model} now={now} />
@@ -286,6 +288,7 @@ function Shell() {
       />
       <PostDrawerHost id={openPost} now={now} onClose={() => setOpenPost(null)} />
       <Finder open={finder} onClose={() => setFinder(false)} onOpenPost={setOpenPost} />
+      {capture && <IdeaDialog now={now} defaultBrand={null} onClose={() => setCapture(false)} />}
       <ShortcutsDrawer open={shortcuts} onClose={() => setShortcuts(false)} />
     </>
   )

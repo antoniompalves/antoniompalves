@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
+  Lightbulb,
   CalendarDays,
   ChartNoAxesColumn,
   TrendingUp,
@@ -67,9 +68,10 @@ interface TopBarProps {
   onTheme: (t: ThemePref) => void
   onSearch: () => void
   onShortcuts: () => void
+  onIdea?: () => void
 }
 
-export function TopBar({ tabs, activeTab, user, now, theme, onTheme, onSearch, onShortcuts }: TopBarProps) {
+export function TopBar({ tabs, activeTab, user, now, theme, onTheme, onSearch, onShortcuts, onIdea }: TopBarProps) {
   const { t } = useI18n()
   const trackRef = useRef<HTMLDivElement>(null)
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
@@ -148,6 +150,11 @@ export function TopBar({ tabs, activeTab, user, now, theme, onTheme, onSearch, o
         >
           <Search size={20} aria-hidden />
         </button>
+        {onIdea && (
+          <button type="button" aria-label={t.collab.ideas.capture} title={t.collab.ideas.capture} onClick={onIdea} className="inline-grid size-[46px] cursor-pointer place-items-center rounded-full border border-rim bg-glass-2 pointer-coarse:size-11">
+            <Lightbulb size={20} aria-hidden />
+          </button>
+        )}
         <BrandSwitcher />
         <Notifications now={now} />
         <AccountButton user={user} theme={theme} onTheme={onTheme} onShortcuts={onShortcuts} />
