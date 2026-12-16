@@ -75,6 +75,14 @@ test('the client signs off, ideas, notes and presence', async () => {
     assert.equal((await act(kim, { type: 'saveKeyDate', date: { id: 'k1', date: '2026-12-01', yearly: false, name: 'X', brandId: null } })).status, 403)
     assert.equal((await act(ana, { type: 'saveKeyDate', date: { id: 'k1', date: '2026-12-01', yearly: false, name: 'X', brandId: null } })).status, 200)
 
+    // Work sessions (timetable) are the team's; clients can't add them.
+    const session = { id: 'ws1', brandId: 'cafe', kind: 'shoot', title: 'Film reels', start: '2026-11-03T09:00:00.000Z', end: '2026-11-03T10:00:00.000Z', by: 'ana' }
+    assert.equal((await act(kim, { type: 'saveSession', session })).status, 403)
+    assert.equal((await act(ana, { type: 'saveSession', session })).status, 200)
+    shared = (await ana.get('/api/workspace')).body.ws as Workspace
+    assert.equal(shared.sessions?.[0]?.title, 'Film reels')
+    assert.equal((await act(ana, { type: 'deleteSession', id: 'ws1' })).status, 200)
+
     // Presence: who is where, live.
     const live = await kim.stream()
     await live.until(2)

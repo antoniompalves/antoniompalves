@@ -13,12 +13,13 @@ social network is connected and nothing is posted automatically.
 
 | | Connected | Planner |
 |---|---|---|
-| Inbox, Analytics, Listening | shown | hidden, and their links open the overview |
+| Inbox, Listening | shown | hidden, and their links open the overview |
+| Analytics | shown | shown, from the posts' numbers; no websites section |
 | Channels | connections, tokens, health | **Profiles**: each brand's handles and links, added by hand |
 | Composer | Schedule, Publish now | Schedule only |
 | Post drawer | Publish now, metrics | **Mark as published** (with an optional link), **Copy text**, a "post it by hand" note |
 | Overview | audience, reach, inbox | to post today, awaiting approval, new ideas; a **To post** card (approved posts due within 24 hours, plus late ones) |
-| Media uploads | original kept until published | only the light copy (≤ 100 KB, or a video's cover) |
+| Media uploads | original kept until published | only the light reference copy (≤ 960 px, ~40 KB, or a video's cover) |
 
 Planner mode also hides warnings about connections: no "reconnect" prompts and
 no posts "failed to publish". A post marked as published still needs the
@@ -80,3 +81,60 @@ On the calendar you can:
 - filter by pillar.
 
 The weekly plan shows each post's pillar too.
+
+## Board
+
+Calendar → **Board** shows every post by stage: ideas, draft, awaiting
+approval, changes asked, scheduled and published (the last 30 days). Drag a
+card to another column, or use its "Move to" menu. A move goes through the same
+sign-off steps as the post drawer: a post that needs approval can't jump
+straight to scheduled, only someone who may approve can approve, and a brand
+with client approval waits for its client. Dropping on "published" in planner
+mode opens "Mark as published" for the link.
+
+## Campaigns
+
+`#/campaigns` lists each campaign with its goal, audience, dates, a progress
+stripe (one segment per post, coloured by stage) and its networks. **Brief**
+opens the campaign brief to copy for whoever makes the content; **Posts**
+opens the calendar filtered to it; **+ Post** opens the composer with the
+campaign and its brand already set.
+
+## Idea bank
+
+Approvals → **Ideas** has a search (title, text, format, tags), a pillar filter
+and Open / Used / All. Ideas carry a pillar, a format and tags. **Idea sparks**
+(the side panel) are starting points by pillar: **Use** opens a new idea with it
+filled in, **Shuffle** shows others. The light-bulb button in the top bar
+captures an idea from any page. "Write the post" carries the idea's text,
+pillar and format into the composer.
+
+## Weekly goal and timetable
+
+**Weekly goal** (calendar side panel): for each brand, how many posts a week
+each network should get (set by owners/admins with "Set goals"), against what is
+planned that week. Missing posts show as **open slots** — free days ahead — and
+each opens the composer for that brand, network and day.
+
+Calendar → **Timetable** is the week by the hour: posts at their times and
+**work sessions** (shoot, edit, write, plan, other) set aside to make them.
+Click an empty hour to add one; drag a session to move it (it keeps its length);
+click it to edit, link it to a post, mark it done or delete it. Clients don't
+see the "add" slots and can't change sessions.
+
+## Repurpose and batch
+
+From a post's drawer, **Repurpose** shows the brand's networks by format; each
+tick becomes a draft with the same copy and media in that network and format,
+spread over the days you pick (`repurposedFrom` keeps the link to the original).
+
+**Batch** (calendar header) is a sheet of rows — day, time, brand, network,
+type, pillar, copy — that become drafts in one go. "Spread dates" spaces the
+rows every 1, 2, 3 or 7 days from the first row's day.
+
+## Analytics in planner mode
+
+Analytics is shown in planner mode too, from the numbers read from each post's
+link or typed in. Two cards rank **reach by pillar** and **reach by content
+type** (posts, total and average reach, engagement). The websites (Google
+Analytics) section stays hidden in planner mode.
