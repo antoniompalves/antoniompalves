@@ -98,14 +98,14 @@ export function createStats(deps: StatsDeps) {
       } else {
         const p = postOf.get(r.id)
         if (!p) continue
-        posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day: r.day, views: d.views, engagements: eng(d) })
+        posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day: r.day, views: d.views, engagements: eng(d), reach: d.reach, shares: d.shares, saves: d.saves })
       }
     }
     // Numbers typed in by hand count too, on the day they were logged.
     for (const p of ws.posts)
       if (p.liveStats?.source === 'manual' && !p.liveStats.error) {
         const day = p.liveStats.at.slice(0, 10)
-        if (!posts.some((x) => x.postId === p.id && x.day === day)) posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day, views: p.liveStats.views, engagements: eng(p.liveStats) })
+        if (!posts.some((x) => x.postId === p.id && x.day === day)) posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day, views: p.liveStats.views, engagements: eng(p.liveStats), reach: p.liveStats.reach, shares: p.liveStats.shares, saves: p.liveStats.saves })
       }
     // Nothing recorded yet (a new or sample workspace): leave its history as it is.
     if (!followers.length && !posts.length) return false

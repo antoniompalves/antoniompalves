@@ -99,8 +99,9 @@ test('monthly values from what the server recorded', () => {
       { channelId: 'c1', day: '2026-12-15', followers: 39002 },
     ],
     [
-      { postId: 'p', brandId: 'pm', network: 'instagram', day: '2026-11-29', views: 1000, engagements: 40 },
-      { postId: 'p', brandId: 'pm', network: 'instagram', day: '2026-12-01', views: 1600, engagements: 70 },
+      { postId: 'p', brandId: 'pm', network: 'instagram', day: '2026-11-29', views: 1000, engagements: 40, reach: 700, shares: 5, saves: 3 },
+      { postId: 'p', brandId: 'pm', network: 'instagram', day: '2026-12-01', views: 1600, engagements: 70, reach: 1100, shares: 9, saves: 4 },
+      { postId: 'q', brandId: 'pm', network: 'tiktok', day: '2026-12-02', views: 5000, shares: 40 },
     ],
   )
   assert.equal(m.get('pm|instagram.followers|2026-11'), 38973)
@@ -108,6 +109,11 @@ test('monthly values from what the server recorded', () => {
   assert.equal(m.get('pm|instagram.views|2026-11'), 1000)
   assert.equal(m.get('pm|instagram.views|2026-12'), 600)
   assert.equal(m.get('pm|instagram.interactions|2026-12'), 30)
+  assert.equal(m.get('pm|instagram.reach|2026-11'), 700)
+  assert.equal(m.get('pm|instagram.reach|2026-12'), 400)
+  assert.equal(m.get('pm|instagram.shares|2026-12'), 4)
+  assert.equal(m.get('pm|instagram.saves|2026-12'), 1)
+  assert.equal(m.get('pm|tiktok.shares|2026-12'), 40)
 })
 
 test('the server fills metrics, keeps what was typed, and clients only look', async () => {

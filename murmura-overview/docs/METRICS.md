@@ -61,9 +61,16 @@ revenue, average order and conversion rate.
   `%` columns and the "Total" are ignored. Names such as "Instagram - Plays
   (x)" or "Youtube (Subscritores)" are recognised, and unknown names become
   metrics of their own.
-- **Filled by the server**: followers, views and interactions, from what it
-  records each day ([STATS.md](STATS.md)). The server never writes over a
-  value that was typed in or pasted.
+- **Filled by the server**, from what it records each day
+  ([STATS.md](STATS.md)):
+  - followers;
+  - views, interactions, reach, shares & sends, and saves. These are the
+    growth in that month of the numbers read from each post's link.
+
+  Reach is the sum of the posts' reach, as the networks' own post reports add
+  it up. The networks give reach for Instagram and Facebook; shares for
+  Instagram, Facebook, Threads and TikTok; saves for Instagram. The server
+  never writes over a value that was typed in or pasted.
 
 ## Alerts
 

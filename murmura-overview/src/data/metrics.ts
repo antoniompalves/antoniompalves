@@ -56,7 +56,7 @@ export interface CatalogEntry {
   /** Part of the recommended set for a brand on this network. */
   core?: boolean
   /** What the server fills it from, when it can. */
-  auto?: 'followers' | 'views' | 'interactions'
+  auto?: 'followers' | 'views' | 'interactions' | 'reach' | 'shares' | 'saves'
   derive?: Derivation
 }
 
@@ -115,7 +115,7 @@ function networkEntry(net: NetworkId, type: MetricType, core: boolean): CatalogE
     : type === 'engagementRate' ? { op: 'ratio', num: `${net}.interactions`, den: [`${net}.reach`, `${net}.views`], scale: 100 }
     : type === 'posts' ? { op: 'posts', network: net }
     : undefined
-  const auto = type === 'followers' || type === 'subscribers' ? 'followers' : type === 'views' ? 'views' : type === 'interactions' ? 'interactions' : undefined
+  const auto = type === 'followers' || type === 'subscribers' ? 'followers' : type === 'views' || type === 'interactions' || type === 'reach' || type === 'shares' || type === 'saves' ? type : undefined
   return { key, source: net, type, ...TYPE[type], ...(core && { core }), ...(auto && { auto }), ...(derive && { derive }) }
 }
 
@@ -295,17 +295,25 @@ export function autoMonthly(channels: Channel[], followers: FollowerDay[], posts
   }
   const byPost = new Map<string, PostDay[]>()
   for (const r of posts) byPost.set(r.postId, [...(byPost.get(r.postId) ?? []), r])
+  // Each post's running totals grow day by day; a month gets what they grew in it.
+  // Reach is the sum of the posts' reach (accounts reached by each post), as the networks' own monthly post reports add it up.
+  const FIELDS = [
+    ['views', 'views'],
+    ['interactions', 'engagements'],
+    ['reach', 'reach'],
+    ['shares', 'shares'],
+    ['saves', 'saves'],
+  ] as const
   for (const rows of byPost.values()) {
     rows.sort((a, b) => a.day.localeCompare(b.day))
-    let views = 0
-    let eng = 0
+    const last: Record<string, number> = {}
     for (const r of rows) {
-      const dv = r.views !== undefined ? Math.max(0, r.views - views) : 0
-      const de = r.engagements !== undefined ? Math.max(0, r.engagements - eng) : 0
-      if (r.views !== undefined) views = r.views
-      if (r.engagements !== undefined) eng = r.engagements
       const month = r.day.slice(0, 7)
-      for (const [what, d] of [['views', dv], ['interactions', de]] as const) {
+      for (const [what, field] of FIELDS) {
+        const now = r[field]
+        if (now === undefined) continue
+        const d = Math.max(0, now - (last[field] ?? 0))
+        last[field] = now
         const entry = CATALOG.find((c) => c.source === r.network && c.auto === what)
         if (entry && d) out.set(`${r.brandId}|${entry.key}|${month}`, (out.get(`${r.brandId}|${entry.key}|${month}`) ?? 0) + d)
       }

@@ -31,6 +31,9 @@ export interface PostDay {
   day: string
   views?: number
   engagements?: number
+  reach?: number
+  shares?: number
+  saves?: number
 }
 
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10)
