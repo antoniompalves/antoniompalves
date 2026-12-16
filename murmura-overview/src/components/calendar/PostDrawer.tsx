@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ClipboardCopy, Clock, Copy, Hand, Leaf, MessageSquare, PenLine, Recycle, Repeat, Send, ShieldCheck, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ClipboardCopy, Clock, Copy, Hand, Layers, Leaf, MessageSquare, PenLine, Recycle, Repeat, Send, ShieldCheck, Trash2, TriangleAlert, X } from 'lucide-react'
 import { PostNotes } from '../collab/Notes'
 import { PostStatsPanel } from '../collab/LiveStats'
 import { MarkPublishedDialog, useCopyText } from '../collab/Planner'
 import { RecycleDialog } from '../collab/Recycle'
+import { RepurposeDialog } from './Repurpose'
+import { can } from '../../data/access'
 import { useToast } from '../Toast'
 import { isPlanner } from '../../data/planner'
 import { clientsOf, mayGoOut, needsClient, stageOf } from '../../data/workflow'
@@ -39,6 +41,7 @@ export function PostDrawer({ post, brand, author, now, onClose, onPublish, onDup
   const ref = useRef<HTMLDialogElement>(null)
   const [network, setNetwork] = useState<NetworkId | null>(null)
   const [recycling, setRecycling] = useState(false)
+  const [repurposing, setRepurposing] = useState(false)
   const [marking, setMarking] = useState(false)
   const planner = isPlanner(all)
   const copy = useCopyText()
@@ -194,12 +197,14 @@ export function PostDrawer({ post, brand, author, now, onClose, onPublish, onDup
             )}
             <span className="flex-1" />
             {planner && <IconButton label={t.planner.copyText} icon={ClipboardCopy} onClick={() => copy(post)} />}
+            {can(all, all.currentUserId, 'post.create') && <IconButton label={t.repurpose.open} icon={Layers} onClick={() => setRepurposing(true)} />}
             <IconButton label={t.drawer.duplicate} icon={Copy} onClick={() => onDuplicate(post.id)} />
             <IconButton label={t.drawer.delete} icon={Trash2} onClick={() => onDelete(post.id)} />
           </footer>
         </div>
       )}
       {recycling && post && <RecycleDialog post={post} now={now} onClose={() => setRecycling(false)} />}
+      {repurposing && post && <RepurposeDialog post={post} now={now} onClose={() => setRepurposing(false)} />}
       <MarkPublishedDialog post={marking ? post : null} onClose={() => setMarking(false)} onDone={onPublish} />
     </dialog>
   )

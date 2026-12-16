@@ -344,6 +344,8 @@ export interface Post {
   repeat?: RepeatRule
   /** Copied from this published post (evergreen recycling). */
   recycledFrom?: string
+  /** Made from this post in another network or format (repurposing). */
+  repurposedFrom?: string
   /** Evergreen: worth posting again; alternative texts to rotate through. */
   evergreen?: { variations: string[]; lastAt?: ISODate }
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, CalendarHeart, ChevronDown, ChevronLeft, ChevronRight, Flag, LayoutGrid, Plus, Send, Shapes, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { CalendarDays, CalendarHeart, ChevronDown, ChevronLeft, ChevronRight, Flag, LayoutGrid, Plus, Rows3, Send, Shapes, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { PageTitle, Stat } from '../components/PageHead'
 import { useToast } from '../components/Toast'
 import { usePostActions } from '../components/usePostActions'
@@ -11,6 +11,7 @@ import { BoardView } from '../components/calendar/BoardView'
 import { ColourBy, PillarsDialog, editsPillars } from '../components/collab/Pillars'
 import { GoalCard } from '../components/calendar/Goals'
 import { TimetableView } from '../components/calendar/Timetable'
+import { BatchDialog } from '../components/calendar/Repurpose'
 import { ListView } from '../components/calendar/ListView'
 import { MonthView } from '../components/calendar/MonthView'
 import { PostDrawer } from '../components/calendar/PostDrawer'
@@ -57,6 +58,7 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
   const [view, setView] = useState<CalendarView>('week')
   const [colourBy, setColourBy] = useState<'status' | 'pillar'>(() => (loadSetting('calendar-colour') === 'pillar' ? 'pillar' : 'status'))
   const [pillarsOpen, setPillarsOpen] = useState(false)
+  const [batchOpen, setBatchOpen] = useState(false)
   const [anchor, setAnchor] = useState(() => {
     const c = ws.campaigns.find((x) => x.id === new URLSearchParams(hash.split('?')[1] ?? '').get('campaign'))
     return c ? fromKey(c.start) : startOfDay(now)
@@ -162,6 +164,11 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
               {t.pillars.manage}
             </Button>
           )}
+          {can(ws, ws.currentUserId, 'post.create') && (
+            <Button variant="ghost" icon={Rows3} onClick={() => setBatchOpen(true)}>
+              {t.batch.open}
+            </Button>
+          )}
           <Button icon={Plus} href="#/compose">
             {t.common.newPost}
           </Button>
@@ -170,6 +177,7 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
 
       <FilterBar filters={filters} setFilters={setFilters} campaigns={ws.campaigns} brandName={(id) => brands.get(id)?.name ?? ''} showDates={showDates} setShowDates={setShowDates} />
       {pillarsOpen && <PillarsDialog onClose={() => setPillarsOpen(false)} />}
+      {batchOpen && <BatchDialog now={now} onClose={() => setBatchOpen(false)} />}
 
       <div className={cn('grid items-start gap-4', view === 'plan' || view === 'board' ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_300px] min-[1500px]:grid-cols-[minmax(0,1fr)_330px] max-desk:grid-cols-1')}>
         <section
