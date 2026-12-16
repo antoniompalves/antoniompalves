@@ -34,6 +34,7 @@ import { Creators } from './pages/Creators'
 import { Inbox } from './pages/Inbox'
 import { Listening } from './pages/Listening'
 import { Metrics } from './pages/Metrics'
+import { Campaigns } from './pages/Campaigns'
 import { Overview } from './pages/Overview'
 
 type Theme = 'light' | 'dark'
@@ -230,7 +231,7 @@ function Shell() {
           {routeId === 'overview' ? (
             <Overview model={model} now={now} />
           ) : routeId === 'calendar' ? (
-            <Calendar now={now} />
+            <Calendar now={now} hash={hash} />
           ) : routeId === 'inbox' ? (
             <Inbox now={now} hash={hash} />
           ) : routeId === 'analytics' ? (
@@ -245,6 +246,8 @@ function Shell() {
             <Listening now={now} />
           ) : routeId === 'channels' ? (
             <Channels now={now} hash={hash} />
+          ) : routeId === 'campaigns' ? (
+            <Campaigns now={now} />
           ) : routeId === 'creators' ? (
             <Creators now={now} />
           ) : (

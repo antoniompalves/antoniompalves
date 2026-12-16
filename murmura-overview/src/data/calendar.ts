@@ -81,7 +81,7 @@ export function campaignOf(p: Post, campaigns: Campaign[]) {
 export function matchesFilters(p: Post, f: Filters, campaigns: Campaign[]) {
   if (f.networks.length && !p.networks.some((n) => f.networks.includes(n))) return false
   if (f.statuses.length && !f.statuses.includes(statusGroup(p.status))) return false
-  if (f.campaignId && campaignOf(p, campaigns)?.id !== f.campaignId) return false
+  if (f.campaignId && p.campaignId !== f.campaignId && (p.campaignId || campaignOf(p, campaigns)?.id !== f.campaignId)) return false
   if (f.pillarId && p.pillarId !== f.pillarId) return false
   return true
 }

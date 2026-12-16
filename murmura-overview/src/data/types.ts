@@ -92,6 +92,10 @@ export interface Campaign {
   /** Inclusive day range, YYYY-MM-DD. */
   start: string
   end: string
+  /** What it should achieve ("Sell 300 cookie boxes"), who for, and the brief for the team. */
+  goal?: string
+  audience?: string
+  brief?: string
 }
 
 export interface TeamMember {

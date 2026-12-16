@@ -48,15 +48,20 @@ const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x
  * per-network load) on the right. Posts can be dragged between slots and
  * days, nudged with Alt + arrows, and opened in a preview drawer.
  */
-export function Calendar({ now }: { now: Date }) {
+export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
   const { ws, undoable } = useWorkspace()
   const toast = useToast()
   const { t } = useI18n()
   const [view, setView] = useState<CalendarView>('week')
   const [colourBy, setColourBy] = useState<'status' | 'pillar'>(() => (loadSetting('calendar-colour') === 'pillar' ? 'pillar' : 'status'))
   const [pillarsOpen, setPillarsOpen] = useState(false)
-  const [anchor, setAnchor] = useState(() => startOfDay(now))
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [anchor, setAnchor] = useState(() => {
+    const c = ws.campaigns.find((x) => x.id === new URLSearchParams(hash.split('?')[1] ?? '').get('campaign'))
+    return c ? fromKey(c.start) : startOfDay(now)
+  })
+  // From a campaign's "Posts": that campaign filtered, as a list.
+  const askedCampaign = new URLSearchParams(hash.split('?')[1] ?? '').get('campaign')
+  const [filters, setFilters] = useState<Filters>(() => (askedCampaign ? { ...NO_FILTERS, campaignId: askedCampaign } : NO_FILTERS))
   const [heat, setHeat] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [landedId, setLandedId] = useState<string | null>(null)
