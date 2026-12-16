@@ -81,15 +81,19 @@ export function createStats(deps: StatsDeps) {
   /** Each Instagram and Facebook profile's whole months, from Meta's account insights (account.ts). */
   async function readMonths(months: string[]) {
     let read = 0
-    for (const c of deps.hub.ws!.channels) {
-      if (c.network !== 'instagram' && c.network !== 'facebook') continue
-      for (const month of months) {
-        const n = await readAccountMonth(c, month, context())
-        if (!n) continue
-        await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'month', id: c.id, day: month, data: JSON.stringify(n) })
-        read++
-      }
-    }
+    // Profiles side by side, each one's months in turn (gentle on Meta's limits, quick enough for a dozen).
+    await Promise.all(
+      deps.hub.ws!.channels
+        .filter((c) => c.network === 'instagram' || c.network === 'facebook')
+        .map(async (c) => {
+          for (const month of months) {
+            const n = await readAccountMonth(c, month, context())
+            if (!n) continue
+            await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'month', id: c.id, day: month, data: JSON.stringify(n) })
+            read++
+          }
+        }),
+    )
     return read
   }
 
@@ -125,16 +129,54 @@ export function createStats(deps: StatsDeps) {
       })
     }
     if (actions.length) await deps.hub.apply(SYSTEM, actions)
-    return actions.length
+    return actions.filter((a) => a.type === 'saveMetric' && a.def.id.endsWith(`-${stamp}`)).length
   }
 
-  /** The Meta card's last problems (planner mode): what Meta refused in the latest reads. */
-  async function keepIssues() {
+  /** The Meta card's state (planner mode): reading or not, the last read's summary and what Meta refused in it. */
+  async function metaState(patch: Partial<NonNullable<Workspace['settings']['metaRead']>>) {
+    await deps.hub.sync()
     const mr = deps.hub.ws?.settings.metaRead
-    if (!mr) return
+    if (mr) await deps.hub.apply(SYSTEM, [{ type: 'settings', patch: { metaRead: { ...mr, ...patch } } }])
+  }
+  async function keepIssues(summary: { months?: number; metrics?: number } = {}) {
     const next = [...new Set(issues)].slice(-8)
     issues = []
-    if (JSON.stringify(next) !== JSON.stringify(mr.issues ?? [])) await deps.hub.apply(SYSTEM, [{ type: 'settings', patch: { metaRead: { ...mr, issues: next, checkedAt: new Date(deps.now()).toISOString() } } }])
+    await metaState({ issues: next, checkedAt: new Date(deps.now()).toISOString(), reading: false, ...summary })
+  }
+
+  let metaBusy = false
+  /**
+   * Everything Meta gives for the profiles, now: followers, the metrics to
+   * add to each brand's list (first, so they show straight away), then a
+   * year of whole months, newest first, rebuilding as it goes.
+   */
+  async function metaNow(monthsCount = 13) {
+    if (metaBusy) return false
+    metaBusy = true
+    try {
+      await deps.hub.sync()
+      await metaState({ reading: true })
+      const day = new Date(deps.now()).toISOString().slice(0, 10)
+      for (const c of deps.hub.ws!.channels.filter((x) => x.network === 'instagram' || x.network === 'facebook')) {
+        const got = await readFollowers(c, context()).catch((e) => (report(`${c.network} ${c.handle}: ${(e as Error).message}`), null))
+        if (got) await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'channel', id: c.id, day, data: JSON.stringify({ followers: got.count, source: got.source, at: new Date(deps.now()).toISOString() }) })
+      }
+      const metrics = await addMetaMetrics()
+      let months = 0
+      const all = monthsBack(monthsCount)
+      for (let i = 0; i < all.length; i += 3) {
+        months += await readMonths(all.slice(i, i + 3)).catch((e) => (report(`months: ${(e as Error).message}`), 0))
+        await rebuild()
+      }
+      await keepIssues({ months, metrics })
+      return true
+    } catch (e) {
+      report((e as Error).message)
+      await keepIssues().catch(() => undefined)
+      return false
+    } finally {
+      metaBusy = false
+    }
   }
 
   async function snapshot(t: Target, s: LiveStats) {
@@ -246,7 +288,7 @@ export function createStats(deps: StatsDeps) {
     await readMonths(monthsBack(2)).catch((e) => report(`months: ${(e as Error).message}`))
     await addMetaMetrics()
     await rebuild()
-    await keepIssues()
+    if (deps.hub.ws?.settings.metaRead) await keepIssues()
     return read
   }
 
@@ -256,6 +298,8 @@ export function createStats(deps: StatsDeps) {
    * error, whatever its age (insights stay readable for older posts too).
    */
   async function readNow(networks: NetworkId[]) {
+    // The whole months first: they're what the reports need, and quick.
+    if (networks.includes('instagram') || networks.includes('facebook')) await metaNow()
     await deps.hub.sync()
     const day = new Date(deps.now()).toISOString().slice(0, 10)
     for (const c of deps.hub.ws!.channels.filter((x) => networks.includes(x.network))) {
@@ -268,11 +312,7 @@ export function createStats(deps: StatsDeps) {
     const actions: WorkspaceAction[] = []
     for (const t of todo) actions.push({ type: 'liveStats', kind: t.kind, id: t.id, stats: await read({ ...t, prev: undefined }) })
     if (actions.length) await deps.hub.apply(SYSTEM, actions)
-    // A year of whole months, and the metrics they fill on each brand's list.
-    await readMonths(monthsBack(13)).catch((e) => report(`months: ${(e as Error).message}`))
-    await addMetaMetrics()
     await rebuild()
-    await keepIssues()
     return todo.length
   }
 
@@ -323,7 +363,7 @@ export function createStats(deps: StatsDeps) {
     return rows.map((r) => ({ day: r.day, ...(JSON.parse(r.data) as Omit<LiveStats, 'at' | 'source'>) }))
   }
 
-  return { tick, refresh, history, rebuild, channelsDaily, logFollowers, readNow, readMonths, addMetaMetrics }
+  return { tick, refresh, history, rebuild, channelsDaily, logFollowers, readNow, readMonths, addMetaMetrics, metaNow, isReadingMeta: () => metaBusy }
 }
 
 export type Stats = ReturnType<typeof createStats>

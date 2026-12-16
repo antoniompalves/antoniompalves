@@ -566,6 +566,10 @@ export interface MetaRead {
   /** What Meta refused in the latest reads (a missing permission, a retired metric…). */
   issues?: string[]
   checkedAt?: string
+  /** A read in progress, and what the last one brought: months read, metrics added to the brands' lists. */
+  reading?: boolean
+  months?: number
+  metrics?: number
 }
 
 export interface WorkspaceSettings {

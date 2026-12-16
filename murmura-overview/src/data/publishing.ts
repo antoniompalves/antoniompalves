@@ -137,6 +137,8 @@ export interface PublishRejection {
 export interface PublisherHealth {
   ok: true
   version: number
+  /** The installed Kataru version ("2.4.0"). */
+  app?: string
   /** Which sign-ins have credentials on the server. */
   providers: Record<PublishProvider, boolean>
   /** KATARU_MODE=planner: nothing publishes, no network can be connected. */

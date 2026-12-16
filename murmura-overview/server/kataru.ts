@@ -119,6 +119,12 @@ export async function createKataru(config: Config, deps: KataruDeps) {
   statsTimer.unref?.()
   const firstStats = setTimeout(() => void stats.tick(), 60_000)
   firstStats.unref?.()
+  // Meta connected but its full read never finished (an update, or the process stopped mid-read): do it now.
+  const metaCatchUp = setTimeout(() => {
+    const mr = hub.ws?.settings.metaRead
+    if (mr && (mr.reading || mr.months === undefined)) void stats.metaNow()
+  }, 20_000)
+  metaCatchUp.unref?.()
 
   /**
    * Planner mode, after a Meta sign-in or sign-out: tells everyone which
@@ -978,6 +984,15 @@ export async function createKataru(config: Config, deps: KataruDeps) {
         return send(res, 200, { ok: true })
       }
     }
+    // "Read now" on the Meta card: starts in the background (a year of months takes a minute); the card follows through the live sync.
+    if (is('POST', '/stats/meta')) {
+      const m_ = await me(req)
+      if (!can(m_.ws, m_.member.id, 'channels.manage') && !can(m_.ws, m_.member.id, 'analytics.view')) throw new HttpError(403, 'forbidden', "Your role can't read numbers")
+      if (!hub.ws?.settings.metaRead) throw new HttpError(409, 'not_connected', 'Connect Meta first')
+      await guard('stats:meta', 6, 60 * MIN)
+      if (!stats.isReadingMeta()) void stats.metaNow()
+      return send(res, 202, { ok: true })
+    }
     m = r.match(/^\/stats\/channel\/([\w:.-]{1,100})$/)
     if (m) {
       const m_ = await me(req)
@@ -1052,6 +1067,7 @@ export async function createKataru(config: Config, deps: KataruDeps) {
       clearTimeout(firstDaily)
       clearInterval(statsTimer)
       clearTimeout(firstStats)
+      clearTimeout(metaCatchUp)
       await hub.close()
     },
     sessionHash,

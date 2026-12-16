@@ -2887,6 +2887,10 @@ export const ptPT: Messages = {
     waitingStat: 'À espera de aprovação',
     ideasStat: 'Ideias novas',
     metaRead: {
+      readNow: 'Ler agora',
+      reading: 'A ler os números da Meta… (um a dois minutos)',
+      neverRead: 'Ainda sem leitura completa. Carregue em «Ler agora».',
+      lastRead: (when: string, months: number, metrics: number) => `Última leitura ${when}: ${months} ${months === 1 ? 'mês lido' : 'meses lidos'}${metrics ? ` · ${metrics} métricas acrescentadas às marcas` : ''}`,
       issues: (n: number) => (n === 1 ? '1 aviso da Meta na última leitura' : `${n} avisos da Meta na última leitura`),
       title: 'Números do Instagram e do Facebook',
       on: 'Ligado · só leitura',

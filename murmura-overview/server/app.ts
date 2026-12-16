@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ConnectMessage, PublishAccount, PublishJob, PublishProvider, PublishRejection, PublishRequest, PublisherHealth } from '../src/data/publishing.ts'
 import { configured } from './config.ts'
@@ -20,6 +22,15 @@ import type { Kataru } from './kataru.ts'
 import type { Permission } from '../src/data/types.ts'
 
 export const API_VERSION = 1
+
+/** The installed version (package.json next to the app, as on cPanel), shown by /health so an update can be checked from outside. */
+const APP_VERSION = (() => {
+  try {
+    return String(JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version ?? '')
+  } catch {
+    return ''
+  }
+})()
 const PROVIDERS: PublishProvider[] = ['meta', 'threads', 'linkedin', 'tiktok', 'youtube']
 const STATE_TTL = 15 * 60_000
 
@@ -210,7 +221,7 @@ export function createHandler(config: Config, deps: Deps & { media: MediaLibrary
     if (method === 'OPTIONS') return res.writeHead(204).end()
 
     if (path === '/health' && method === 'GET') {
-      const health: PublisherHealth = { ok: true, version: API_VERSION, providers: configured(config), ...(config.planner && { planner: true }) }
+      const health: PublisherHealth = { ok: true, version: API_VERSION, ...(APP_VERSION && { app: APP_VERSION }), providers: configured(config), ...(config.planner && { planner: true }) }
       return send(res, 200, health)
     }
     let m = path.match(/^\/auth\/(\w+)\/callback$/)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Eye, Link, Lock, Unlink } from 'lucide-react'
+import { Check, Eye, Link, Lock, RefreshCw, Unlink } from 'lucide-react'
 import { useToast } from '../Toast'
 import { ConfirmDialog } from '../Modal'
 import { Badge, Button, Card, NetIcon } from '../ui'
@@ -25,13 +25,15 @@ export function MetaReadCard() {
   const [busy, setBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [ready, setReady] = useState<boolean | null>(null)
+  const [version, setVersion] = useState('')
+  const reads = can(ws, me, 'channels.manage') || can(ws, me, 'analytics.view')
 
   // Does the server have a Meta app? (/health lists what's configured.)
   useEffect(() => {
     if (mode !== 'server') return
     fetch('health')
       .then((r) => r.json())
-      .then((h: { providers?: { meta?: boolean } }) => setReady(!!h.providers?.meta))
+      .then((h: { providers?: { meta?: boolean }; app?: string }) => (setReady(!!h.providers?.meta), setVersion(h.app ?? '')))
       .catch(() => setReady(null))
   }, [mode])
 
@@ -65,6 +67,15 @@ export function MetaReadCard() {
     window.addEventListener('message', onMessage)
   }
 
+  const readNow = async () => {
+    try {
+      await api('POST', '/stats/meta')
+      toast({ text: k.reading, icon: RefreshCw })
+    } catch (e) {
+      toast({ text: (e as Error).message, icon: Lock })
+    }
+  }
+
   const disconnect = async () => {
     setLeaving(false)
     const ids = [...new Set(read?.accounts.map((a) => a.connectionId) ?? [])]
@@ -91,6 +102,11 @@ export function MetaReadCard() {
           </ul>
         )}
         {read && !read.accounts.length && <p className="text-2xs text-coral">{k.noAccounts}</p>}
+        {read && (
+          <p className="text-2xs font-semibold text-muted" aria-live="polite">
+            {read.reading ? k.reading : read.checkedAt ? k.lastRead(t.dates.ago(read.checkedAt, new Date()), read.months ?? 0, read.metrics ?? 0) : k.neverRead}
+          </p>
+        )}
         {read?.issues && read.issues.length > 0 && (
           <details className="rounded-2xl border border-line bg-glass-2 px-3.5 py-2.5 text-2xs">
             <summary className="cursor-pointer font-semibold">{k.issues(read.issues.length)}</summary>
@@ -106,13 +122,21 @@ export function MetaReadCard() {
           <Button icon={manage ? (read ? Link : Eye) : Lock} disabled={!manage || busy || ready === false} title={lock} onClick={() => void connect()}>
             {busy ? k.waiting : read ? k.again : k.connect}
           </Button>
+          {read && reads && (
+            <Button variant="ghost" icon={RefreshCw} disabled={!!read.reading} onClick={() => void readNow()}>
+              {k.readNow}
+            </Button>
+          )}
           {read && manage && (
             <Button variant="ghost" icon={Unlink} onClick={() => setLeaving(true)}>
               {k.disconnect}
             </Button>
           )}
         </div>
-        <small className="text-2xs text-muted">{k.privacy}</small>
+        <small className="text-2xs text-muted">
+          {k.privacy}
+          {version && ` · Kataru ${version}`}
+        </small>
       </div>
       <ConfirmDialog open={leaving} title={k.disconnectTitle} text={k.disconnectBody} confirm={k.disconnect} cancel={k.cancel} onConfirm={() => void disconnect()} onClose={() => setLeaving(false)} />
     </Card>

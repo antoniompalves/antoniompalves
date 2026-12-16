@@ -2919,6 +2919,10 @@ export const en = {
     waitingStat: 'Awaiting approval',
     ideasStat: 'New ideas',
     metaRead: {
+      readNow: 'Read now',
+      reading: 'Reading Meta numbers… (a minute or two)',
+      neverRead: 'No full read yet. Press “Read now”.',
+      lastRead: (when: string, months: number, metrics: number) => `Last read ${when}: ${months} ${months === 1 ? 'month' : 'months'} read${metrics ? ` · ${metrics} metrics added to the brands` : ''}`,
       issues: (n: number) => (n === 1 ? '1 note from Meta in the last read' : `${n} notes from Meta in the last read`),
       title: 'Instagram and Facebook numbers',
       on: 'Connected · read-only',

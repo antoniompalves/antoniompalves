@@ -69,12 +69,18 @@ function totals(body: any) {
   return { value, split }
 }
 
+/** Batches Meta refused once: asked metric by metric from then on (fewer calls on every later month). */
+const refused = new Set<string>()
+
 /** One request for several metrics; if Meta refuses it, each metric on its own (a retired one only drops itself). */
 async function each(ctx: ReadContext, names: string[], url: (metrics: string) => string): Promise<any[]> {
+  const batch = names.join(',')
   try {
-    return [await getJson(ctx, url(names.join(',')))]
+    if (refused.has(batch)) throw new ReadError('notFound', 'batch refused before')
+    return [await getJson(ctx, url(batch))]
   } catch (e) {
     if (!(e instanceof ReadError) || e.code === 'auth' || names.length === 1) throw e
+    refused.add(batch)
     const out: any[] = []
     for (const n of names)
       try {

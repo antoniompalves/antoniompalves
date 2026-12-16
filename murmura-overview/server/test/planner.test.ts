@@ -196,6 +196,13 @@ test('KATARU_MODE=planner: a read-only Meta sign-in reads Instagram numbers, and
     assert.equal(val('instagram.nonFollowerReach'), 40)
     assert.equal(val('instagram.linkClicks'), 7, 'bio link taps from the posts')
     assert.ok(ws!.settings.metaRead?.issues?.some((x) => x.startsWith('reposts')), 'what Meta refused shows on the card')
+    const mr = ws!.settings.metaRead!
+    assert.equal(mr.reading, false)
+    assert.ok(mr.months! >= 1 && mr.metrics! >= 6 && mr.checkedAt, JSON.stringify({ months: mr.months, metrics: mr.metrics }))
+
+    // "Read now" starts another read in the background.
+    assert.equal((await ana.req('POST', '/api/stats/meta', {})).status, 202)
+    assert.ok((await ana.get('/health')).body.app, 'the installed version shows on /health')
     assert.ok(graph.every((g) => !/\/(media_publish|comments|feed|photos)\b/.test(new URL(g).pathname)), 'only reads')
 
     // Signing out forgets it.
