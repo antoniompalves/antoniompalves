@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { linkedinProvider } from '../providers/linkedin.ts'
 import { metaProvider } from '../providers/meta.ts'
 import { formatOf, issues } from '../rules.ts'
+import { feedRatio, isVertical } from '../../src/data/formats.ts'
 import { ctx, fakeNetwork, post } from './fake.ts'
 
 const G = 'https://graph.facebook.com/v26.0'
@@ -88,4 +89,17 @@ test('LinkedIn document: upload the PDF, wait for it, post it with its title', a
   const body = net.find('POST', '/posts')[0].body
   assert.deepEqual(body.content, { media: { id: 'urn:li:document:D1', title: 'Autumn lookbook' } })
   assert.equal(r.url, 'https://www.linkedin.com/feed/update/urn:li:share:7/')
+})
+
+test('feed frames follow the picture, within what the network keeps', () => {
+  const m = (ratio?: number, kind: 'image' | 'video' = 'image') => ({ seed: 's', kind, ratio })
+  assert.equal(feedRatio('instagram', [m(0.8)]), 0.8, '4:5 shows whole')
+  assert.equal(feedRatio('instagram', [m(9 / 16)]), 0.8, '9:16 is cropped to 4:5 in the feed')
+  assert.equal(feedRatio('facebook', [m(16 / 9)]), 16 / 9)
+  assert.equal(feedRatio('instagram', [m(3)]), 1.91)
+  assert.equal(feedRatio('instagram', [m()]), 1, 'unknown size: square')
+  assert.equal(isVertical([m(9 / 16)]), true)
+  assert.equal(isVertical([m(0.8)]), false)
+  assert.equal(isVertical([m(9 / 16), m(1)]), false)
+  assert.equal(isVertical([]), false)
 })

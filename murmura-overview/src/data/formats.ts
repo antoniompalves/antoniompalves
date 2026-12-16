@@ -1,4 +1,4 @@
-import type { MediaAsset, MediaKind, NetworkId, Post, PostFormat } from './types'
+import type { MediaAsset, MediaKind, NetworkId, Post, PostFormat } from './types.ts'
 
 /**
  * Post formats: which network takes which (its usual one first), what each
@@ -40,13 +40,15 @@ export interface MediaInfo {
   /** Documents. */
   pages?: number
   title?: string
+  /** Width over height, when the library knows it (4:5 = 0.8, 9:16 = 0.5625). */
+  ratio?: number
 }
 
 /** The library's view of a post's media, in order; anything the library doesn't know is a photo. */
 export const mediaInfo = (library: MediaAsset[], seeds: string[]): MediaInfo[] =>
   seeds.map((seed) => {
     const a = library.find((m) => m.seed === seed)
-    return { seed, kind: a?.kind ?? 'image', duration: a?.duration, pages: a?.pages, title: a?.title }
+    return { seed, kind: a?.kind ?? 'image', duration: a?.duration, pages: a?.pages, title: a?.title, ...(a?.width && a.height && { ratio: a.width / a.height }) }
   })
 
 /** The format a post uses on a network: the one picked, else the usual one. TikTok follows the media: photos make a photo post. */
@@ -173,3 +175,19 @@ export function tidyExtras(nets: NetworkId[], seeds: string[], x: Pick<Post, 'fo
     alt: Object.keys(alt).length ? alt : undefined,
   }
 }
+
+/**
+ * The frame a feed post shows in: the first item's shape, within what the
+ * network keeps. Instagram and Facebook show 4:5 portrait up to 1.91:1
+ * landscape and crop anything taller (a 9:16 picture loses its top and
+ * bottom); Pinterest keeps up to 2:3. Unknown sizes show square.
+ */
+export function feedRatio(network: NetworkId, media: MediaInfo[]): number {
+  const r = media[0]?.ratio
+  if (!r) return 1
+  const [tall, wide] = network === 'pinterest' ? [2 / 3, 1] : [4 / 5, 1.91]
+  return Math.min(wide, Math.max(tall, r))
+}
+
+/** A vertical 9:16-ish picture or video (taller than 4:5 by a clear margin): made for stories and reels. */
+export const isVertical = (media: MediaInfo[]) => media.length > 0 && media.every((m) => m.ratio !== undefined && m.ratio < 0.7)

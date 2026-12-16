@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Bookmark, ChevronLeft, ChevronRight, Ellipsis, FileText, Heart, ImageOff, MessageCircle, Play, Repeat2, Send, Share2, ThumbsUp } from 'lucide-react'
 import { photo } from '../data/assets'
-import { clock, isCarousel } from '../data/formats'
+import { clock, feedRatio, isCarousel } from '../data/formats'
 import type { MediaInfo, PostView } from '../data/formats'
 import { NETWORK_LABEL } from '../data/selectors'
 import type { Brand, NetworkId } from '../data/types'
@@ -237,7 +237,7 @@ export function PostPreview({ view, brand, network, stamp, empty }: { view: Post
         <b className="text-[14px] font-bold">{network === 'facebook' || network === 'pinterest' ? brand.name : brand.handle}</b>
         <Ellipsis size={20} className="ml-auto text-muted" aria-hidden />
       </header>
-      <div className="relative aspect-square bg-well">
+      <div className="relative bg-well" style={{ aspectRatio: String(feedRatio(network, media)) }}>
         {!first ? (
           <NoMedia label={empty} />
         ) : isCarousel(format, media) ? (

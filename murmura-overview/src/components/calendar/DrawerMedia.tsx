@@ -1,11 +1,12 @@
 import { useRef } from 'react'
 import { ImagePlus, Loader2, Shield, X } from 'lucide-react'
 import { photo } from '../../data/assets'
+import { FORMATS, formatOn, isVertical, mediaInfo } from '../../data/formats'
 import { clientNotices, excerpt, submittedNotices } from '../../data/notices'
 import { approversFor, can } from '../../data/permissions'
 import { clientsOf, firstStage, needsClient } from '../../data/workflow'
 import { useWorkspace } from '../../data/store'
-import type { Post } from '../../data/types'
+import type { NetworkId, Post, PostFormat } from '../../data/types'
 import { useI18n } from '../../i18n'
 import { useLibraryUpload } from '../library/useUpload'
 import { useToast } from '../Toast'
@@ -40,6 +41,19 @@ export function DrawerMedia({ post, now }: { post: Post; now: Date }) {
   const reviewable = mayEdit && ['draft', 'scheduled', 'changes_requested', 'failed'].includes(post.status) && approvers.length > 0
 
   if (!mayEdit && post.media.length === 0) return null
+
+  // A 9:16 picture going to a feed gets cropped to 4:5 there: offer the story (or, for a video, the reel) instead.
+  const info = mediaInfo(ws.media, post.media)
+  const asVertical = (n: NetworkId): PostFormat | null => {
+    const want: PostFormat = info.every((m) => m.kind === 'video') ? 'reel' : 'story'
+    return FORMATS[n].includes(want) && formatOn(n, post.formats, info) === 'post' ? want : null
+  }
+  const cropped = isVertical(info) ? post.networks.filter((n) => asVertical(n)) : []
+  const toVertical = () => {
+    const formats = { ...post.formats }
+    for (const n of cropped) formats[n] = asVertical(n)!
+    toast({ text: k.madeVertical(cropped.length), undo: undoable({ type: 'savePost', post: { ...post, formats }, by: me, at: iso() }) })
+  }
 
   const iso = () => new Date(Math.floor(now.getTime() / 60_000) * 60_000).toISOString()
 
@@ -120,6 +134,18 @@ export function DrawerMedia({ post, now }: { post: Post; now: Date }) {
           <ImagePlus className="size-5" aria-hidden />
           {k.drop}
         </button>
+      )}
+      {cropped.length > 0 && (
+        <div className="grid gap-2 rounded-[16px] bg-glass-2 px-3.5 py-3 text-2xs">
+          <p className="font-semibold">{k.vertical}</p>
+          {mayEdit && (
+            <div>
+              <Button size="sm" variant="ghost" onClick={toVertical}>
+                {info.every((m) => m.kind === 'video') ? k.asReel : k.asStory}
+              </Button>
+            </div>
+          )}
+        </div>
       )}
       {reviewable && (
         <div className="flex flex-wrap items-center gap-2">

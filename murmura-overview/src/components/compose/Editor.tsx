@@ -6,7 +6,7 @@ import { BrandMark, Button, NetIcon, NetworkGlyph, Segmented, cn } from '../ui'
 import { HashtagPicker, MediaPicker, TemplatePicker } from './Pickers'
 import { ASSIST_ACTIONS, MAX_MEDIA, NETWORK_SPEC, charsLeft } from '../../data/compose'
 import type { AssistAction, Draft, Issue } from '../../data/compose'
-import { ALT_LIMIT, FORMATS, TITLE_LIMIT, clock, formatOn, hasTitle, mediaInfo, showsCaption, textOn } from '../../data/formats'
+import { ALT_LIMIT, FORMATS, TITLE_LIMIT, clock, formatOn, hasTitle, isVertical, mediaInfo, showsCaption, textOn } from '../../data/formats'
 import { photo } from '../../data/assets'
 import { NETWORK_LABEL } from '../../data/selectors'
 import type { Brand, Campaign, Channel, HashtagSet, MediaAsset, NetworkId, PostFormat, Template, Pillar } from '../../data/types'
@@ -399,6 +399,14 @@ export function Editor(props: EditorProps) {
                 )}
                 <p className="min-w-[200px] flex-1 text-[12.5px] text-muted">{t.compose.formats.hint(net, format)}</p>
               </div>
+              {format === 'post' && isVertical(items) && FORMATS[net].includes('story') && (
+                <p className="flex flex-wrap items-center gap-2 rounded-[14px] bg-glass-2 px-3 py-2 text-[12.5px] font-semibold">
+                  {t.drawer.artwork.vertical}
+                  <button type="button" onClick={() => onChange({ formats: { ...draft.formats, [net]: items.every((m) => m.kind === 'video') ? 'reel' : 'story' } })} className="cursor-pointer underline">
+                    {items.every((m) => m.kind === 'video') ? t.drawer.artwork.asReel : t.drawer.artwork.asStory}
+                  </button>
+                </p>
+              )}
               {hasTitle(net, format) && (
                 <label className="grid gap-1">
                   <span className="sr-only">{e.title[net as 'youtube' | 'pinterest' | 'linkedin']}</span>
