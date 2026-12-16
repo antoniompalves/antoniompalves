@@ -83,6 +83,13 @@ test('the client signs off, ideas, notes and presence', async () => {
     assert.equal(shared.sessions?.[0]?.title, 'Film reels')
     assert.equal((await act(ana, { type: 'deleteSession', id: 'ws1' })).status, 200)
 
+    // Brand colours: owners only, and only #rrggbb.
+    const cafe = shared.brands.find((b) => b.id === 'cafe')!
+    const palette = { primary: '#1f5fa8', secondary: '#bfe0f5', accent: '#c9efe6' }
+    assert.equal((await act(kim, { type: 'saveBrand', brand: { ...cafe, palette } })).status, 403)
+    assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, palette: { ...palette, primary: 'url(https://x.test/a.png)' } } })).status, 400)
+    assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, palette } })).status, 200)
+
     // Presence: who is where, live.
     const live = await kim.stream()
     await live.until(2)

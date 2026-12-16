@@ -1,4 +1,5 @@
 import type { ComponentProps, ComponentPropsWithoutRef, MouseEventHandler, ReactNode } from 'react'
+import { onColour, paletteOf } from '../data/brandTheme'
 import type { LucideIcon } from 'lucide-react'
 import { Star } from 'lucide-react'
 import type { Brand, InboxSource, NetworkId, PostStatus, Tone } from '../data/types'
@@ -229,15 +230,17 @@ const markSize = {
 } as const
 
 export function BrandMark({ brand, size = 'sm', className }: { brand: Brand; size?: keyof typeof markSize; className?: string }) {
+  const own = paletteOf(brand)
   return (
     <span
       aria-hidden
       title={brand.name}
+      style={own ? { background: own.primary, color: onColour(own.primary) } : undefined}
       className={cn(
         'inline-grid shrink-0 place-items-center font-bold tracking-[-0.02em]',
         markSize[size],
-        toneFill[brand.tone],
-        brand.tone === 'plain' && 'border border-line',
+        !own && toneFill[brand.tone],
+        !own && brand.tone === 'plain' && 'border border-line',
         className,
       )}
     >

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { BrandColorsDialog } from '../shell/BrandColors'
 import type { ReactNode } from 'react'
-import { ChevronUp, Copy, KeyRound, Layers, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, ShieldCheck, ShieldOff, Trash2, UserCheck, UserMinus, UserPlus } from 'lucide-react'
+import { ChevronUp, Copy, KeyRound, Layers, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, ShieldCheck, ShieldOff, Trash2, UserCheck, UserMinus, UserPlus, Palette } from 'lucide-react'
 import { ConfirmDialog, Modal } from '../Modal'
 import { useToast } from '../Toast'
 import { Avatar, Badge, BrandMark, Button, IconButton, Segmented, cn } from '../ui'
@@ -435,8 +436,10 @@ function Brands() {
   const { all, dispatch } = useWorkspace()
   const toast = useToast()
   const [editing, setEditing] = useState<Brand | 'new' | null>(null)
+  const [colours, setColours] = useState<string | null>(null)
   return (
     <>
+      {colours && <BrandColorsDialog brandId={colours} onClose={() => setColours(null)} />}
       <div className="flex justify-end">
         <Button size="sm" icon={Plus} onClick={() => setEditing('new')}>
           {b.add}
@@ -450,6 +453,7 @@ function Brands() {
               <b className="block truncate text-xs font-semibold">{brand.name}</b>
               {brand.industry && <small className="block truncate text-[12.5px] text-muted">{brand.industry}</small>}
             </span>
+            <IconButton label={`${t.brandColors.menu} · ${brand.name}`} icon={Palette} size="sm" onClick={() => setColours(brand.id)} />
             <IconButton label={b.edit(brand.name)} icon={Pencil} size="sm" onClick={() => setEditing(brand)} />
           </li>
         ))}

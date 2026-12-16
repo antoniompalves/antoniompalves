@@ -138,3 +138,11 @@ Analytics is shown in planner mode too, from the numbers read from each post's
 link or typed in. Two cards rank **reach by pillar** and **reach by content
 type** (posts, total and average reach, engagement). The websites (Google
 Analytics) section stays hidden in planner mode.
+
+## Welcome tutorial
+
+Everyone sees a short tutorial on their first visit. The team and clients get different versions, and the "posting by hand" step appears only in planner mode. Each step has a shortcut to its page. The app remembers per person, on that browser, that the tutorial was seen. It opens again from the account menu → Tutorial.
+
+## Brand colours
+
+Each brand can have its own colour scheme: principal, background and accent. Choose one of the presets or pick exact colours, from the brand switcher ("Brand colours") or from Team → Brands. The scheme applies while that brand is picked in the top bar. "All brands" keeps the Kataru colours. If a principal colour would disappear against the page, you get a warning. The server only accepts `#rrggbb` values.

@@ -3,6 +3,7 @@ import { COLLECTIONS, keyOf, reduce } from '../../src/data/reducer.ts'
 import type { CollectionKey, WorkspaceAction } from '../../src/data/reducer.ts'
 import { viewFor } from '../../src/data/sync.ts'
 import { mayGoOut } from '../../src/data/workflow.ts'
+import { isPalette } from '../../src/data/brandTheme.ts'
 import type { Permission, Workspace } from '../../src/data/types.ts'
 
 /**
@@ -160,6 +161,7 @@ export function vet(ws: Workspace, memberId: string, actions: unknown): { action
       if (a.kind === 'deliverable' ? !can(next, memberId, 'creators.manage') : !['post.create', 'post.publish', 'analytics.view'].some((p) => can(next, memberId, p as Permission))) throw new Refused('forbidden', "Your role can't log these numbers")
       if (a.stats?.source !== 'manual') throw new Refused('forbidden', 'Only numbers typed in can be logged')
     }
+    if (a.type === 'saveBrand' && a.brand.palette !== undefined && !isPalette(a.brand.palette)) throw new Refused('invalid', 'Brand colours must be #rrggbb')
     if (a.type === 'settings' && a.patch && 'modeLocked' in a.patch) throw new Refused('forbidden', 'Only the server locks the working mode')
     if (a.type === 'deleteComment' && next.posts.find((p) => p.id === a.postId)?.comments?.some((x) => x.id === a.id && x.by !== memberId)) throw new Refused('forbidden', 'Only your own notes can be deleted')
     if (a.type === 'saveIdea') {

@@ -4,6 +4,8 @@ import { CloudOff, Wifi } from 'lucide-react'
 import { AuthGate, Unreachable } from './components/auth/AuthGate'
 import { AppFrame, Dock, Mesh, MobileNav, TopBar } from './components/AppShell'
 import { IdeaDialog } from './components/collab/Ideas'
+import { Welcome, welcomeSeen } from './components/shell/Welcome'
+import { THEME_KEYS, paletteOf, themeVars } from './data/brandTheme'
 import { Card } from './components/ui'
 import { ShortcutsDrawer } from './components/Drawer'
 import type { ThemePref } from './components/shell/Account'
@@ -155,7 +157,19 @@ function Shell() {
   const { theme, pref, setPref, toggle: toggleTheme } = useTheme()
   const [finder, setFinder] = useState(false)
   const [capture, setCapture] = useState(false)
+  const [tour, setTour] = useState(false)
   const [shortcuts, setShortcuts] = useState(false)
+
+  // The picked brand's own colours, while it is picked (brandTheme.ts).
+  const palette = paletteOf(all.brands.find((b) => b.id === all.brandScope))
+  const paletteKey = palette ? `${palette.primary}${palette.secondary}${palette.accent}${theme}` : ''
+  useEffect(() => {
+    if (!palette) return
+    const root = document.documentElement
+    Object.entries(themeVars(palette, theme === 'dark')).forEach(([k, v]) => root.style.setProperty(k, v))
+    return () => THEME_KEYS.forEach((k) => root.style.removeProperty(k))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paletteKey])
 
   // ⌘K / Ctrl+K anywhere; elsewhere single keys, not while typing or with a dialog open, and not when a page already used the key.
   useEffect(() => {
@@ -228,7 +242,7 @@ function Shell() {
     <>
       <Mesh />
       <AppFrame>
-        <TopBar tabs={tabs} activeTab={routeId} user={model.user} now={now} theme={pref} onTheme={setPref} onSearch={() => setFinder(true)} onShortcuts={() => setShortcuts(true)} onIdea={() => setCapture(true)} />
+        <TopBar tabs={tabs} activeTab={routeId} user={model.user} now={now} theme={pref} onTheme={setPref} onSearch={() => setFinder(true)} onShortcuts={() => setShortcuts(true)} onIdea={() => setCapture(true)} onTutorial={() => setTour(true)} />
         <main id="main" className="relative">
           {routeId === 'overview' ? (
             <Overview model={model} now={now} />
@@ -288,6 +302,7 @@ function Shell() {
       />
       <PostDrawerHost id={openPost} now={now} onClose={() => setOpenPost(null)} />
       <Finder open={finder} onClose={() => setFinder(false)} onOpenPost={setOpenPost} />
+      {(tour || !welcomeSeen(ws.currentUserId)) && <Welcome onClose={() => setTour(false)} />}
       {capture && <IdeaDialog now={now} defaultBrand={null} onClose={() => setCapture(false)} />}
       <ShortcutsDrawer open={shortcuts} onClose={() => setShortcuts(false)} />
     </>

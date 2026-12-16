@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Command, Database, Languages, Link2, LogOut, MonitorSmartphone, Moon, RefreshCw, ShieldCheck, SlidersHorizontal, Sun, UserRound, Users } from 'lucide-react'
+import { ArrowLeftRight, Command, GraduationCap, Database, Languages, Link2, LogOut, MonitorSmartphone, Moon, RefreshCw, ShieldCheck, SlidersHorizontal, Sun, UserRound, Users } from 'lucide-react'
 import { AccountDialog } from '../auth/AccountDialog'
 import { DataDialog } from '../collab/DataDialog'
 import { ModeDialog } from '../collab/Planner'
@@ -21,6 +21,7 @@ interface Props {
   theme: ThemePref
   onTheme: (t: ThemePref) => void
   onShortcuts: () => void
+  onTutorial?: () => void
 }
 
 /**
@@ -28,7 +29,7 @@ interface Props {
  * account, keyboard shortcuts, the theme, then Kataru's language, resetting
  * the demo and signing out.
  */
-export function AccountButton({ user, theme, onTheme, onShortcuts }: Props) {
+export function AccountButton({ user, theme, onTheme, onShortcuts, onTutorial }: Props) {
   const { t, locale, setLocale } = useI18n()
   const { ws, all, dispatch, reset, clock, mode, server } = useWorkspace()
   const toast = useToast()
@@ -141,6 +142,11 @@ export function AccountButton({ user, theme, onTheme, onShortcuts }: Props) {
           >
             {s.shortcuts}
           </MenuItem>
+          {onTutorial && (
+            <MenuItem icon={GraduationCap} onClick={() => (close(), onTutorial())}>
+              {t.welcome.menu}
+            </MenuItem>
+          )}
           <MenuDivider />
           <div role="group" aria-label={s.theme}>
             {themes.map((x) => (

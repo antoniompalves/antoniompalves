@@ -69,9 +69,10 @@ interface TopBarProps {
   onSearch: () => void
   onShortcuts: () => void
   onIdea?: () => void
+  onTutorial?: () => void
 }
 
-export function TopBar({ tabs, activeTab, user, now, theme, onTheme, onSearch, onShortcuts, onIdea }: TopBarProps) {
+export function TopBar({ tabs, activeTab, user, now, theme, onTheme, onSearch, onShortcuts, onIdea, onTutorial }: TopBarProps) {
   const { t } = useI18n()
   const trackRef = useRef<HTMLDivElement>(null)
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
@@ -157,7 +158,7 @@ export function TopBar({ tabs, activeTab, user, now, theme, onTheme, onSearch, o
         )}
         <BrandSwitcher />
         <Notifications now={now} />
-        <AccountButton user={user} theme={theme} onTheme={onTheme} onShortcuts={onShortcuts} />
+        <AccountButton user={user} theme={theme} onTheme={onTheme} onShortcuts={onShortcuts} onTutorial={onTutorial} />
       </div>
     </header>
   )

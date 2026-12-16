@@ -73,8 +73,19 @@ export interface Brand {
   cover: string
   /** Posts need the brand's client to sign them off (after the team) before they go out. */
   clientApproval?: boolean
+  /** The brand's own colours (hex): the app takes them on while this brand is picked in the top bar. */
+  palette?: BrandPalette
   /** Posts a week per network the team aims for (planner goal). */
   postingGoal?: Partial<Record<NetworkId, number>>
+}
+
+export interface BrandPalette {
+  /** Buttons, the brand mark, the strongest touches. */
+  primary: string
+  /** Background glow. */
+  secondary: string
+  /** Background glow, second tint. */
+  accent: string
 }
 
 export type SessionKind = 'shoot' | 'edit' | 'write' | 'plan' | 'other'

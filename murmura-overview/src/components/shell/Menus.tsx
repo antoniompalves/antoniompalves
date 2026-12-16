@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Bell, CalendarDays, CalendarPlus, ChevronDown, Inbox, Layers, Link, PenLine, Plus, ShieldCheck, TrendingUp, Unlink, UserPlus } from 'lucide-react'
+import { Bell, CalendarDays, CalendarPlus, ChevronDown, Inbox, Layers, Link, Palette, PenLine, Plus, ShieldCheck, TrendingUp, Unlink, UserPlus } from 'lucide-react'
 import { MenuDivider, MenuItem, Popover } from '../Popover'
 import { useToast } from '../Toast'
+import { BrandColorsDialog } from './BrandColors'
 import { BrandMark, Button, NetStack, PostStatusPill } from '../ui'
 import { can } from '../../data/permissions'
 import { noticeRead } from '../../data/workflow'
@@ -21,6 +22,7 @@ export function BrandSwitcher() {
   const { all, dispatch } = useWorkspace()
   const toast = useToast()
   const [open, setOpen] = useState(false)
+  const [colours, setColours] = useState(false)
   const ref = useRef<HTMLButtonElement>(null)
   const mine = brandsFor(all)
   const picked = all.brands.find((b) => b.id === all.brandScope) ?? null
@@ -64,8 +66,17 @@ export function BrandSwitcher() {
               {b.name}
             </MenuItem>
           ))}
+          {can(all, all.currentUserId, 'settings.manage') && (
+            <>
+              <MenuDivider />
+              <MenuItem icon={Palette} onClick={() => (setOpen(false), setColours(true))}>
+                {t.brandColors.menu}
+              </MenuItem>
+            </>
+          )}
         </div>
       </Popover>
+      {colours && <BrandColorsDialog brandId={all.brandScope} onClose={() => setColours(false)} />}
     </>
   )
 }
