@@ -16,7 +16,8 @@ import { useI18n } from '../i18n'
 
 type Section = 'media' | 'templates' | 'hashtags' | 'replies'
 
-const field = 'h-[44px] w-full min-w-0 rounded-[14px] border border-line-2 bg-glass-2 px-3 text-sm text-text outline-none focus-visible:border-text'
+const box = 'h-[44px] min-w-0 rounded-[14px] border border-line-2 bg-glass-2 text-sm text-text outline-none focus-visible:border-text'
+const field = `${box} w-full px-3`
 const area = 'min-h-[132px] w-full min-w-0 resize-y rounded-[14px] border border-line-2 bg-glass-2 px-3 py-2.5 text-sm leading-[1.5] text-text outline-none focus-visible:border-text'
 const caption = 'grid gap-1.5 text-2xs font-semibold text-muted'
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -67,7 +68,7 @@ function BrandFilter({ brands, value, onChange, all = true }: { brands: Brand[];
   const { t } = useI18n()
   if (brands.length < 2) return null
   return (
-    <select aria-label={t.library.brand} value={value} onChange={(e) => onChange(e.target.value)} className={cn(field, 'w-auto max-w-[240px]')}>
+    <select aria-label={t.library.brand} value={value} onChange={(e) => onChange(e.target.value)} className={`${box} w-auto max-w-[240px] px-3`}>
       {all && <option value="all">{t.library.everyBrand}</option>}
       {brands.map((b) => (
         <option key={b.id} value={b.id}>
@@ -83,7 +84,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
   return (
     <label className="relative min-w-[180px] flex-1">
       <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={t.library.search} aria-label={t.library.search} className={cn(field, 'pl-9')} />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={t.library.search} aria-label={t.library.search} className={`${box} w-full pl-9 pr-3`} />
     </label>
   )
 }

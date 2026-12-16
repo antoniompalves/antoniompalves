@@ -6,7 +6,6 @@ import { AppFrame, Dock, Mesh, MobileNav, TopBar } from './components/AppShell'
 import { IdeaDialog } from './components/collab/Ideas'
 import { Welcome, welcomeSeen } from './components/shell/Welcome'
 import { THEME_KEYS, paletteOf, themeVars } from './data/brandTheme'
-import { Card } from './components/ui'
 import { ShortcutsDrawer } from './components/Drawer'
 import type { ThemePref } from './components/shell/Account'
 import { Finder } from './components/shell/Finder'
@@ -39,6 +38,9 @@ import { Listening } from './pages/Listening'
 import { Metrics } from './pages/Metrics'
 import { Campaigns } from './pages/Campaigns'
 import { Overview } from './pages/Overview'
+import { Library } from './pages/Library'
+import { Settings } from './pages/Settings'
+import { Team } from './pages/Team'
 
 type Theme = 'light' | 'dark'
 
@@ -212,7 +214,8 @@ function Shell() {
 
   const route = matchRoute(hash)
   // Planner mode has no inbox, analytics or listening: those links land on the overview.
-  const routeId = routeShown(ws, route.id) ? route.id : 'overview'
+  // …and pages this person's role can't use (a client has no library or team) do too.
+  const routeId = routeShown(ws, route.id) && canOpen(ws, ws.currentUserId, route.id) ? route.id : 'overview'
   const planner = isPlanner(ws)
   const page = t.routes[routeId]
 
@@ -266,25 +269,12 @@ function Shell() {
             <Campaigns now={now} />
           ) : routeId === 'creators' ? (
             <Creators now={now} />
+          ) : routeId === 'library' ? (
+            <Library now={now} hash={hash} />
+          ) : routeId === 'team' ? (
+            <Team now={now} hash={hash} />
           ) : (
-            <Card title={page.title} className="max-w-3xl">
-              <p className="text-sm text-muted">
-                {t.shell.notRecreated(
-                  ['#/overview', '#/compose', '#/calendar', '#/inbox', '#/approvals', '#/analytics', '#/listening', '#/channels', '#/creators'].map((r) => (
-                    <code key={r} className="font-semibold text-text">
-                      {r}
-                    </code>
-                  )),
-                )}
-              </p>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {page.sections.map((s) => (
-                  <li key={s} className="rounded-full border border-line bg-glass-2 px-3 py-1.5 text-2xs font-semibold">
-                    {s}
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <Settings now={now} hash={hash} theme={pref} onTheme={setPref} />
           )}
         </main>
       </AppFrame>

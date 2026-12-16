@@ -50,7 +50,7 @@ const ROLES: Record<SystemRole, string> = {
 }
 
 const ROLE_DESCRIPTIONS: Record<SystemRole, string> = {
-  owner: 'Full control, including billing. Cannot be edited.',
+  owner: 'Full control. Cannot be edited.',
   admin: 'Runs the workspace: team, roles, channels and settings.',
   manager: 'Publishes and approves for the brands they look after.',
   editor: 'Writes posts; every post goes to a manager for approval.',
@@ -271,7 +271,7 @@ export const en = {
     creators: { label: 'Creators', title: 'Creators', sections: ['Campaigns', 'Creators', 'Deliverables', 'Results'] },
     channels: { label: 'Channels', title: 'Channels', sections: ['Needs attention', 'Per-brand channels', 'Audience by network', 'Supported networks'] },
     team: { label: 'Team & roles', title: 'Team & roles', sections: ['Members', 'Roles & permissions', 'Audit log'] },
-    settings: { label: 'Settings', title: 'Settings', sections: ['Profile', 'Notifications', 'Workspace', 'Approvals', 'Security', 'Billing', 'Appearance', 'Data'] },
+    settings: { label: 'Settings', title: 'Settings', sections: ['Profile', 'Notifications', 'Workspace', 'Approvals', 'Security', 'Appearance', 'Data'] },
   } satisfies Record<string, RouteText>,
 
   shell: {
@@ -332,11 +332,6 @@ export const en = {
     morePages: 'More pages',
     dark: 'Dark',
     light: 'Light',
-    notRecreated: (routes: ReactNode[]) => (
-      <>
-        Only {routes[0]}, {routes[1]}, {routes[2]}, {routes[3]}, {routes[4]}, {routes[5]} and {routes[6]} are recreated. This route exists in the reference with the sections below.
-      </>
-    ),
   },
 
   /** The bell's list. Brand, network and person names are resolved by the caller. */
@@ -3043,7 +3038,7 @@ export const en = {
   settingsPage: {
     title: 'Settings',
     sub: 'Your account, and how the workspace works.',
-    sections: { profile: 'Profile', notifications: 'Notifications', workspace: 'Workspace', approvals: 'Approvals', security: 'Security', billing: 'Billing', appearance: 'Appearance', data: 'Data' },
+    sections: { profile: 'Profile', notifications: 'Notifications', workspace: 'Workspace', approvals: 'Approvals', security: 'Security', appearance: 'Appearance', data: 'Data' },
     adminOnly: 'Only admins change this.',
     saved: 'Saved',
     save: 'Save',
@@ -3078,12 +3073,6 @@ export const en = {
     security: {
       demo: 'Passwords, two-step verification and devices are on your own Kataru, not in the demo.',
       workspace: 'For everyone',
-    },
-    billing: {
-      title: 'No subscription',
-      text: 'Kataru runs on your own hosting: there is no plan to pay for and no limit on people or brands.',
-      people: (n: number) => `${plural(n, 'person', 'people')} active`,
-      brands: (n: number) => plural(n, 'brand', 'brands'),
     },
     appearance: {
       theme: 'Theme',

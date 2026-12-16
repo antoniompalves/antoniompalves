@@ -52,7 +52,7 @@ const ROLES: Record<SystemRole, string> = {
 }
 
 const ROLE_DESCRIPTIONS: Record<SystemRole, string> = {
-  owner: 'Controlo total, incluindo a faturação. Não pode ser editado.',
+  owner: 'Controlo total. Não pode ser editado.',
   admin: 'Gere o workspace: equipa, perfis, canais e definições.',
   manager: 'Publica e aprova pelas marcas de que trata.',
   editor: 'Escreve publicações; cada uma vai a aprovação de um gestor.',
@@ -259,7 +259,7 @@ export const ptPT: Messages = {
     creators: { label: 'Criadores', title: 'Criadores', sections: ['Campanhas', 'Criadores', 'Entregas', 'Resultados'] },
     channels: { label: 'Canais', title: 'Canais', sections: ['Precisam de atenção', 'Canais por marca', 'Audiência por rede', 'Redes suportadas'] },
     team: { label: 'Equipa e perfis', title: 'Equipa e perfis', sections: ['Membros', 'Perfis e permissões', 'Registo de auditoria'] },
-    settings: { label: 'Definições', title: 'Definições', sections: ['Perfil', 'Notificações', 'Espaço de trabalho', 'Aprovações', 'Segurança', 'Faturação', 'Aspeto', 'Dados'] },
+    settings: { label: 'Definições', title: 'Definições', sections: ['Perfil', 'Notificações', 'Espaço de trabalho', 'Aprovações', 'Segurança', 'Aspeto', 'Dados'] },
   },
 
   shell: {
@@ -317,11 +317,6 @@ export const ptPT: Messages = {
     morePages: 'Mais páginas',
     dark: 'Escuro',
     light: 'Claro',
-    notRecreated: (routes: ReactNode[]) => (
-      <>
-        Só {routes[0]}, {routes[1]}, {routes[2]}, {routes[3]}, {routes[4]}, {routes[5]} e {routes[6]} estão recriadas. Esta secção existe na referência com as partes abaixo.
-      </>
-    ),
   },
 
   notices: {
@@ -3007,7 +3002,7 @@ export const ptPT: Messages = {
   settingsPage: {
     title: 'Definições',
     sub: 'A sua conta e o funcionamento do espaço de trabalho.',
-    sections: { profile: 'Perfil', notifications: 'Notificações', workspace: 'Espaço de trabalho', approvals: 'Aprovações', security: 'Segurança', billing: 'Faturação', appearance: 'Aspeto', data: 'Dados' },
+    sections: { profile: 'Perfil', notifications: 'Notificações', workspace: 'Espaço de trabalho', approvals: 'Aprovações', security: 'Segurança', appearance: 'Aspeto', data: 'Dados' },
     adminOnly: 'Só os administradores alteram isto.',
     saved: 'Guardado',
     save: 'Guardar',
@@ -3042,12 +3037,6 @@ export const ptPT: Messages = {
     security: {
       demo: 'A palavra-passe, a verificação em dois passos e os dispositivos estão no seu Kataru, não na demonstração.',
       workspace: 'Para todos',
-    },
-    billing: {
-      title: 'Sem subscrição',
-      text: 'O Kataru corre no seu próprio alojamento: não há plano a pagar nem limite de pessoas ou marcas.',
-      people: (n: number) => `${plural(n, 'pessoa ativa', 'pessoas ativas')}`,
-      brands: (n: number) => plural(n, 'marca', 'marcas'),
     },
     appearance: {
       theme: 'Tema',

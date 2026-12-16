@@ -146,3 +146,30 @@ Everyone sees a short tutorial on their first visit. The team and clients get di
 ## Brand colours
 
 Each brand can have its own colour scheme: principal, background and accent. Choose one of the presets or pick exact colours, from the brand switcher ("Brand colours") or from Team → Brands. The scheme applies while that brand is picked in the top bar. "All brands" keeps the Kataru colours. If a principal colour would disappear against the page, you get a warning. The server only accepts `#rrggbb` values.
+
+## Library, Team and Settings
+
+Three pages in the dock, each with its sections on the left. Each section has its own link: `#/library/templates`, `#/team/audit`, `#/settings/approvals`, and so on.
+
+- **Library** (`#/library`) holds:
+  - **Media**: upload to a brand, star, rename, tag, remove. Posts already using a file keep it.
+  - **Templates**: one brand or every brand.
+  - **Hashtag sets**: per brand.
+  - **Saved replies**: hidden in planner mode, since there is no inbox.
+
+  The brand picked in the top bar narrows everything here. Files can be added by whoever writes posts. Changing the rest needs "Manage library". Saved replies can also be changed by whoever answers the inbox. The server checks all of these (`deleteMedia`, `saveTemplate`, `saveHashtagSet`, `saveReply` and their deletes) and undo works for each.
+- **Team & roles** (`#/team`) is for people who manage the team or the settings:
+  - **Members**: the same invite, role and brand controls as the account menu's "Team & access".
+  - **Roles & permissions**: a read-only matrix.
+  - **Audit log**: every entry, filtered by kind and person.
+- **Settings** (`#/settings`) is split by who uses it:
+  - For everyone: **Profile**, **Security** (password, two-step verification and devices), and **Appearance** (theme and language, plus brand colours for admins).
+  - For admins: **Notifications**, **Workspace**, **Approvals** and **Data**.
+    - Notifications: the switches turn kinds off in everyone's bell. Ideas and metric alerts always come through.
+    - Workspace: name, week start, currency, working mode, brands.
+    - Approvals: the rule in force and client sign-off per brand.
+    - Data: backups, archive and storage.
+
+  There is no billing section: Kataru isn't sold.
+
+Pages a role can't use (a client's library or team, for example) are left out of the dock and the "More" sheet. Opening their link lands on the overview.

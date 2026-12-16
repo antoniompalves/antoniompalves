@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Building2, CreditCard, Database, Languages, MonitorSmartphone, Moon, Palette, Pencil, ShieldCheck, SlidersHorizontal, Sun, UserRound, Workflow } from 'lucide-react'
+import { Bell, Building2, Database, Languages, MonitorSmartphone, Moon, Palette, Pencil, ShieldCheck, SlidersHorizontal, Sun, UserRound, Workflow } from 'lucide-react'
 import { AccountSections } from '../components/auth/AccountDialog'
 import { Brands, Security as SignInRules } from '../components/auth/TeamDialog'
 import { ClientCard } from '../components/approvals/Side'
@@ -17,15 +17,16 @@ import { useWorkspace } from '../data/store'
 import type { ApprovalRule, WorkspaceSettings } from '../data/types'
 import { LOCALES, useI18n } from '../i18n'
 
-type Section = 'profile' | 'notifications' | 'workspace' | 'approvals' | 'security' | 'billing' | 'appearance' | 'data'
+type Section = 'profile' | 'notifications' | 'workspace' | 'approvals' | 'security' | 'appearance' | 'data'
 
-const field = 'h-[44px] w-full min-w-0 rounded-[14px] border border-line-2 bg-glass-2 px-3 text-sm text-text outline-none focus-visible:border-text disabled:opacity-60'
+const control = 'h-[44px] min-w-0 rounded-[14px] border border-line-2 bg-glass-2 px-3 text-sm text-text outline-none focus-visible:border-text disabled:opacity-60'
+const field = `${control} w-full`
+const picker = `${control} w-auto`
 
 /**
  * Settings (#/settings/:section): the person's own profile, sign-in security
  * and look (everyone), and the workspace's — notifications, name and mode,
- * brands, the approval rule, backups and the archive (admins). Billing only
- * says there's nothing to pay: Kataru runs on the team's own hosting.
+ * brands, the approval rule, backups and the archive (admins).
  */
 export function Settings({ now, hash, theme, onTheme }: { now: Date; hash: string; theme: ThemePref; onTheme: (t: ThemePref) => void }) {
   const { t } = useI18n()
@@ -43,7 +44,6 @@ export function Settings({ now, hash, theme, onTheme }: { now: Date; hash: strin
         ] as SectionItem<Section>[])
       : []),
     { id: 'security', label: s.sections.security, icon: ShieldCheck },
-    ...(can(all, me, 'billing.manage') ? [{ id: 'billing' as const, label: s.sections.billing, icon: CreditCard }] : []),
     { id: 'appearance', label: s.sections.appearance, icon: Palette },
     ...(admin ? [{ id: 'data' as const, label: s.sections.data, icon: Database }] : []),
   ]
@@ -59,7 +59,6 @@ export function Settings({ now, hash, theme, onTheme }: { now: Date; hash: strin
       {section === 'workspace' && <WorkspaceSection />}
       {section === 'approvals' && <Approvals />}
       {section === 'security' && <SecuritySection />}
-      {section === 'billing' && <Billing />}
       {section === 'appearance' && <Appearance theme={theme} onTheme={onTheme} />}
       {section === 'data' && (
         <Card title={t.data.title} sub={t.data.sub}>
@@ -178,13 +177,13 @@ function WorkspaceSection() {
             </form>
           </SettingRow>
           <SettingRow title={w.weekStart}>
-            <select aria-label={w.weekStart} value={settings.weekStart} onChange={(e) => patch({ weekStart: Number(e.target.value) as 0 | 1 })} className={cn(field, 'w-auto')}>
+            <select aria-label={w.weekStart} value={settings.weekStart} onChange={(e) => patch({ weekStart: Number(e.target.value) as 0 | 1 })} className={picker}>
               <option value={1}>{w.monday}</option>
               <option value={0}>{w.sunday}</option>
             </select>
           </SettingRow>
           <SettingRow title={w.currency} hint={w.currencyHint}>
-            <select aria-label={w.currency} value={settings.currency} onChange={(e) => patch({ currency: e.target.value as WorkspaceSettings['currency'] })} className={cn(field, 'w-auto')}>
+            <select aria-label={w.currency} value={settings.currency} onChange={(e) => patch({ currency: e.target.value as WorkspaceSettings['currency'] })} className={picker}>
               {(['EUR', 'USD', 'GBP'] as const).map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -282,23 +281,6 @@ function SecuritySection() {
         </Card>
       )}
     </>
-  )
-}
-
-function Billing() {
-  const { t } = useI18n()
-  const b = t.settingsPage.billing
-  const { all } = useWorkspace()
-  return (
-    <Card title={t.settingsPage.sections.billing}>
-      <div className="grid gap-2 rounded-[18px] border border-line bg-glass-2 p-4">
-        <b className="text-sm font-semibold">{b.title}</b>
-        <p className="text-xs leading-[1.5] text-muted">{b.text}</p>
-        <p className="text-2xs font-semibold">
-          {b.people(all.team.filter((m) => m.status === 'active').length)} · {b.brands(all.brands.length)}
-        </p>
-      </div>
-    </Card>
   )
 }
 

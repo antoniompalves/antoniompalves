@@ -86,7 +86,9 @@ function Roles() {
   const { t } = useI18n()
   const r = t.teamPage.roles
   const { all } = useWorkspace()
-  const groups = [...new Set(PERMISSIONS.map((x) => PERMISSION_GROUP[x]))] as PermissionGroup[]
+  // Kataru isn't sold, so there's no billing to allow.
+  const shown = PERMISSIONS.filter((x) => x !== 'billing.manage')
+  const groups = [...new Set(shown.map((x) => PERMISSION_GROUP[x]))] as PermissionGroup[]
   const count = (id: string) => all.team.filter((m) => m.role === id && m.status !== 'suspended').length
   return (
     <Card title={t.teamPage.sections.roles} sub={r.intro}>
@@ -94,7 +96,7 @@ function Roles() {
         <table className="w-full min-w-[720px] border-separate border-spacing-0 text-xs">
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 z-[1] bg-solid py-2 pr-3 text-left text-2xs font-semibold text-muted">
+              <th scope="col" className="py-2 pr-3 text-left text-2xs font-semibold text-muted">
                 {r.permission}
               </th>
               {all.roles.map((role) => (
@@ -111,13 +113,13 @@ function Roles() {
             {groups.map((g) => (
               <Fragment key={g}>
                 <tr>
-                  <th colSpan={all.roles.length + 1} scope="colgroup" className="sticky left-0 pb-1 pt-4 text-left text-2xs font-bold uppercase tracking-[0.04em] text-muted">
+                  <th colSpan={all.roles.length + 1} scope="colgroup" className="pb-1 pt-4 text-left text-2xs font-bold uppercase tracking-[0.04em] text-muted">
                     {t.permissionGroups[g]}
                   </th>
                 </tr>
-                {PERMISSIONS.filter((x) => PERMISSION_GROUP[x] === g).map((perm) => (
+                {shown.filter((x) => PERMISSION_GROUP[x] === g).map((perm) => (
                   <tr key={perm}>
-                    <th scope="row" className="sticky left-0 z-[1] border-t border-line bg-solid py-2 pr-3 text-left font-normal">
+                    <th scope="row" className="border-t border-line py-2 pr-3 text-left font-normal">
                       <b className="block font-semibold">{t.permissions[perm].label}</b>
                       <small className="block text-[12px] text-muted">{t.permissions[perm].hint}</small>
                     </th>

@@ -26,6 +26,8 @@ import {
   X,
 } from 'lucide-react'
 import type { RouteId } from '../data/routes'
+import { canOpen } from '../data/permissions'
+import { useWorkspace } from '../data/store'
 import type { NavItem, TeamMember } from '../data/types'
 import { useI18n } from '../i18n'
 import { KataruMark } from './Logo'
@@ -234,6 +236,9 @@ export function Dock({ route, theme, onToggleTheme, channelsNeedAttention, now, 
   const newRef = useRef<HTMLButtonElement>(null)
   const todayRef = useRef<HTMLButtonElement>(null)
   const toggle = (id: 'new' | 'today') => setMenu((m) => (m === id ? null : id))
+  const { ws } = useWorkspace()
+  // Only the pages this person's role can open (a client has no library or team).
+  const opens = (e: DockEntry) => !e.href || canOpen(ws, ws.currentUserId, e.id as RouteId)
   const top: DockEntry[] = [
     { id: 'search', label: t.shell.search, kbd: '⌘K', icon: Search, onClick: onSearch },
     { id: 'new', label: t.shell.create, kbd: 'N', icon: Plus, primary: true, onClick: () => toggle('new') },
@@ -259,7 +264,7 @@ export function Dock({ route, theme, onToggleTheme, channelsNeedAttention, now, 
       aria-label={t.shell.dock}
       className="fixed inset-y-0 left-[var(--dock-x)] z-30 my-auto flex h-fit flex-col gap-1 rounded-full bg-dock p-2 text-on-dock shadow-[0_20px_40px_-18px_rgb(0_0_0/0.45)] max-mobile:hidden dark:border dark:border-line"
     >
-      {top.map((e) => (
+      {top.filter(opens).map((e) => (
         <DockButton
           key={e.id}
           entry={e}
@@ -269,7 +274,7 @@ export function Dock({ route, theme, onToggleTheme, channelsNeedAttention, now, 
         />
       ))}
       <span aria-hidden className="mx-2.5 my-1 h-px bg-white/14" />
-      {bottom.map((e) => (
+      {bottom.filter(opens).map((e) => (
         <DockButton key={e.id} entry={e} current={route === e.id} />
       ))}
       <CreateMenu anchor={newRef} open={menu === 'new'} onClose={() => setMenu(null)} now={now} />
@@ -320,7 +325,8 @@ export function MobileNav({ route, theme, onToggleTheme, inboxUnread, approvals,
       ? { id: 'approvals', label: t.routes.approvals.label, icon: ShieldCheck, href: '#/approvals', count: approvals }
       : { id: 'inbox', label: t.shell.mobileInbox, icon: Inbox, href: '#/inbox', count: inboxUnread },
   ]
-  const morePages = MORE_PAGES.filter((p) => !planner || !['approvals', 'analytics', 'listening'].includes(p.id))
+  const { ws } = useWorkspace()
+  const morePages = MORE_PAGES.filter((p) => (!planner || !['approvals', 'analytics', 'listening'].includes(p.id)) && canOpen(ws, ws.currentUserId, p.id))
   const onMore = morePages.some((p) => p.id === route)
   const item = (current: boolean) =>
     cn(

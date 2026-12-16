@@ -103,3 +103,51 @@ test('the client signs off, ideas, notes and presence', async () => {
     await app.close()
   }
 })
+
+test('the library: templates, hashtag sets, saved replies and files, by role', async () => {
+  const { url, db } = await freshDb('sqlite')
+  const app = await boot({ db, url })
+  try {
+    const ana = new Browser(app.base)
+    await ana.post('/api/setup', { code: 'ABCDE-12345', company: 'Lumen', brands: ['Cafe', 'Bar'], name: 'Ana', email: 'ana@lumen.pt', password: PASSWORD })
+    const join = async (name: string, email: string, role: string, brands: string[]) => {
+      const r = await ana.post('/api/team/invite', { name, email, role, brands })
+      const b = new Browser(app.base)
+      assert.equal((await b.post('/api/auth/accept', { token: (r.body.link as string).split('/#/invite/')[1], password: `${role} side secret` })).status, 200)
+      return b
+    }
+    const ed = await join('Eva Editor', 'eva@lumen.pt', 'editor', ['cafe'])
+    const cam = await join('Cam Community', 'cam@lumen.pt', 'community', ['cafe'])
+    const kim = await join('Kim Client', 'kim@client.pt', 'client', ['cafe'])
+    const act = (b: Browser, ...actions: unknown[]) => b.post('/api/workspace/actions', { actions })
+    const shared = async () => (await ana.get('/api/workspace')).body.ws as Workspace
+
+    // Templates and hashtag sets: library.manage (owner, editor); not the community manager or the client.
+    assert.equal((await act(ana, { type: 'saveTemplate', template: { id: 't1', brandId: null, name: 'Launch', text: 'New: {product}' } })).status, 200)
+    assert.equal((await act(ed, { type: 'saveHashtagSet', set: { id: 'h1', brandId: 'cafe', name: 'Coffee', tags: ['coffee', 'latte'] } })).status, 200)
+    assert.equal((await act(ed, { type: 'saveHashtagSet', set: { id: 'h2', brandId: 'bar', name: 'Bar', tags: ['cocktails'] } })).status, 403, 'not a brand Eva works on')
+    assert.equal((await act(cam, { type: 'saveTemplate', template: { id: 't2', brandId: 'cafe', name: 'x', text: 'y' } })).status, 403)
+    assert.equal((await act(kim, { type: 'deleteHashtagSet', id: 'h1' })).status, 403)
+
+    // Saved replies: whoever answers the inbox, too.
+    assert.equal((await act(cam, { type: 'saveReply', reply: { id: 'r1', title: 'Opening hours', text: 'We open at 8.' } })).status, 200)
+    assert.equal((await act(kim, { type: 'saveReply', reply: { id: 'r2', title: 'x', text: 'y' } })).status, 403)
+
+    // Files: the editor adds (as from the composer) and takes them out; the client can't.
+    const asset = { seed: 'https://x.test/media/a1', brandId: 'cafe', title: 'Latte art', tags: [], width: 800, height: 800, addedAt: '2026-12-01T10:00:00Z', addedBy: 'eva' }
+    assert.equal((await act(ed, { type: 'saveMedia', asset })).status, 200)
+    assert.equal((await act(ed, { type: 'saveMedia', asset: { ...asset, starred: true } })).status, 200)
+    assert.equal((await act(kim, { type: 'deleteMedia', seed: asset.seed })).status, 403)
+    let ws = await shared()
+    assert.deepEqual([ws.templates.length, ws.hashtagSets.length, ws.savedReplies.length, ws.media.filter((m) => m.starred).length], [1, 1, 1, 1])
+    assert.equal((await act(ed, { type: 'deleteMedia', seed: asset.seed }, { type: 'deleteTemplate', id: 't1' }, { type: 'deleteHashtagSet', id: 'h1' })).status, 200)
+    assert.equal((await act(cam, { type: 'deleteReply', id: 'r1' })).status, 200)
+    ws = await shared()
+    assert.deepEqual([ws.templates.length, ws.hashtagSets.length, ws.savedReplies.length, ws.media.length], [0, 0, 0, 0])
+
+    // Undo puts them back, under the same rule.
+    assert.equal((await act(kim, { type: 'putBack', changes: { templates: { ids: ['t1'], items: [] } } })).status, 403)
+  } finally {
+    await app.close()
+  }
+})
