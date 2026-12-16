@@ -178,8 +178,8 @@ export function TimetableView({ days, posts, brands, now, onOpen }: { days: Date
                       className={cn('absolute z-[3] grid cursor-pointer content-start overflow-hidden rounded-[12px] px-2 py-1 text-left shadow-card', KIND_TONE[x.kind], x.done && 'opacity-60')}
                       style={style}
                     >
-                      <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.04em]">
-                        {x.done && <Check size={12} aria-hidden />}
+                      <span className="truncate text-[10.5px] font-bold uppercase tracking-[0.04em]">
+                        {x.done && <Check size={11} aria-hidden className="mr-0.5 inline align-[-1px]" />}
                         {s.kinds[x.kind]} · {hhmm(a)}–{hhmm(Math.round(b))}
                       </span>
                       <span className={cn('truncate text-xs font-semibold', x.done && 'line-through')}>{x.title}</span>

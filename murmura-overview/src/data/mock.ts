@@ -372,7 +372,7 @@ const base: Omit<Workspace, 'metricDefs' | 'metricValues'> = {
   timeZone: 'Europe/Lisbon',
   currentUserId: 'camila',
   brands: [
-    { id: 'eo', name: 'Ember & Oak', initials: 'EO', tone: 'coral', handle: 'emberandoak', industry: 'Coffee roasters · Portland', cover: 'cover-roastery' },
+    { id: 'eo', name: 'Ember & Oak', initials: 'EO', tone: 'coral', handle: 'emberandoak', industry: 'Coffee roasters · Portland', cover: 'cover-roastery', postingGoal: { instagram: 4, tiktok: 3, facebook: 2 } },
     { id: 'hh', name: 'Hollow Home', initials: 'HH', tone: 'butter', handle: 'hollowhome', industry: 'Furniture & interiors · Copenhagen', cover: 'cover-living' },
     { id: 'vg', name: 'Vantage Garage', initials: 'VG', tone: 'ink', handle: 'vantagegarage', industry: 'Performance detailing · Austin', cover: 'cover-night' },
     { id: 'wb', name: 'Wildroot Botanics', initials: 'WB', tone: 'pine', handle: 'wildrootbotanics', industry: 'Botanical skincare · Lisbon', cover: 'cover-daisy' },
@@ -572,6 +572,13 @@ const base: Omit<Workspace, 'metricDefs' | 'metricValues'> = {
     { id: 'pl-behind', brandId: null, name: 'Behind the scenes', tone: 'butter' },
     { id: 'pl-engage', brandId: null, name: 'Engage', tone: 'pine' },
     { id: 'pl-promote', brandId: null, name: 'Promote', tone: 'coral' },
+  ],
+  /* Time set aside to make content (Calendar → Timetable). */
+  sessions: [
+    { id: 'ws1', brandId: 'eo', kind: 'shoot', title: 'Shoot the winter blend reels', start: '2026-10-29T09:00:00Z', end: '2026-10-29T11:30:00Z', by: 'camila' },
+    { id: 'ws2', brandId: 'eo', kind: 'edit', title: 'Edit reels + covers', start: '2026-10-29T14:00:00Z', end: '2026-10-29T16:00:00Z', by: 'camila' },
+    { id: 'ws3', brandId: 'hh', kind: 'write', title: 'Captions for next week', start: '2026-10-30T10:00:00Z', end: '2026-10-30T11:00:00Z', by: 'camila' },
+    { id: 'ws4', brandId: null, kind: 'plan', title: 'Weekly planning', start: '2026-10-26T09:00:00Z', end: '2026-10-26T10:00:00Z', done: true, by: 'camila' },
   ],
   /* The team's own dates on the editorial calendar. */
   keyDates: [

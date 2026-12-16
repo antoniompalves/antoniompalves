@@ -151,7 +151,7 @@ export function TopBar({ tabs, activeTab, user, now, theme, onTheme, onSearch, o
           <Search size={20} aria-hidden />
         </button>
         {onIdea && (
-          <button type="button" aria-label={t.collab.ideas.capture} title={t.collab.ideas.capture} onClick={onIdea} className="inline-grid size-[46px] cursor-pointer place-items-center rounded-full border border-rim bg-glass-2 pointer-coarse:size-11">
+          <button type="button" aria-label={t.collab.ideas.capture} title={t.collab.ideas.capture} onClick={onIdea} className="inline-grid size-[46px] cursor-pointer place-items-center rounded-full border border-rim bg-glass-2 pointer-coarse:size-11 max-mobile:hidden">
             <Lightbulb size={20} aria-hidden />
           </button>
         )}

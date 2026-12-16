@@ -1,5 +1,6 @@
 import { loadSetting, saveSetting } from '../storage'
 import type { Workspace } from './types'
+import { withDefaults } from './defaults'
 
 /**
  * The workspace is saved per browser ("kataru-workspace") after every change,
@@ -41,7 +42,7 @@ export function parseSaved(raw: string | null, seed: string): { workspace: Works
   try {
     const saved = JSON.parse(raw) as Saved
     if (saved.version !== VERSION || saved.seed !== seed || !saved.workspace) return null
-    return { workspace: saved.workspace, clock: saved.clock }
+    return { workspace: withDefaults(saved.workspace), clock: saved.clock }
   } catch {
     return null
   }

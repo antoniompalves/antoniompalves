@@ -104,8 +104,9 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
 
   // The composer follows the address: a post id loads that post, the bare route starts a new one.
   const seed = useRef<Draft | null>(null)
+  const routeKey = `${editId ?? 'new'}|${askedAt ?? ''}|${askedIdea ?? ''}|${askedCampaign?.id ?? ''}|${askedBrand ?? ''}|${askedNet ?? ''}`
   const load = (): { key: string; draft: Draft } => {
-    const key = `${editId ?? 'new'}|${askedAt ?? ''}|${askedIdea ?? ''}|${askedCampaign?.id ?? ''}|${askedBrand ?? ''}|${askedNet ?? ''}`
+    const key = routeKey
     const post = editId ? ws.posts.find((p) => p.id === editId) : undefined
     // From an idea: its brand, its brief as the first text, and its date when it has one.
     const fromIdea = idea && !post ? { ...blank(idea.brandId, undefined, idea.wantedBy ? Date.parse(`${idea.wantedBy}T10:00:00Z`) : askedAt), text: idea.text, pillarId: idea.pillarId ?? '', contentType: idea.format ?? '' } : null
@@ -118,7 +119,6 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
     return { key, draft }
   }
   const [state, setState] = useState(() => ({ ...load(), pristine: '' }))
-  const routeKey = `${editId ?? 'new'}|${askedAt ?? ''}|${askedIdea ?? ''}`
   const [repeat, setRepeat] = useState<RepeatRule | null>(null)
   if (state.key !== routeKey) {
     const next = load()
