@@ -565,6 +565,14 @@ const base: Omit<Workspace, 'metricDefs' | 'metricValues'> = {
     { id: 'idea2', brandId: 'hh', by: 'peter', at: minutesBefore(26 * 60), title: 'Inside the Ro workshop', text: 'Photos of the joinery on the new Ro side table, from raw oak to finish. Our carpenter is happy to be in them.', status: 'new' },
     { id: 'idea3', brandId: 'eo', by: 'ines', at: minutesBefore(2 * 24 * 60), title: 'Reply of the week', text: 'A carousel with the nicest comment we got this week and our answer.', status: 'accepted', reply: 'Love it, Nia will take it.' },
   ],
+  /* Content pillars, shared by every brand; posts get one below. */
+  pillars: [
+    { id: 'pl-educate', brandId: null, name: 'Educate', tone: 'sea' },
+    { id: 'pl-inspire', brandId: null, name: 'Inspire', tone: 'lilac' },
+    { id: 'pl-behind', brandId: null, name: 'Behind the scenes', tone: 'butter' },
+    { id: 'pl-engage', brandId: null, name: 'Engage', tone: 'pine' },
+    { id: 'pl-promote', brandId: null, name: 'Promote', tone: 'coral' },
+  ],
   /* The team's own dates on the editorial calendar. */
   keyDates: [
     { id: 'kd1', date: '2020-11-14', yearly: true, name: 'Ember & Oak’s birthday', brandId: 'eo' },
@@ -591,4 +599,5 @@ const base: Omit<Workspace, 'metricDefs' | 'metricValues'> = {
 
 /* The monthly report's sample metrics, January 2025 to October 2026. */
 const sample = sampleMetrics(base.channels, base.brands, '2026-10')
-export const workspace: Workspace = { ...base, metricDefs: sample.defs, metricValues: sample.values }
+const PILLAR_CYCLE = ['pl-educate', 'pl-behind', 'pl-inspire', 'pl-promote', 'pl-engage', 'pl-educate', 'pl-inspire']
+export const workspace: Workspace = { ...base, posts: base.posts.map((p, i) => ({ ...p, pillarId: PILLAR_CYCLE[i % PILLAR_CYCLE.length] })), metricDefs: sample.defs, metricValues: sample.values }

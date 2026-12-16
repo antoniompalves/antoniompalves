@@ -5,6 +5,7 @@ import { PageTitle, Stat } from '../components/PageHead'
 import { useToast } from '../components/Toast'
 import { usePostActions } from '../components/usePostActions'
 import { isPlanner } from '../data/planner'
+import { pillarsFor } from '../data/pillars'
 import { PostDrawer } from '../components/calendar/PostDrawer'
 import { Editor, issueText } from '../components/compose/Editor'
 import { DraftsCard, PreviewCard, PublishBar, WhenCard } from '../components/compose/Panels'
@@ -69,6 +70,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       contentType: '',
       promote: false,
       brief: '',
+      pillarId: '',
     }
   }
 
@@ -92,6 +94,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       contentType: p.contentType ?? '',
       promote: !!p.promote,
       brief: p.brief ?? '',
+      pillarId: p.pillarId ?? '',
     }
   }
 
@@ -197,6 +200,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       ...(link && { link }),
       ...(draft.contentType.trim() && { contentType: draft.contentType.trim().slice(0, 40) }),
       ...(draft.promote && { promote: true }),
+      ...(draft.pillarId && { pillarId: draft.pillarId }),
       ...(draft.brief.trim() && { brief: draft.brief.trim().slice(0, 2000) }),
       ...(post?.publishedUrl && { publishedUrl: post.publishedUrl }),
       ...(post?.liveStats && { liveStats: post.liveStats }),
@@ -571,6 +575,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
           hashtagSets={ws.hashtagSets.filter((h) => h.brandId === brand.id)}
           suggestedTags={[`#${brand.handle}`, '#socialmediamarketing', '#contentstrategy', '#agencylife']}
           templates={ws.templates.filter((tpl) => tpl.brandId === null || tpl.brandId === brand.id)}
+          pillars={pillarsFor(ws, brand.id)}
           usedTypes={[...new Set(ws.posts.filter((p) => p.brandId === brand.id && p.contentType).map((p) => p.contentType!))]}
           campaigns={ws.campaigns.filter((cp) => cp.brandId === brand.id)}
           link={link}

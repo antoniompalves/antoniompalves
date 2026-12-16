@@ -57,6 +57,7 @@ export interface Draft {
   contentType: string
   promote: boolean
   brief: string
+  pillarId: string
 }
 
 /** Characters left on a network; X counts every link as 23. */

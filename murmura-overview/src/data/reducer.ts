@@ -8,6 +8,7 @@ import type {
   AnalyticsHistory,
   MetricDef,
   MetricValue,
+  Pillar,
   MediaAsset,
   PostComment,
   Channel,
@@ -57,6 +58,8 @@ export type WorkspaceAction =
   | { type: 'deleteIdea'; id: string }
   /** The editorial calendar: the team's own dates, and campaigns or themes. */
   | { type: 'saveKeyDate'; date: KeyDate }
+  | { type: 'savePillar'; pillar: Pillar }
+  | { type: 'deletePillar'; id: string }
   | { type: 'deleteKeyDate'; id: string }
   | { type: 'saveCampaign'; campaign: Campaign }
   | { type: 'deleteCampaign'; id: string }
@@ -152,6 +155,7 @@ export const COLLECTIONS = [
   'hashtagSets',
   'ideas',
   'keyDates',
+  'pillars',
   'metricDefs',
   'metricValues',
   'audit',
@@ -235,6 +239,10 @@ export function reduce(ws: Workspace, action: WorkspaceAction): Workspace {
       return { ...ws, ideas: upsert(ws.ideas ?? [], action.idea) }
     case 'deleteIdea':
       return { ...ws, ideas: (ws.ideas ?? []).filter((i) => i.id !== action.id) }
+    case 'savePillar':
+      return { ...ws, pillars: upsert(ws.pillars ?? [], action.pillar) }
+    case 'deletePillar':
+      return { ...ws, pillars: (ws.pillars ?? []).filter((p) => p.id !== action.id) }
     case 'saveKeyDate':
       return { ...ws, keyDates: upsert(ws.keyDates ?? [], action.date) }
     case 'deleteKeyDate':

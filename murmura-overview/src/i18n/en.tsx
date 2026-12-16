@@ -2483,6 +2483,30 @@ export const en = {
     signedOut: 'Signed out',
   },
 
+  /** Content pillars (data/pillars.ts). */
+  pillars: {
+    title: 'Content pillars',
+    manage: 'Pillars',
+    sub: 'The few themes your posts rotate through, so the mix stays balanced. Shared by every brand, or one brand’s own.',
+    pillar: 'Pillar',
+    none: 'No pillar',
+    all: 'All pillars',
+    add: 'Add a pillar',
+    name: 'Name',
+    brand: 'For',
+    everyBrand: 'Every brand',
+    colour: 'Colour',
+    remove: (name: string) => `Remove ${name}`,
+    starter: 'Use the usual pillars',
+    starterNames: { educate: 'Educate', inspire: 'Inspire', behind: 'Behind the scenes', engage: 'Engage', promote: 'Promote', community: 'Community', trend: 'Trend' } as Record<string, string>,
+    empty: 'No pillars yet.',
+    saved: 'Pillars saved',
+    colourBy: 'Colour by',
+    byStatus: 'Status',
+    byPillar: 'Pillar',
+    done: 'Done',
+  },
+
   /** The monthly report (#/metrics, data/metrics.ts). */
   metrics: {
     title: 'Metrics',

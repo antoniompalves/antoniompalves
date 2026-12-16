@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, CalendarHeart, ChevronDown, ChevronLeft, ChevronRight, Flag, LayoutGrid, Plus, Send, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { CalendarDays, CalendarHeart, ChevronDown, ChevronLeft, ChevronRight, Flag, LayoutGrid, Plus, Send, Shapes, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { PageTitle, Stat } from '../components/PageHead'
 import { useToast } from '../components/Toast'
 import { usePostActions } from '../components/usePostActions'
@@ -7,6 +7,7 @@ import { Button, IconButton, NetIcon, Segmented, cn } from '../components/ui'
 import { Chip, STATUS_FILTERS, StatusDot } from '../components/calendar/parts'
 import { can } from '../data/access'
 import { PlanView } from '../components/calendar/PlanView'
+import { ColourBy, PillarsDialog, editsPillars } from '../components/collab/Pillars'
 import { ListView } from '../components/calendar/ListView'
 import { MonthView } from '../components/calendar/MonthView'
 import { PostDrawer } from '../components/calendar/PostDrawer'
@@ -51,6 +52,8 @@ export function Calendar({ now }: { now: Date }) {
   const toast = useToast()
   const { t } = useI18n()
   const [view, setView] = useState<CalendarView>('week')
+  const [colourBy, setColourBy] = useState<'status' | 'pillar'>(() => (loadSetting('calendar-colour') === 'pillar' ? 'pillar' : 'status'))
+  const [pillarsOpen, setPillarsOpen] = useState(false)
   const [anchor, setAnchor] = useState(() => startOfDay(now))
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [heat, setHeat] = useState(false)
@@ -137,6 +140,20 @@ export function Calendar({ now }: { now: Date }) {
             </Button>
             <IconButton label={t.calendar.next(unit)} icon={ChevronRight} onClick={() => setAnchor(stepAnchor(view, anchor, 1))} />
           </div>
+          <Segmented
+            label={t.pillars.colourBy}
+            value={colourBy}
+            onChange={(v) => (setColourBy(v), saveSetting('calendar-colour', v))}
+            options={[
+              { value: 'status', label: t.pillars.byStatus },
+              { value: 'pillar', label: t.pillars.byPillar },
+            ]}
+          />
+          {editsPillars(ws, ws.currentUserId) && (
+            <Button variant="ghost" icon={Shapes} onClick={() => setPillarsOpen(true)}>
+              {t.pillars.manage}
+            </Button>
+          )}
           <Button icon={Plus} href="#/compose">
             {t.common.newPost}
           </Button>
@@ -144,6 +161,7 @@ export function Calendar({ now }: { now: Date }) {
       </header>
 
       <FilterBar filters={filters} setFilters={setFilters} campaigns={ws.campaigns} brandName={(id) => brands.get(id)?.name ?? ''} showDates={showDates} setShowDates={setShowDates} />
+      {pillarsOpen && <PillarsDialog onClose={() => setPillarsOpen(false)} />}
 
       <div className={cn('grid items-start gap-4', view === 'plan' ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_300px] min-[1500px]:grid-cols-[minmax(0,1fr)_330px] max-desk:grid-cols-1')}>
         <section
@@ -192,8 +210,10 @@ export function Calendar({ now }: { now: Date }) {
             </div>
           </header>
 
+          <ColourBy.Provider value={colourBy}>
           <div className="relative">
             {view === 'week' && (
+
               <WeekView
                 dates={dates}
                 days={shownDays}
@@ -246,6 +266,7 @@ export function Calendar({ now }: { now: Date }) {
               </div>
             )}
           </div>
+          </ColourBy.Provider>
         </section>
 
         <aside aria-label={t.calendar.planningTools} className={cn("grid min-w-0 content-start gap-4 max-desk:grid-cols-2 max-desk:items-start max-mobile:grid-cols-1", view === "plan" && "hidden")}>
@@ -290,6 +311,7 @@ interface FilterBarProps {
 
 function FilterBar({ filters, setFilters, campaigns, brandName, showDates, setShowDates }: FilterBarProps) {
   const { t } = useI18n()
+  const { ws } = useWorkspace()
   const sep = <span aria-hidden className="h-[22px] w-px shrink-0 bg-line-2" />
   return (
     <div className="mb-4 flex items-center justify-between gap-3 max-[1100px]:flex-wrap">
@@ -344,6 +366,25 @@ function FilterBar({ filters, setFilters, campaigns, brandName, showDates, setSh
           </select>
           <ChevronDown size={16} aria-hidden className="pointer-events-none absolute right-3 text-muted" />
         </label>
+        {(ws.pillars ?? []).length > 0 && (
+          <label className="relative inline-flex shrink-0 items-center">
+            <span className="sr-only">{t.pillars.pillar}</span>
+            <Shapes size={16} aria-hidden className="pointer-events-none absolute left-3 text-muted" />
+            <select
+              value={filters.pillarId ?? ''}
+              onChange={(e) => setFilters((f) => ({ ...f, pillarId: e.target.value || null }))}
+              className="h-[34px] max-w-[190px] cursor-pointer appearance-none rounded-full border border-line-2 bg-glass-2 pl-[34px] pr-[34px] text-2xs font-semibold text-text outline-none focus:border-text max-mobile:text-md"
+            >
+              <option value="">{t.pillars.all}</option>
+              {(ws.pillars ?? []).map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} aria-hidden className="pointer-events-none absolute right-3 text-muted" />
+          </label>
+        )}
         {sep}
         <Chip
           pressed={showDates}

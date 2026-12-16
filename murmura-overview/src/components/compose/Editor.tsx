@@ -9,7 +9,7 @@ import type { AssistAction, Draft, Issue } from '../../data/compose'
 import { ALT_LIMIT, FORMATS, TITLE_LIMIT, clock, formatOn, hasTitle, mediaInfo, showsCaption, textOn } from '../../data/formats'
 import { photo } from '../../data/assets'
 import { NETWORK_LABEL } from '../../data/selectors'
-import type { Brand, Campaign, Channel, HashtagSet, MediaAsset, NetworkId, PostFormat, Template } from '../../data/types'
+import type { Brand, Campaign, Channel, HashtagSet, MediaAsset, NetworkId, PostFormat, Template, Pillar } from '../../data/types'
 import { useI18n } from '../../i18n'
 import type { Messages } from '../../i18n'
 
@@ -133,6 +133,7 @@ interface EditorProps {
   campaigns: Campaign[]
   /** Post types the brand used before, offered next to the usual ones. */
   usedTypes: string[]
+  pillars: Pillar[]
   link: string
   onAssist: (action: AssistAction) => void
   undoLabel: string | null
@@ -226,7 +227,7 @@ export function Editor(props: EditorProps) {
     onChange({ media })
   }
 
-  const extrasSummary = [draft.contentType.trim(), draft.promote ? e.promote.split(' (')[0]! : '', draft.brief.trim() ? e.brief : '', draft.firstComment.trim() && hasIg ? e.firstComment : '', draft.link.trim() ? e.link : '', props.campaigns.find((c) => c.id === draft.campaignId)?.name ?? ''].filter(Boolean)
+  const extrasSummary = [props.pillars.find((x) => x.id === draft.pillarId)?.name ?? '', draft.contentType.trim(), draft.promote ? e.promote.split(' (')[0]! : '', draft.brief.trim() ? e.brief : '', draft.firstComment.trim() && hasIg ? e.firstComment : '', draft.link.trim() ? e.link : '', props.campaigns.find((c) => c.id === draft.campaignId)?.name ?? ''].filter(Boolean)
 
   const tool =
     'inline-flex h-10 cursor-pointer items-center gap-[7px] rounded-full px-[13px] text-2xs font-semibold aria-expanded:bg-well hover:bg-well disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-mobile:px-[11px]'
@@ -628,7 +629,18 @@ export function Editor(props: EditorProps) {
           </button>
           {extras && (
             <div className="grid gap-3.5 px-2 pb-1 pt-3">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 max-mobile:grid-cols-1">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 max-mobile:grid-cols-1">
+                <label className="grid gap-1.5">
+                  <span className={label}>{t.pillars.pillar}</span>
+                  <select value={draft.pillarId} onChange={(ev) => onChange({ pillarId: ev.target.value })} className={cn(field, 'cursor-pointer')}>
+                    <option value="">{t.pillars.none}</option>
+                    {props.pillars.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="grid gap-1.5">
                   <span className={label}>{e.contentType}</span>
                   <input list="cm-types" value={draft.contentType} onChange={(ev) => onChange({ contentType: ev.target.value })} className={field} />

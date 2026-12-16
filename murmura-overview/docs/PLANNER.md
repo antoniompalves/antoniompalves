@@ -66,3 +66,17 @@ Clicking a card opens the post. The promote box is ticked right on the card.
 The post type, promote and notes are set in the composer under "More
 options". The post type list suggests the usual types and the ones the brand
 used before.
+
+## Content pillars
+
+**Calendar → Pillars** sets the few themes posts rotate through (Educate,
+Inspire, Behind the scenes, Engage, Promote… or your own). A pillar is shared
+by every brand or belongs to one. Each post takes a pillar in the composer
+under "More options".
+
+On the calendar you can:
+
+- colour the posts by **Pillar** instead of by status;
+- filter by pillar.
+
+The weekly plan shows each post's pillar too.

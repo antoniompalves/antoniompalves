@@ -4,6 +4,8 @@ import { coverPhoto } from '../../data/assets'
 import { NETWORK_LABEL } from '../../data/selectors'
 import type { Brand, Post } from '../../data/types'
 import { useWorkspace } from '../../data/store'
+import { pillarOf } from '../../data/pillars'
+import { PillarDot } from '../collab/Pillars'
 import { useI18n } from '../../i18n'
 import { BrandMark, NetStack, PostStatusPill, cn } from '../ui'
 
@@ -30,7 +32,7 @@ export function PlanView({ days, posts, brands, now, editable, onOpen, onCreateA
   const { t, locale } = useI18n()
   const p = t.calendar.plan
   const long = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' })
-  const { dispatch } = useWorkspace()
+  const { all, dispatch } = useWorkspace()
   const byDay = postsByDay(posts)
   const today = dayKey(now)
   const weekday = (d: Date) => long.format(d)
@@ -65,6 +67,15 @@ export function PlanView({ days, posts, brands, now, editable, onOpen, onCreateA
                         {post.networks.length <= 2 && <span className="truncate">{post.networks.map((n) => NETWORK_LABEL[n]).join('/')}</span>}
                       </span>
                     </div>
+                    {pillarOf(all, post) && (
+                      <div className={row}>
+                        <span className={head}>{t.pillars.pillar}</span>
+                        <span className={cn(cell, 'flex items-center gap-1.5')}>
+                          <PillarDot pillar={pillarOf(all, post)!} />
+                          {pillarOf(all, post)!.name}
+                        </span>
+                      </div>
+                    )}
                     <div className={row}>
                       <span className={head}>{p.type}</span>
                       <span className={cell}>{post.contentType || (post.formats?.[post.networks[0]!] ? t.compose.formats.label[post.formats[post.networks[0]!]!] : null) || <span className="text-muted">{p.none}</span>}</span>

@@ -21,7 +21,7 @@ import {
   startOfDay,
   statusGroup,
 } from '../../data/calendar'
-import { STATUS_TONE } from '../../data/selectors'
+import { useTileTone } from '../collab/Pillars'
 import { useI18n } from '../../i18n'
 import { coverPhoto } from '../../data/assets'
 import { BrandMark, NetStack, cn, toneFill } from '../ui'
@@ -341,6 +341,7 @@ function Tile({ post, brand, lane, lifted, landed, onPointerDown, onClick, onKey
   const extra = post.networks.length - 3
   const movable = isMovable(post)
   const thumbPad = post.media.length ? 'pr-7 @max-[92px]:pr-0' : ''
+  const tone = useTileTone(post)
   return (
     <button
       type="button"
@@ -354,7 +355,7 @@ function Tile({ post, brand, lane, lifted, landed, onPointerDown, onClick, onKey
         '@container absolute z-[1] flex touch-none select-none gap-1.5 overflow-hidden rounded-[14px] py-1.5 pl-2 pr-1.5 text-left hover:z-[2] focus-visible:z-[3] focus-visible:outline-offset-1',
         draft
           ? 'bg-glass-3 text-text outline-[1.5px] -outline-offset-[1.5px] outline-dashed outline-line-2 dark:bg-[#24272b]'
-          : cn(toneFill[STATUS_TONE[post.status]], 'shadow-[0_10px_18px_-14px_rgb(0_0_0/0.6)] hover:shadow-[0_14px_24px_-14px_rgb(0_0_0/0.7)]'),
+          : cn(toneFill[tone], 'shadow-[0_10px_18px_-14px_rgb(0_0_0/0.6)] hover:shadow-[0_14px_24px_-14px_rgb(0_0_0/0.7)]'),
         movable ? 'cursor-grab' : 'cursor-pointer',
         lifted && 'opacity-28',
         landed && 'animate-land',

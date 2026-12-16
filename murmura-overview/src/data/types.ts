@@ -76,6 +76,15 @@ export interface Brand {
 }
 
 /** A dated marketing push for one brand, drawn as a ribbon across the calendar. */
+/** A content pillar: one of the themes a brand's posts rotate through (Educate, Behind the scenes…). */
+export interface Pillar {
+  id: string
+  /** null: shared by every brand. */
+  brandId: string | null
+  name: string
+  tone: Tone
+}
+
 export interface Campaign {
   id: string
   brandId: string
@@ -273,6 +282,8 @@ export interface Post {
   /** Instagram only: posted as the first comment, right after the post. */
   firstComment?: string
   link?: string
+  /** Its content pillar. */
+  pillarId?: string
   /** The kind of content, as the team plans it ("Reels", "Podcast", "Frase"…): the weekly plan's "post type". */
   contentType?: string
   /** To be boosted with ads once it's out. */
@@ -774,6 +785,8 @@ export interface Workspace {
   ideas: Idea[]
   /** The team's own dates on the editorial calendar. */
   keyDates: KeyDate[]
+  /** Content pillars (themes). */
+  pillars: Pillar[]
   /** The monthly report's metrics and values (#/metrics). */
   metricDefs: MetricDef[]
   metricValues: MetricValue[]

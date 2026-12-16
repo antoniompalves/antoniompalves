@@ -5,7 +5,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Plus } from 'lucide-react'
 import type { Brand, Campaign, Post } from '../../data/types'
 import { dayKey, fromKey, isMovable, postsByDay, ribbons } from '../../data/calendar'
-import { STATUS_TONE } from '../../data/selectors'
+import { useTileTone } from '../collab/Pillars'
 import { useI18n } from '../../i18n'
 import { BrandMark, cn, toneFill } from '../ui'
 import type { DragApi } from './WeekView'
@@ -203,6 +203,7 @@ interface MonthChipProps {
 function MonthChip({ post, brand, lifted, landed, onPointerDown, onClick }: MonthChipProps) {
   const { t } = useI18n()
   const when = new Date(post.scheduledAt)
+  const tone = useTileTone(post)
   const draft = post.status === 'draft'
   return (
     <button
@@ -213,7 +214,7 @@ function MonthChip({ post, brand, lifted, landed, onPointerDown, onClick }: Mont
       onClick={onClick}
       className={cn(
         'relative flex h-6 min-w-0 touch-none select-none items-center gap-[5px] whitespace-nowrap rounded-lg px-[7px] text-left text-[12.5px] font-semibold hover:brightness-106',
-        draft ? 'bg-glass-3 text-text shadow-[inset_0_0_0_1.5px_var(--line-2)] dark:bg-[#24272b]' : toneFill[STATUS_TONE[post.status]],
+        draft ? 'bg-glass-3 text-text shadow-[inset_0_0_0_1.5px_var(--line-2)] dark:bg-[#24272b]' : toneFill[tone],
         isMovable(post) ? 'cursor-grab' : 'cursor-pointer',
         lifted && 'opacity-28',
         landed && 'animate-land',
