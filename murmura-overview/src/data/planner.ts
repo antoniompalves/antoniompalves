@@ -14,7 +14,7 @@ import type { Post, Workspace } from './types.ts'
 export const isPlanner = (ws: Pick<Workspace, 'settings'>) => ws.settings.mode === 'planner'
 
 /** Pages that only make sense with the networks connected. */
-export const CONNECTED_ONLY: RouteId[] = ['inbox', 'analytics', 'listening']
+export const CONNECTED_ONLY: RouteId[] = ['inbox', 'listening']
 
 export const routeShown = (ws: Pick<Workspace, 'settings'>, id: string) => !isPlanner(ws) || !(CONNECTED_ONLY as string[]).includes(id)
 

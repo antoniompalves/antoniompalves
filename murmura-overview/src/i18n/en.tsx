@@ -872,6 +872,16 @@ export const en = {
     },
   },
   analytics: {
+    groups: {
+      pillarTitle: 'Reach by pillar',
+      typeTitle: 'Reach by content type',
+      none: 'No published posts with numbers in this period yet. Mark posts published with their link, or type their numbers in.',
+      noPillar: 'No pillar',
+      noType: 'No type',
+      posts: (n: number) => (n === 1 ? '1 post' : `${n} posts`),
+      avg: (v: string) => `${v} avg. reach`,
+      rate: (v: string) => `${v} eng.`,
+    },
     title: 'Analytics',
     audience: (accounts: number) => `Audience across ${plural(accounts, 'account', 'accounts')}`,
     newFollowers: (days: number) => `New followers, last ${days} days`,

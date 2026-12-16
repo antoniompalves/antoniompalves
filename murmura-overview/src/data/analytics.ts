@@ -62,6 +62,30 @@ export function publishedIn(ws: Workspace, now: Date, range: Range, net: Network
 
 const avgRate = (posts: { metrics: PostMetrics }[]) => mean(posts.map((p) => engagementRate(p.metrics)))
 
+export interface GroupRow {
+  /** '' for posts without one. */
+  key: string
+  posts: number
+  reach: number
+  avgReach: number
+  engagementRate: number
+}
+
+/** Published posts' reach and engagement grouped by pillar or by content type, biggest reach first. */
+export function reachBy(ws: Workspace, now: Date, range: Range, net: NetworkId | null, by: 'pillar' | 'type'): GroupRow[] {
+  const groups = new Map<string, (Post & { metrics: PostMetrics })[]>()
+  for (const p of publishedIn(ws, now, range, net)) {
+    const key = (by === 'pillar' ? p.pillarId : p.contentType?.trim()) ?? ''
+    groups.set(key, [...(groups.get(key) ?? []), p])
+  }
+  return [...groups]
+    .map(([key, posts]) => {
+      const reach = posts.reduce((n, p) => n + p.metrics.reach, 0)
+      return { key, posts: posts.length, reach, avgReach: Math.round(reach / posts.length), engagementRate: avgRate(posts) }
+    })
+    .sort((a, b) => Number(a.key === '') - Number(b.key === '') || b.reach - a.reach)
+}
+
 export interface TableRow {
   key: string
   network: NetworkId

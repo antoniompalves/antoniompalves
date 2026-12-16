@@ -856,6 +856,16 @@ export const ptPT: Messages = {
     },
   },
   analytics: {
+    groups: {
+      pillarTitle: 'Alcance por pilar',
+      typeTitle: 'Alcance por tipo de conteúdo',
+      none: 'Ainda não há publicações publicadas com números neste período. Marca as publicações como publicadas com o link, ou escreve os números.',
+      noPillar: 'Sem pilar',
+      noType: 'Sem tipo',
+      posts: (n: number) => (n === 1 ? '1 publicação' : `${n} publicações`),
+      avg: (v: string) => `${v} de alcance médio`,
+      rate: (v: string) => `${v} interação`,
+    },
     title: 'Análises',
     audience: (accounts: number) => `Audiência em ${plural(accounts, 'conta', 'contas')}`,
     newFollowers: (days: number) => `Novos seguidores, últimos ${days} dias`,

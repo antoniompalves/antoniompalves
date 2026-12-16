@@ -21,6 +21,7 @@ import {
   brandValue,
   engagements,
   heatFor,
+  reachBy,
   selectAnalytics,
   topValue,
 } from '../data/analytics'
@@ -30,6 +31,10 @@ import { NETWORK_LABEL, clip } from '../data/selectors'
 import { useWorkspace } from '../data/store'
 import type { ChannelStatus, NetworkId, Tone } from '../data/types'
 import { useI18n } from '../i18n'
+import { PillarDot } from '../components/collab/Pillars'
+import { isPlanner } from '../data/planner'
+import type { GroupRow } from '../data/analytics'
+import type { Pillar } from '../data/types'
 
 type Metric = 'impressions' | 'engagements' | 'clicks'
 
@@ -44,7 +49,7 @@ function nextSlot(now: Date, day: number, hour: number) {
   return start.getTime() + 7 * 86_400_000
 }
 type SortKey = 'name' | 'accounts' | 'followers' | 'growth' | 'impressions' | 'eng' | 'posts'
-type CardId = 'grow' | 'imp' | 'best' | 'mix' | 'net' | 'top' | 'brands' | 'web' | 'src' | 'pages'
+type CardId = 'grow' | 'imp' | 'best' | 'mix' | 'net' | 'top' | 'brands' | 'web' | 'src' | 'pages' | 'pillar' | 'ctype'
 
 const METRIC_TONE: Record<Metric, ChartTone> = { impressions: 'sea', engagements: 'coral', clicks: 'lilac' }
 const CHANNEL_TONE: Record<ChannelStatus, Tone> = { connected: 'pine', expiring: 'butter', disconnected: 'coral' }
@@ -258,7 +263,16 @@ export function Analytics({ now, hash }: { now: Date; hash: string }) {
         )}
       </div>
 
-      <Websites range={range} network={network} card={card} />
+      <div className="mt-4 grid items-start gap-4 desk:grid-cols-2">
+        <AnCard {...card('pillar')} area="auto" title={a.groups.pillarTitle}>
+          <Groups rows={reachBy(ws, new Date(minute * 60_000), range, network, 'pillar')} label={(k) => (ws.pillars ?? []).find((p) => p.id === k)?.name ?? a.groups.noPillar} pillar={(k) => (ws.pillars ?? []).find((p) => p.id === k)} />
+        </AnCard>
+        <AnCard {...card('ctype')} area="auto" title={a.groups.typeTitle}>
+          <Groups rows={reachBy(ws, new Date(minute * 60_000), range, network, 'type')} label={(k) => k || a.groups.noType} />
+        </AnCard>
+      </div>
+
+      {!isPlanner(ws) && <Websites range={range} network={network} card={card} />}
 
       <PostDrawer
         post={open}
@@ -275,6 +289,38 @@ export function Analytics({ now, hash }: { now: Date; hash: string }) {
 }
 
 /* ───────────────────────── content mix ───────────────────────── */
+
+/** Reach by pillar or content type: a bar per group, with posts, average reach and engagement. */
+function Groups({ rows, label, pillar }: { rows: GroupRow[]; label: (key: string) => string; pillar?: (key: string) => Pillar | undefined }) {
+  const { t } = useI18n()
+  const g = t.analytics.groups
+  if (!rows.length) return <Empty icon={PieChart} title={t.analytics.groups.pillarTitle} text={g.none} compact />
+  const max = Math.max(...rows.map((r) => r.reach), 1)
+  return (
+    <ul className="grid gap-3">
+      {rows.map((r) => {
+        const pl = pillar?.(r.key)
+        return (
+          <li key={r.key || 'none'} className="grid gap-1">
+            <span className="flex items-baseline justify-between gap-3 text-xs">
+              <b className="inline-flex min-w-0 items-center gap-1.5 truncate font-semibold">
+                {pl && <PillarDot pillar={pl} />}
+                {label(r.key)}
+              </b>
+              <b className="shrink-0 font-bold tabular-nums">{t.numbers.compact(r.reach)}</b>
+            </span>
+            <span className="block h-2 overflow-hidden rounded-full bg-well">
+              <span className={cn('block h-full rounded-full', r.key ? 'bg-sea' : 'bg-line-2')} style={{ width: `${(r.reach / max) * 100}%` }} />
+            </span>
+            <span className="text-[11.5px] text-muted">
+              {g.posts(r.posts)} · {g.avg(t.numbers.compact(r.avgReach))} · {g.rate(t.numbers.pct1(r.engagementRate))}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 function Mix({ model }: { model: AnalyticsModel }) {
   const { t } = useI18n()
