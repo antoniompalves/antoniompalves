@@ -243,3 +243,70 @@ test('Meta reading: a Facebook Page by its link, its followers without fan_count
   assert.equal(monthRanges('2026-11', ctx.now).length, 1)
   assert.deepEqual(monthRanges('2026-12', ctx.now), [[Date.parse('2026-12-01T00:00:00Z') / 1000, Date.parse('2026-12-16T00:00:00Z') / 1000]])
 })
+
+test('Google Analytics 4: a service account reads each site month by month into the brand metrics', async () => {
+  const { generateKeyPairSync, createVerify } = await import('node:crypto')
+  const { propertyDigits } = await import('../stats/ga4.ts')
+  assert.deepEqual(['123456789', 'properties/123456789', 'https://analytics.google.com/analytics/web/#/p123456789/reports', 'G-ABC123'].map(propertyDigits), ['123456789', '123456789', '123456789', null])
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const key = { client_email: 'kataru@proj.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(), token_uri: 'https://oauth2.googleapis.com/token' }
+  const asked: { property: string; body: any }[] = []
+  let tokens = 0
+  const fetchStub = (async (url: string, init?: RequestInit) => {
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (url === key.token_uri) {
+      const jwt = new URLSearchParams(String(init?.body)).get('assertion')!
+      const [h, p, sig] = jwt.split('.')
+      assert.ok(createVerify('RSA-SHA256').update(`${h}.${p}`).verify(publicKey, Buffer.from(sig!, 'base64url')), 'signed with the key')
+      const claims = JSON.parse(Buffer.from(p!, 'base64url').toString())
+      assert.equal(claims.scope, 'https://www.googleapis.com/auth/analytics.readonly')
+      tokens++
+      return json({ access_token: 'ga-tok', expires_in: 3600 })
+    }
+    const m = url.match(/properties\/(\d+):runReport$/)
+    if (m) {
+      assert.equal((init?.headers as Record<string, string>).authorization, 'Bearer ga-tok')
+      const body = JSON.parse(String(init?.body))
+      asked.push({ property: m[1]!, body })
+      if (m[1] === '999999999') return json({ error: { code: 403, message: 'User does not have sufficient permissions for this property.' } }, 403)
+      if (body.dimensions) return json({ rows: [{ dimensionValues: [{ value: 'Organic Social' }], metricValues: [{ value: '120' }] }, { dimensionValues: [{ value: 'Paid Social' }], metricValues: [{ value: '30' }] }] })
+      return json({ rows: [{ metricValues: [{ value: '1500' }, { value: '1100' }, { value: '42' }, { value: '0.6234' }] }] })
+    }
+    return new Response('{}', { status: 404 })
+  }) as typeof fetch
+  const { url, db } = await freshDb('sqlite')
+  const app = await boot({ db, url, env: { KATARU_MODE: 'planner', GA4_KEY: JSON.stringify(key) }, fetch: fetchStub })
+  try {
+    const ana = new Browser(app.base)
+    await ana.post('/api/setup', { code: 'ABCDE-12345', company: 'Lumen', brands: ['Cafe'], name: 'Ana', email: 'ana@lumen.pt', password: PASSWORD })
+    const act = (...actions: unknown[]) => ana.post('/api/workspace/actions', { actions })
+    assert.equal((await act({ type: 'settings', patch: { webRead: { email: 'x' } } })).status, 403, 'only the server records it')
+    // No site with a property yet.
+    assert.equal((await ana.req('POST', '/api/stats/web', {})).status, 409)
+    let ws = (await ana.get('/api/workspace')).body.ws as Workspace
+    assert.equal(ws.settings.webRead?.email, key.client_email, 'the card shows which email to add in GA4')
+    await act({ type: 'setWebsites', websites: [{ id: 'w1', brandId: 'cafe', domain: 'cafe.pt', propertyId: '123456789' }, { id: 'w2', brandId: 'cafe', domain: 'loja.cafe.pt', propertyId: '999999999' }] })
+    assert.equal((await ana.req('POST', '/api/stats/web', {})).status, 202)
+    const month = new Date().toISOString().slice(0, 7)
+    const val = (key: string, m = month) => ws.metricValues.find((v) => v.month === m && v.defId === ws.metricDefs.find((d) => d.key === key && d.brandId === 'cafe')?.id)?.value
+    for (let i = 0; i < 80 && !(ws.settings.webRead?.checkedAt && !ws.settings.webRead.reading); i++) {
+      await new Promise((r) => setTimeout(r, 50))
+      ws = (await ana.get('/api/workspace')).body.ws as Workspace
+    }
+    const keys = ws.metricDefs.filter((d) => d.brandId === 'cafe').map((d) => d.key)
+    for (const k of ['web.visits', 'web.users', 'web.fromSocial', 'web.conversions', 'web.engagementRate']) assert.ok(keys.includes(k), k)
+    // On the 1st there's no full day yet in this month: check last month then.
+    const m = new Date().getUTCDate() === 1 ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 15)).toISOString().slice(0, 7) : month
+    assert.deepEqual([val('web.visits', m), val('web.users', m), val('web.fromSocial', m), val('web.conversions', m), val('web.engagementRate', m)], [1500, 1100, 150, 42, 62.3])
+    const wr = ws.settings.webRead!
+    assert.equal(wr.reading, false)
+    assert.ok(wr.months! >= 12, `months ${wr.months}`)
+    assert.ok(wr.issues?.some((s) => s.includes('loja.cafe.pt') && s.includes(key.client_email)), 'a property without access says what to do')
+    assert.equal(asked.filter((a) => a.property === '999999999').length, 1, 'stops asking a property it has no access to')
+    assert.equal(tokens, 1, 'one token, reused')
+    const social = asked.find((a) => a.body.dimensions)!.body
+    assert.deepEqual(social.dimensionFilter.filter.inListFilter.values, ['Organic Social', 'Paid Social'])
+  } finally {
+    await app.close()
+  }
+})

@@ -20,6 +20,7 @@ import type { Db } from './db.ts'
 import { upsert } from './db.ts'
 import { HttpError, clientIp, cookie, cookies, isEmail, readJson, send, str } from './http.ts'
 import { createStats } from './stats/service.ts'
+import { ga4Client, loadGa4Key } from './stats/ga4.ts'
 import type { StatsKind } from './stats/service.ts'
 import type { Connection } from './providers/types.ts'
 import type { Job } from './store.ts'
@@ -114,7 +115,9 @@ export async function createKataru(config: Config, deps: KataruDeps) {
   const firstDaily = setTimeout(runDaily, 15_000)
   firstDaily.unref?.()
   // Live posts' numbers, read from their links (stats/).
-  const stats = createStats({ db, hub, now, log, fetch: deps.fetch ?? fetch, metaVersion: config.meta.version, youtubeKey: config.youtubeKey || undefined, source: deps.publisher })
+  const ga4Key = loadGa4Key(a.env, log)
+  const ga4 = ga4Key ? ga4Client(ga4Key, deps.fetch ?? fetch, now) : null
+  const stats = createStats({ db, hub, now, log, fetch: deps.fetch ?? fetch, metaVersion: config.meta.version, youtubeKey: config.youtubeKey || undefined, source: deps.publisher, ga4 })
   const statsTimer = setInterval(() => void stats.tick(), 10 * MIN)
   statsTimer.unref?.()
   const firstStats = setTimeout(() => void stats.tick(), 60_000)
@@ -125,6 +128,24 @@ export async function createKataru(config: Config, deps: KataruDeps) {
     if (mr && (mr.reading || mr.months === undefined)) void stats.metaNow()
   }, 20_000)
   metaCatchUp.unref?.()
+
+  /** Tells the app whether Google Analytics is read by the server, and with which service account (settings.webRead). */
+  async function syncWebRead() {
+    if (!hub.ready) return
+    await hub.sync()
+    const wr = hub.ws?.settings.webRead
+    if (ga4 && wr?.email !== ga4.email) await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { webRead: { ...(wr ?? {}), email: ga4.email } } }])
+    if (!ga4 && wr) await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { webRead: null } }])
+  }
+  const webCatchUp = setTimeout(() => {
+    void syncWebRead()
+      .then(() => {
+        const wr = hub.ws?.settings.webRead
+        if (ga4 && wr && (wr.reading || wr.months === undefined) && (hub.ws?.websites ?? []).some((w) => w.propertyId)) void stats.webNow()
+      })
+      .catch((e) => log(`[ga4] ${(e as Error).message}`))
+  }, 25_000)
+  webCatchUp.unref?.()
 
   /**
    * Planner mode, after a Meta sign-in or sign-out: tells everyone which
@@ -993,6 +1014,16 @@ export async function createKataru(config: Config, deps: KataruDeps) {
       if (!stats.isReadingMeta()) void stats.metaNow()
       return send(res, 202, { ok: true })
     }
+    if (is('POST', '/stats/web')) {
+      const m_ = await me(req)
+      if (!can(m_.ws, m_.member.id, 'channels.manage') && !can(m_.ws, m_.member.id, 'analytics.view')) throw new HttpError(403, 'forbidden', "Your role can't read numbers")
+      if (!ga4) throw new HttpError(409, 'not_configured', 'Google Analytics has no service account on this server (GA4_KEY_FILE)')
+      await syncWebRead()
+      if (!(hub.ws?.websites ?? []).some((w) => w.propertyId)) throw new HttpError(409, 'no_sites', 'Give a website its GA4 property first')
+      await guard('stats:web', 6, 60 * MIN)
+      if (!stats.isReadingWeb()) void stats.webNow()
+      return send(res, 202, { ok: true })
+    }
     m = r.match(/^\/stats\/channel\/([\w:.-]{1,100})$/)
     if (m) {
       const m_ = await me(req)
@@ -1068,6 +1099,7 @@ export async function createKataru(config: Config, deps: KataruDeps) {
       clearInterval(statsTimer)
       clearTimeout(firstStats)
       clearTimeout(metaCatchUp)
+      clearTimeout(webCatchUp)
       await hub.close()
     },
     sessionHash,

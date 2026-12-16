@@ -136,6 +136,9 @@ const NETWORK_METRICS: Record<NetworkId, { types: MetricType[]; core: MetricType
 /** What the server can fill by itself: from the posts it reads and, on Instagram and Facebook, the account's own monthly insights. */
 const AUTO: MetricType[] = ['views', 'interactions', 'reach', 'shares', 'saves', 'likes', 'comments', 'reposts', 'follows', 'unfollows', 'accountsEngaged', 'nonFollowerReach', 'profileVisits', 'linkClicks', 'avgWatchTime', 'skipRate']
 
+/** Read from Google Analytics 4 for a brand's website with a property (server/stats/ga4.ts). */
+export const WEB_MONTHLY: MetricType[] = ['visits', 'users', 'fromSocial', 'conversions', 'engagementRate']
+
 /** Read from Meta's account insights each month (server/stats/account.ts): the metrics worth adding to a brand once Meta is connected. */
 export const META_MONTHLY: Partial<Record<NetworkId, MetricType[]>> = {
   instagram: ['followers', 'newFollowers', 'follows', 'unfollows', 'reach', 'nonFollowerReach', 'views', 'accountsEngaged', 'interactions', 'engagementRate', 'likes', 'comments', 'shares', 'saves', 'reposts', 'shareRate', 'likeRate', 'profileVisits', 'linkClicks', 'avgWatchTime', 'skipRate', 'posts'],
@@ -163,10 +166,12 @@ export const CATALOG: CatalogEntry[] = [
   ...(Object.keys(NETWORK_METRICS) as NetworkId[]).flatMap((net) => NETWORK_METRICS[net].types.map((type) => networkEntry(net, type, NETWORK_METRICS[net].core.includes(type)))),
   other('spotify', 'followers'),
   other('podcast', 'plays'),
-  other('web', 'visits', { core: true }),
-  other('web', 'users'),
-  other('web', 'fromSocial', { core: true }),
-  other('web', 'conversions'),
+  // Filled by the server from Google Analytics 4 when a site has its property (server/stats/ga4.ts).
+  other('web', 'visits', { core: true, auto: 'visits' }),
+  other('web', 'users', { auto: 'users' }),
+  other('web', 'fromSocial', { core: true, auto: 'fromSocial' }),
+  other('web', 'conversions', { auto: 'conversions' }),
+  other('web', 'engagementRate', { auto: 'engagementRate' }),
   other('shop', 'orders'),
   other('shop', 'revenue'),
   other('shop', 'aov', { derive: { op: 'ratio', num: 'shop.revenue', den: ['shop.orders'], scale: 1 } }),

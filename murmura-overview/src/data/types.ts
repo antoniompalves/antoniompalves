@@ -572,6 +572,17 @@ export interface MetaRead {
   metrics?: number
 }
 
+/** Planner mode: Google Analytics 4 read by the server with a service account (server/stats/ga4.ts). */
+export interface WebRead {
+  /** The service account to add as a Viewer on each GA4 property. */
+  email: string
+  issues?: string[]
+  checkedAt?: string
+  reading?: boolean
+  /** Website-months read in the last full read. */
+  months?: number
+}
+
 export interface WorkspaceSettings {
   name: string
   /** 1 = weeks start on Monday. */
@@ -602,6 +613,7 @@ export interface WorkspaceSettings {
   /** Thresholds for the monthly metrics' alerts, in percent (data/metrics.ts). */
   metricAlerts?: { growth: number; decline: number; streak: number }
   metaRead?: MetaRead | null
+  webRead?: WebRead | null
 }
 
 export interface SavedReply {

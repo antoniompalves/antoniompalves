@@ -9,7 +9,9 @@ import type { Hub } from '../workspace/hub.ts'
 import { readStats } from './read.ts'
 import { readFollowers } from './channels.ts'
 import { buildHistory, historyDays } from '../../src/data/history.ts'
-import { CATALOG, META_MONTHLY, autoMonthly, entryOf, valueId } from '../../src/data/metrics.ts'
+import { CATALOG, META_MONTHLY, WEB_MONTHLY, autoMonthly, entryOf, valueId } from '../../src/data/metrics.ts'
+import type { Ga4Client } from './ga4.ts'
+import { Ga4Error, propertyDigits } from './ga4.ts'
 import type { MetricDef } from '../../src/data/types.ts'
 import { readAccountMonth } from './account.ts'
 import { accountFor } from './channels.ts'
@@ -38,6 +40,8 @@ export interface StatsDeps {
   youtubeKey?: string
   /** The publishing service's connections and jobs (none in planner mode). */
   source?: () => { connections: Connection[]; jobs: Job[] }
+  /** Google Analytics 4 through a service account, when GA4_KEY / GA4_KEY_FILE is set. */
+  ga4?: Ga4Client | null
 }
 
 export interface Target {
@@ -179,6 +183,97 @@ export function createStats(deps: StatsDeps) {
     }
   }
 
+  // ——— Google Analytics 4 (websites) ———
+  let webIssues: string[] = []
+  let webBusy = false
+  const sites = () => (deps.hub.ws?.websites ?? []).filter((w) => w.propertyId && propertyDigits(w.propertyId) && !w.demo)
+
+  /** Each website with a GA4 property: these months' visits, users, social visits, key events and engagement. */
+  async function readWeb(months: string[], blocked = new Set<string>()) {
+    const ga4 = deps.ga4
+    if (!ga4) return 0
+    let read = 0
+    await Promise.all(
+      sites().map(async (w) => {
+        const property = propertyDigits(w.propertyId!)!
+        if (blocked.has(property)) return
+        for (const month of months) {
+          try {
+            const n = await ga4.month(property, month)
+            if (!n) continue
+            await upsert(deps.db, 'kt_stats', ['kind', 'id', 'day'], { kind: 'web', id: w.id, day: month, data: JSON.stringify(n) })
+            read++
+          } catch (e) {
+            if (!(e instanceof Ga4Error)) throw e
+            const msg = `${w.domain} ${month}: ${e.message}`
+            deps.log(`[ga4] ${msg}`)
+            webIssues.push(msg.slice(0, 240))
+            // Without access to the property, the other months won't come either.
+            if (e.code !== 'failed') return void blocked.add(property)
+          }
+        }
+      }),
+    )
+    return read
+  }
+
+  /** The website metrics GA4 fills that a brand with a site doesn't follow yet join the end of its list. */
+  async function addWebMetrics() {
+    const ws = deps.hub.ws!
+    const stamp = deps.now().toString(36)
+    const actions: WorkspaceAction[] = []
+    for (const b of ws.brands) {
+      if (!sites().some((w) => w.brandId === b.id)) continue
+      const defs = (ws.metricDefs ?? []).filter((d) => d.brandId === b.id)
+      let order = defs.reduce((m, d) => Math.max(m, d.order), -1)
+      for (const type of WEB_MONTHLY) {
+        const key = `web.${type}`
+        const entry = CATALOG.find((e) => e.key === key)
+        if (!entry || defs.some((d) => d.key === key)) continue
+        actions.push({ type: 'saveMetric', def: { id: `m-${b.id}-web-${type}-${stamp}`, brandId: b.id, key, kind: entry.kind, order: ++order } })
+      }
+    }
+    if (actions.length) await deps.hub.apply(SYSTEM, actions)
+    return actions.length
+  }
+
+  async function webState(patch: Partial<NonNullable<Workspace['settings']['webRead']>>) {
+    await deps.hub.sync()
+    const wr = deps.hub.ws?.settings.webRead
+    if (wr) await deps.hub.apply(SYSTEM, [{ type: 'settings', patch: { webRead: { ...wr, ...patch } } }])
+  }
+  async function keepWebIssues(summary: { months?: number } = {}) {
+    const next = [...new Set(webIssues)].slice(-8)
+    webIssues = []
+    await webState({ issues: next, checkedAt: new Date(deps.now()).toISOString(), reading: false, ...summary })
+  }
+
+  /** Every site's last 13 months, now (after setting a property, or "Ler agora"). */
+  async function webNow(monthsCount = 13) {
+    if (webBusy || !deps.ga4) return false
+    webBusy = true
+    try {
+      await deps.hub.sync()
+      await webState({ reading: true })
+      await addWebMetrics()
+      let months = 0
+      const all = monthsBack(monthsCount)
+      const blocked = new Set<string>()
+      for (let i = 0; i < all.length; i += 4) {
+        months += await readWeb(all.slice(i, i + 4), blocked)
+        await rebuild()
+      }
+      await keepWebIssues({ months })
+      return true
+    } catch (e) {
+      webIssues.push((e as Error).message.slice(0, 240))
+      await keepWebIssues().catch(() => undefined)
+      return false
+    } finally {
+      webBusy = false
+    }
+  }
+
   async function snapshot(t: Target, s: LiveStats) {
     if (s.error) return
     const day = s.at.slice(0, 10)
@@ -222,7 +317,7 @@ export function createStats(deps: StatsDeps) {
         if (!posts.some((x) => x.postId === p.id && x.day === day)) posts.push({ postId: p.id, brandId: p.brandId, network: parsePostLink(p.publishedUrl ?? '')?.network ?? p.networks[0]!, day, views: p.liveStats.views, engagements: eng(p.liveStats), reach: p.liveStats.reach, shares: p.liveStats.shares, saves: p.liveStats.saves })
       }
     // Nothing recorded yet (a new or sample workspace): leave its history as it is.
-    if (!followers.length && !posts.length && !(await deps.db.get("SELECT 1 AS x FROM kt_stats WHERE kind = 'month' LIMIT 1"))) return false
+    if (!followers.length && !posts.length && !(await deps.db.get("SELECT 1 AS x FROM kt_stats WHERE kind IN ('month', 'web') LIMIT 1"))) return false
     const analytics = buildHistory({ channels: ws.channels, followers, posts, today, heat: ws.analytics.heat })
     // The monthly report: what Kataru recorded fills the metrics that can be filled, never over a value typed in or pasted.
     const monthly = autoMonthly(ws.channels, followers, posts)
@@ -254,6 +349,18 @@ export function createStats(deps: StatsDeps) {
       }
     }
     for (const [key, v] of fromAccounts) monthly.set(key, v)
+    // Websites' months from Google Analytics: a brand's sites add up; a rate keeps the last.
+    const webOf = new Map((ws.websites ?? []).map((w) => [w.id, w]))
+    const fromWeb = new Map<string, number>()
+    for (const r of await deps.db.all<{ id: string; day: string; data: string }>("SELECT id, day, data FROM kt_stats WHERE kind = 'web'")) {
+      const w = webOf.get(r.id)
+      if (!w) continue
+      for (const [type, v] of Object.entries(JSON.parse(r.data) as Record<string, number>)) {
+        const key = `${w.brandId}|web.${type}|${r.day}`
+        fromWeb.set(key, entryOf(`web.${type}`)?.unit === 'percent' ? v : (fromWeb.get(key) ?? 0) + v)
+      }
+    }
+    for (const [key, v] of fromWeb) monthly.set(key, v)
     const have = new Map((ws.metricValues ?? []).map((v) => [v.id, v]))
     const fill: MetricValue[] = []
     for (const d of ws.metricDefs ?? []) {
@@ -287,8 +394,13 @@ export function createStats(deps: StatsDeps) {
     // The month so far and the one before (Meta settles numbers within 48 hours).
     await readMonths(monthsBack(2)).catch((e) => report(`months: ${(e as Error).message}`))
     await addMetaMetrics()
+    if (deps.ga4 && sites().length) {
+      await addWebMetrics()
+      await readWeb(monthsBack(2)).catch((e) => webIssues.push(String((e as Error).message).slice(0, 240)))
+    }
     await rebuild()
     if (deps.hub.ws?.settings.metaRead) await keepIssues()
+    if (deps.ga4 && deps.hub.ws?.settings.webRead) await keepWebIssues()
     return read
   }
 
@@ -363,7 +475,7 @@ export function createStats(deps: StatsDeps) {
     return rows.map((r) => ({ day: r.day, ...(JSON.parse(r.data) as Omit<LiveStats, 'at' | 'source'>) }))
   }
 
-  return { tick, refresh, history, rebuild, channelsDaily, logFollowers, readNow, readMonths, addMetaMetrics, metaNow, isReadingMeta: () => metaBusy }
+  return { tick, refresh, history, rebuild, channelsDaily, logFollowers, readNow, readMonths, addMetaMetrics, metaNow, isReadingMeta: () => metaBusy, webNow, readWeb, isReadingWeb: () => webBusy }
 }
 
 export type Stats = ReturnType<typeof createStats>

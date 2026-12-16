@@ -114,6 +114,8 @@ META_APP_ID=
 META_APP_SECRET=
 # Facebook Login for Business configuration id (in planner mode, one with only the reading permissions).
 META_CONFIG_ID=
+# Google Analytics 4 read by the server: the service account's JSON key, kept next to the app (docs/GOOGLE_ANALYTICS.md).
+# GA4_KEY_FILE=/home/USER/kataru/ga4-key.json
 LINKEDIN_CLIENT_ID=
 LINKEDIN_CLIENT_SECRET=
 TIKTOK_CLIENT_KEY=

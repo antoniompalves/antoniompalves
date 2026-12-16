@@ -131,3 +131,31 @@ the site's name while the other site stays live; validation (missing client ID,
 non-numeric property, empty domain); settings survive a reload while the token
 does not; Disconnect revokes the token and returns to demo data. Real quotas and
 Google's consent screen were not exercised.
+
+## Read by the server (planner mode)
+
+In planner mode the server reads GA4 itself, with a **service account**, so the
+website metrics fill in every day without anyone signing in
+(`server/stats/ga4.ts`):
+
+1. In Google Cloud, create a project (or use one), enable the **Google
+   Analytics Data API**, create a **service account** and download its key
+   (JSON).
+2. Put the file next to the app and point `.env` at it:
+   `GA4_KEY_FILE=/home/USER/kataru/ga4-key.json` (or the JSON itself in
+   `GA4_KEY`). Restart the app.
+3. In Google Analytics, on each property: Admin › Property access management ›
+   add the service account's email as a **Viewer**. The email shows on the
+   *Website visits* card in `#/channels`.
+4. On that card, give each brand's site its **property ID** (digits, from
+   Admin › Property settings; not the G-XXXX measurement ID) and press *Read
+   now*.
+
+Per site and month (up to yesterday): `sessions` → `web.visits`, `totalUsers` →
+`web.users`, `keyEvents` → `web.conversions`, `engagementRate` →
+`web.engagementRate`, and sessions whose default channel group is Organic or
+Paid Social → `web.fromSocial`. The first read covers 13 months; then the
+current and previous month are read once a day. A brand's sites add up; values
+typed in or imported are never overwritten. A property the account can't open
+is reported on the card (with the email to add) and not asked again in that
+read.

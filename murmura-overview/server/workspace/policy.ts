@@ -174,6 +174,7 @@ export function vet(ws: Workspace, memberId: string, actions: unknown): { action
     }
     if (a.type === 'saveBrand' && a.brand.palette !== undefined && !isPalette(a.brand.palette)) throw new Refused('invalid', 'Brand colours must be #rrggbb')
     if (a.type === 'settings' && a.patch && 'metaRead' in a.patch) throw new Refused('forbidden', 'Only the server records the Meta sign-in')
+    if (a.type === 'settings' && a.patch && 'webRead' in a.patch) throw new Refused('forbidden', 'Only the server records the Google Analytics reading')
     if (a.type === 'settings' && a.patch && 'modeLocked' in a.patch) throw new Refused('forbidden', 'Only the server locks the working mode')
     if (a.type === 'deleteComment' && next.posts.find((p) => p.id === a.postId)?.comments?.some((x) => x.id === a.id && x.by !== memberId)) throw new Refused('forbidden', 'Only your own notes can be deleted')
     if (a.type === 'saveIdea') {

@@ -14,6 +14,7 @@ import { api } from '../../data/server'
 import type { Channel, NetworkId } from '../../data/types'
 import { useI18n } from '../../i18n'
 import { MetaReadCard } from './MetaRead'
+import { WebReadCard } from './WebRead'
 import { metaAccountFor } from '../../data/postLinks'
 
 const field = 'h-[46px] w-full min-w-0 rounded-[14px] border border-line-2 bg-glass-2 px-3 text-sm text-text outline-none focus-visible:border-text'
@@ -55,6 +56,7 @@ export function Profiles({ now }: { now: Date }) {
       </header>
       <p className="mb-4 max-w-[720px] text-xs text-muted">{ws.settings.metaRead ? p.subRead : p.sub}</p>
       <MetaReadCard />
+      <WebReadCard />
       <div className="grid gap-4 tablet:grid-cols-2 desk:grid-cols-3">
         {brands.map((b) => {
           const list = ws.channels.filter((c) => c.brandId === b.id).sort((x, y) => SUPPORTED.indexOf(x.network) - SUPPORTED.indexOf(y.network))

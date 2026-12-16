@@ -204,3 +204,10 @@ the usual stats schedule applies. Profiles are matched to accounts by `@handle` 
   next to watch time.
 - After a sign-in, each brand with a matched profile gets the metrics in `META_MONTHLY` added to
   its list. Values typed in or pasted are never overwritten; what Meta refused shows on the card.
+
+## Website visits, read by the server
+
+The *Website visits (Google Analytics)* card under the Meta card reads each
+brand's GA4 property with a Google service account: visits, users, visits from
+social, conversions and engagement rate, month by month, into the brand's
+metrics. Setup: docs/GOOGLE_ANALYTICS.md, "Read by the server".
