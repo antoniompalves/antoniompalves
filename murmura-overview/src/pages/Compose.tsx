@@ -48,6 +48,9 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
   const askedIdea = new URLSearchParams(query).get('idea')
   const askedCampaign = ws.campaigns.find((c) => c.id === new URLSearchParams(query).get('campaign'))
   const idea = (ws.ideas ?? []).find((i) => i.id === askedIdea) ?? null
+  // From an open slot of the weekly goal: that brand, that network.
+  const askedBrand = ws.brands.find((b) => b.id === new URLSearchParams(query).get('brand'))?.id ?? null
+  const askedNet = new URLSearchParams(query).get('net')
 
   const liveChannels = (brandId: string) => ws.channels.filter((ch) => ch.brandId === brandId && ch.status !== 'disconnected')
 
@@ -102,13 +105,15 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
   // The composer follows the address: a post id loads that post, the bare route starts a new one.
   const seed = useRef<Draft | null>(null)
   const load = (): { key: string; draft: Draft } => {
-    const key = `${editId ?? 'new'}|${askedAt ?? ''}|${askedIdea ?? ''}|${askedCampaign?.id ?? ''}`
+    const key = `${editId ?? 'new'}|${askedAt ?? ''}|${askedIdea ?? ''}|${askedCampaign?.id ?? ''}|${askedBrand ?? ''}|${askedNet ?? ''}`
     const post = editId ? ws.posts.find((p) => p.id === editId) : undefined
     // From an idea: its brand, its brief as the first text, and its date when it has one.
-    const fromIdea = idea && !post ? { ...blank(idea.brandId, undefined, idea.wantedBy ? Date.parse(`${idea.wantedBy}T10:00:00Z`) : askedAt), text: idea.text } : null
+    const fromIdea = idea && !post ? { ...blank(idea.brandId, undefined, idea.wantedBy ? Date.parse(`${idea.wantedBy}T10:00:00Z`) : askedAt), text: idea.text, pillarId: idea.pillarId ?? '', contentType: idea.format ?? '' } : null
     // From a campaign: its brand and the campaign set.
     const fromCampaign = askedCampaign && !post ? { ...blank(askedCampaign.brandId, undefined, askedAt), campaignId: askedCampaign.id } : null
-    const draft = seed.current ?? (post ? fromPost(post) : (fromIdea ?? fromCampaign ?? blank(undefined, undefined, askedAt)))
+    const slotChannels = askedBrand ? liveChannels(askedBrand).filter((ch) => !askedNet || ch.network === askedNet).map((ch) => ch.id) : []
+    const fromSlot = askedBrand && !post ? blank(askedBrand, slotChannels.length ? slotChannels : undefined, askedAt) : null
+    const draft = seed.current ?? (post ? fromPost(post) : (fromIdea ?? fromCampaign ?? fromSlot ?? blank(undefined, undefined, askedAt)))
     seed.current = null
     return { key, draft }
   }

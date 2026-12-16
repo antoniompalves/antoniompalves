@@ -41,6 +41,8 @@ const RULES: Record<WorkspaceAction['type'], Rule> = {
   history: 'never',
   savePillar: ['calendar.edit', 'settings.manage'],
   deletePillar: ['calendar.edit', 'settings.manage'],
+  saveSession: ['post.create', 'calendar.edit'],
+  deleteSession: ['post.create', 'calendar.edit'],
   // The monthly report: whoever looks after the numbers (clients only look).
   saveMetric: ['analytics.export', 'channels.manage', 'settings.manage'],
   deleteMetric: ['analytics.export', 'channels.manage', 'settings.manage'],
@@ -100,6 +102,7 @@ const LIST_RULES: Partial<Record<CollectionKey, Permission[]>> = {
   ideas: ['post.create', 'post.approve'],
   keyDates: ['calendar.edit', 'settings.manage'],
   pillars: ['calendar.edit', 'settings.manage'],
+  sessions: ['post.create', 'calendar.edit'],
   metricDefs: ['analytics.export', 'channels.manage', 'settings.manage'],
   metricValues: ['analytics.export', 'channels.manage', 'settings.manage'],
   campaigns: ['calendar.edit', 'settings.manage'],

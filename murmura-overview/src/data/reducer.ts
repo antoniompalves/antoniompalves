@@ -9,6 +9,7 @@ import type {
   MetricDef,
   MetricValue,
   Pillar,
+  WorkSession,
   MediaAsset,
   PostComment,
   Channel,
@@ -60,6 +61,8 @@ export type WorkspaceAction =
   | { type: 'saveKeyDate'; date: KeyDate }
   | { type: 'savePillar'; pillar: Pillar }
   | { type: 'deletePillar'; id: string }
+  | { type: 'saveSession'; session: WorkSession }
+  | { type: 'deleteSession'; id: string }
   | { type: 'deleteKeyDate'; id: string }
   | { type: 'saveCampaign'; campaign: Campaign }
   | { type: 'deleteCampaign'; id: string }
@@ -156,6 +159,7 @@ export const COLLECTIONS = [
   'ideas',
   'keyDates',
   'pillars',
+  'sessions',
   'metricDefs',
   'metricValues',
   'audit',
@@ -243,6 +247,10 @@ export function reduce(ws: Workspace, action: WorkspaceAction): Workspace {
       return { ...ws, pillars: upsert(ws.pillars ?? [], action.pillar) }
     case 'deletePillar':
       return { ...ws, pillars: (ws.pillars ?? []).filter((p) => p.id !== action.id) }
+    case 'saveSession':
+      return { ...ws, sessions: upsert(ws.sessions ?? [], action.session) }
+    case 'deleteSession':
+      return { ...ws, sessions: (ws.sessions ?? []).filter((x) => x.id !== action.id) }
     case 'saveKeyDate':
       return { ...ws, keyDates: upsert(ws.keyDates ?? [], action.date) }
     case 'deleteKeyDate':

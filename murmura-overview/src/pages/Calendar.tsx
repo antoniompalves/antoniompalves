@@ -9,6 +9,8 @@ import { can } from '../data/access'
 import { PlanView } from '../components/calendar/PlanView'
 import { BoardView } from '../components/calendar/BoardView'
 import { ColourBy, PillarsDialog, editsPillars } from '../components/collab/Pillars'
+import { GoalCard } from '../components/calendar/Goals'
+import { TimetableView } from '../components/calendar/Timetable'
 import { ListView } from '../components/calendar/ListView'
 import { MonthView } from '../components/calendar/MonthView'
 import { PostDrawer } from '../components/calendar/PostDrawer'
@@ -38,7 +40,7 @@ import { ComingUpCard, EvergreenCard } from '../components/collab/Editorial'
 import { datesByDay } from '../data/editorial'
 import { loadSetting, saveSetting } from '../storage'
 
-const VIEWS: CalendarView[] = ['week', 'month', 'list', 'plan', 'board']
+const VIEWS: CalendarView[] = ['week', 'month', 'list', 'plan', 'board', 'timetable']
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
@@ -257,6 +259,7 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
                 onCreateAt={createAt}
               />
             )}
+            {view === 'timetable' && <TimetableView days={shownDays} posts={inPeriod} brands={brands} now={now} onOpen={setOpenId} />}
             {view === 'board' && <BoardView posts={visible} brands={brands} now={now} onOpen={setOpenId} />}
             {view === 'plan' && <PlanView days={shownDays} posts={inPeriod} brands={brands} now={now} editable={() => ['post.create', 'post.publish', 'post.approve'].some((x) => can(ws, ws.currentUserId, x as 'post.create'))} onOpen={setOpenId} onCreateAt={createAt} />}
             {view === 'list' && <ListView days={shownDays} posts={inPeriod} brands={brands} team={team} now={now} onOpen={setOpenId} />}
@@ -284,6 +287,7 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
             counts={counts}
             onPick={(d) => setAnchor(d)}
           />
+          <GoalCard week={week} posts={ws.posts} brands={ws.brands} now={now} />
           <DraftsCard drafts={drafts} brands={brands} team={team} drag={drag} onOpen={setOpenId} />
           <NetworkCard posts={weekPosts} period={period('week')} />
           <ComingUpCard now={now} />

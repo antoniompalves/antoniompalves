@@ -85,6 +85,7 @@ export function scopeView(ws: Workspace): Workspace {
     ideas: (ws.ideas ?? []).filter((i) => shown(i.brandId)),
     keyDates: (ws.keyDates ?? []).filter((d) => shown(d.brandId)),
     pillars: (ws.pillars ?? []).filter((p) => !p.brandId || shown(p.brandId)),
+    sessions: (ws.sessions ?? []).filter((x) => !x.brandId || shown(x.brandId)),
     metricDefs: (ws.metricDefs ?? []).filter((d) => shown(d.brandId)),
     metricValues: (ws.metricValues ?? []).filter((v) => shown(v.brandId)),
   }

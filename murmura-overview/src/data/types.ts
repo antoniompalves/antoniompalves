@@ -73,6 +73,26 @@ export interface Brand {
   cover: string
   /** Posts need the brand's client to sign them off (after the team) before they go out. */
   clientApproval?: boolean
+  /** Posts a week per network the team aims for (planner goal). */
+  postingGoal?: Partial<Record<NetworkId, number>>
+}
+
+export type SessionKind = 'shoot' | 'edit' | 'write' | 'plan' | 'other'
+
+/** A block of time set aside to make content (shoot, edit, write…), on the timetable. */
+export interface WorkSession {
+  id: string
+  /** null: not tied to one brand. */
+  brandId: string | null
+  kind: SessionKind
+  title: string
+  /** ISO start and end. */
+  start: string
+  end: string
+  done?: boolean
+  /** The post this session works on, if any. */
+  postId?: string
+  by: string
 }
 
 /** A dated marketing push for one brand, drawn as a ribbon across the calendar. */
@@ -795,6 +815,8 @@ export interface Workspace {
   keyDates: KeyDate[]
   /** Content pillars (themes). */
   pillars: Pillar[]
+  /** Work sessions on the timetable. */
+  sessions?: WorkSession[]
   /** The monthly report's metrics and values (#/metrics). */
   metricDefs: MetricDef[]
   metricValues: MetricValue[]
