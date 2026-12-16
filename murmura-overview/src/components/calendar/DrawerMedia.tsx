@@ -1,5 +1,7 @@
 import { useRef } from 'react'
-import { ImagePlus, Loader2, Shield, X } from 'lucide-react'
+import { useState } from 'react'
+import { Bookmark, BookmarkCheck, ImagePlus, Loader2, Shield, X } from 'lucide-react'
+import { KeepBox } from '../compose/Pickers'
 import { photo } from '../../data/assets'
 import { FORMATS, formatOn, isVertical, mediaInfo } from '../../data/formats'
 import { clientNotices, excerpt, submittedNotices } from '../../data/notices'
@@ -36,6 +38,7 @@ export function DrawerMedia({ post, now }: { post: Post; now: Date }) {
   const me = ws.currentUserId
   const input = useRef<HTMLInputElement>(null)
   const { upload, uploading } = useLibraryUpload()
+  const [keep, setKeep] = useState(false)
   const mayEdit = can(ws, me, 'post.create')
   const { clientStep, stage, approvers } = reviewTarget(ws, me, post)
   const reviewable = mayEdit && ['draft', 'scheduled', 'changes_requested', 'failed'].includes(post.status) && approvers.length > 0
@@ -68,12 +71,20 @@ export function DrawerMedia({ post, now }: { post: Post; now: Date }) {
 
   const add = async (files: File[]) => {
     if (!files.length) return
-    const seeds = await upload(files, post.brandId, now)
+    const seeds = await upload(files, post.brandId, now, { keep })
     if (!seeds.length) return
     const next: Post = { ...post, media: [...post.media, ...seeds].slice(0, MAX) }
     dispatch({ type: 'savePost', post: next, by: me, at: iso() })
     // Uploading never sends: the toast offers it, as does the button below.
     if (reviewable) toast({ text: k.added(seeds.length), icon: ImagePlus, action: { label: k.send, run: () => sendForReview(next) } })
+  }
+
+  const asset = (seed: string) => ws.media.find((m) => m.seed === seed)
+  /** Keeps an upload in the library after all, or makes it this post's alone again. */
+  const toggleKeep = (seed: string) => {
+    const a = asset(seed)
+    if (!a) return
+    toast({ text: a.postOnly ? k.keptToast : k.unkeptToast, undo: undoable({ type: 'saveMedia', asset: { ...a, postOnly: a.postOnly ? undefined : true } }) })
   }
 
   const remove = (seed: string) => {
@@ -85,9 +96,12 @@ export function DrawerMedia({ post, now }: { post: Post; now: Date }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold">{k.title}</h3>
         {mayEdit && post.media.length < MAX && (
-          <Button size="sm" variant="ghost" icon={uploading ? Loader2 : ImagePlus} onClick={() => input.current?.click()} disabled={uploading} aria-busy={uploading}>
-            {uploading ? k.uploading : post.media.length ? k.addMore : k.upload}
-          </Button>
+          <span className="flex flex-wrap items-center gap-2.5">
+            <KeepBox keep={keep} onChange={setKeep} />
+            <Button size="sm" variant="ghost" icon={uploading ? Loader2 : ImagePlus} onClick={() => input.current?.click()} disabled={uploading} aria-busy={uploading}>
+              {uploading ? k.uploading : post.media.length ? k.addMore : k.upload}
+            </Button>
+          </span>
         )}
       </div>
       <input
@@ -107,6 +121,18 @@ export function DrawerMedia({ post, now }: { post: Post; now: Date }) {
           {post.media.map((seed, i) => (
             <li key={seed} className="relative size-[76px] overflow-hidden rounded-[14px] bg-well">
               <img src={photo(seed, 160)} alt="" className="size-full object-cover" />
+              {mayEdit && asset(seed)?.bytes !== undefined && (
+                <button
+                  type="button"
+                  aria-pressed={!asset(seed)!.postOnly}
+                  aria-label={asset(seed)!.postOnly ? k.keep : k.kept}
+                  title={asset(seed)!.postOnly ? k.keep : k.kept}
+                  onClick={() => toggleKeep(seed)}
+                  className="absolute left-1 top-1 grid size-6 cursor-pointer place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                >
+                  {asset(seed)!.postOnly ? <Bookmark className="size-3.5" aria-hidden /> : <BookmarkCheck className="size-3.5" aria-hidden />}
+                </button>
+              )}
               {mayEdit && (
                 <button
                   type="button"

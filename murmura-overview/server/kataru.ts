@@ -44,7 +44,7 @@ const MIN = 60_000
 export interface KataruDeps {
   db: Db
   /** The publishing service's files, for the storage figures. */
-  media?: { stats(): { previews: { count: number; bytes: number }; originals: { count: number; bytes: number } } }
+  media?: { stats(): { previews: { count: number; bytes: number }; originals: { count: number; bytes: number } }; removeUrl?(url: string): Promise<boolean> }
   now?: () => number
   log?: (s: string) => void
   mailer?: Mailer
@@ -108,7 +108,7 @@ export async function createKataru(config: Config, deps: KataruDeps) {
   const sweeper = setInterval(() => void accounts.sweep().catch(() => undefined), 60 * MIN)
   sweeper.unref?.()
   // Once a day: a backup, then old items to the archive (archive.ts).
-  const runDaily = () => void daily(db, hub, now(), log).catch((e) => log(`[daily] ${(e as Error).message}`))
+  const runDaily = () => void daily(db, hub, now(), log, deps.media?.removeUrl ? { removeUrl: (u) => deps.media!.removeUrl!(u) } : undefined).catch((e) => log(`[daily] ${(e as Error).message}`))
   const dailyTimer = setInterval(runDaily, 60 * MIN)
   dailyTimer.unref?.()
   const firstDaily = setTimeout(runDaily, 15_000)

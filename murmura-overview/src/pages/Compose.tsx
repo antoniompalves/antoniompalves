@@ -363,8 +363,8 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
 
   /* ───── uploads: a light copy each, added to the brand's library and to this post ───── */
   const { upload: addFiles, uploading } = useLibraryUpload()
-  const upload = async (files: File[]) => {
-    const added = await addFiles(files, brand.id, now)
+  const upload = async (files: File[], keep = false) => {
+    const added = await addFiles(files, brand.id, now, { keep })
     if (added.length) setDraft({ media: [...draft.media, ...added].slice(0, 20) })
   }
 
@@ -572,7 +572,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
           onHashtags={addTags}
           onTemplate={insertTemplate}
           onRemovePhoto={removePhoto}
-          onUpload={(files) => void upload(files)}
+          onUpload={(files, keep) => void upload(files, keep)}
           uploading={uploading}
           onCopyLink={copyLink}
           onInsertLink={insertLink}

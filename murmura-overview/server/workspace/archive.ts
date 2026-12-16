@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { ARCHIVE_LISTS, archivable, idsByList } from '../../src/data/archive.ts'
 import type { ArchiveList } from '../../src/data/archive.ts'
 import type { Workspace } from '../../src/data/types.ts'
+import { DEFAULT_POST_MEDIA_DAYS, releasable } from '../../src/data/postMedia.ts'
 import type { Db } from '../db.ts'
 import { upsert } from '../db.ts'
 import type { Hub } from './hub.ts'
@@ -181,7 +182,21 @@ export async function restoreWorkspace(db: Db, hub: Hub, ws: Workspace, now: num
 }
 
 /** Once a day, whichever process gets there first: a backup, then the archive. */
-export async function daily(db: Db, hub: Hub, now: number, log: (s: string) => void) {
+/* ───────────── pictures only for a post ───────────── */
+
+/** Lets go of pictures uploaded onto everyday posts once those are out long enough (postMedia.ts); returns how many. */
+export async function releasePostMedia(hub: Hub, now: number, files?: { removeUrl(url: string): Promise<boolean> }) {
+  await hub.sync()
+  const ws = hub.ws
+  if (!ws) return 0
+  const { seeds, posts } = releasable(ws, now, ws.settings.postMediaDays ?? DEFAULT_POST_MEDIA_DAYS)
+  if (!seeds.length) return 0
+  await hub.apply(SYSTEM, [...posts.map((post) => ({ type: 'savePost' as const, post })), ...seeds.map((seed) => ({ type: 'deleteMedia' as const, seed }))])
+  for (const s of seeds) await files?.removeUrl(s).catch(() => false)
+  return seeds.length
+}
+
+export async function daily(db: Db, hub: Hub, now: number, log: (s: string) => void, files?: { removeUrl(url: string): Promise<boolean> }) {
   if (!hub.ready) return
   const day = new Date(now).toISOString().slice(0, 10)
   const first = await db.run(db.dialect === 'mysql' ? 'INSERT IGNORE INTO kt_meta (k, v) VALUES (?, ?)' : 'INSERT OR IGNORE INTO kt_meta (k, v) VALUES (?, ?)', [`daily:${day}`, String(now)])
@@ -189,5 +204,6 @@ export async function daily(db: Db, hub: Hub, now: number, log: (s: string) => v
   await db.run("DELETE FROM kt_meta WHERE k LIKE 'daily:%' AND k < ?", [`daily:${new Date(now - 30 * DAY).toISOString().slice(0, 10)}`])
   const b = await makeBackup(db, hub, 'daily', now)
   const moved = await runArchive(db, hub, now)
-  log(`[daily] backup ${b.id} (${Math.round(b.size / 1024)} KB)${moved ? `, ${moved} old items archived` : ''}`)
+  const freed = await releasePostMedia(hub, now, files)
+  log(`[daily] backup ${b.id} (${Math.round(b.size / 1024)} KB)${moved ? `, ${moved} old items archived` : ''}${freed ? `, ${freed} post pictures let go` : ''}`)
 }

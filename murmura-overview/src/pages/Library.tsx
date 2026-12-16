@@ -123,7 +123,7 @@ function Media({ now }: { now: Date }) {
   const { upload, uploading } = useLibraryUpload()
   const shownBrand = ws.brands.some((b) => b.id === brand) ? brand : firstBrand(ws.brands)
   const list = ws.media
-    .filter((a) => (shownBrand === 'all' || a.brandId === shownBrand) && (!starred || a.starred) && matches(q, a.title, ...a.tags))
+    .filter((a) => !a.postOnly && (shownBrand === 'all' || a.brandId === shownBrand) && (!starred || a.starred) && matches(q, a.title, ...a.tags))
     .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
   const uses = (seed: string) => ws.posts.filter((p) => p.media.includes(seed)).length
 
@@ -159,7 +159,7 @@ function Media({ now }: { now: Date }) {
               onChange={async (e) => {
                 const files = [...(e.target.files ?? [])]
                 e.target.value = ''
-                if (files.length && shownBrand !== 'all') await upload(files, shownBrand, now)
+                if (files.length && shownBrand !== 'all') await upload(files, shownBrand, now, { keep: true })
               }}
             />
             <Button icon={Upload} disabled={uploading || shownBrand === 'all'} title={shownBrand === 'all' ? m.pickBrand : undefined} onClick={() => fileRef.current?.click()} className="ml-auto">
@@ -170,7 +170,7 @@ function Media({ now }: { now: Date }) {
       </Bar>
       {rights.media && shownBrand === 'all' && ws.brands.length > 1 && <p className="text-2xs text-muted">{m.pickBrand}</p>}
       <p className="text-2xs text-muted">{m.count(list.length)}</p>
-      {ws.media.length === 0 ? (
+      {ws.media.filter((a) => !a.postOnly).length === 0 ? (
         <Empty icon={ImageIcon} title={m.empty} text={m.emptyText} />
       ) : list.length === 0 ? (
         <p className="text-sm text-muted">{m.noMatch}</p>

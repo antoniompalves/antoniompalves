@@ -80,6 +80,18 @@ export class MediaLibrary implements MediaSource {
     return removed
   }
 
+  /** Removes one of our files by its URL (a picture the workspace let go); false if it isn't ours. */
+  async removeUrl(url: string) {
+    const prefix = `${this.publicUrl}/media/`
+    const id = url.startsWith(prefix) ? url.slice(prefix.length) : /^\/?(?:[^/]+\/)*media\/(m[\w-]+)$/.exec(url)?.[1]
+    const rec = id && this.record(id)
+    if (!rec) return false
+    await rm(join(this.dir, rec.id), { force: true })
+    this.store.data.media = this.store.data.media.filter((m) => m.id !== rec.id)
+    await this.store.save()
+    return true
+  }
+
   /** How much is kept: light copies, and originals waiting to be published. */
   stats() {
     const sum = (role: 'original' | 'preview') => this.store.data.media.filter((m) => (m.role ?? 'original') === role).reduce((a, m) => ({ count: a.count + 1, bytes: a.bytes + m.size }), { count: 0, bytes: 0 })

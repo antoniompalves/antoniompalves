@@ -130,3 +130,19 @@ test('the platform keeps light previews; originals go once their posts are out',
   )
   void join
 })
+
+test("pictures only for a post are let go 30 days after it's out; kept ones stay", async () => {
+  const { releasable } = await import('../../src/data/postMedia.ts')
+  const DAY = 86_400_000
+  const now = Date.parse('2026-12-16T12:00:00Z')
+  const asset = (seed: string, postOnly?: boolean, added = '2026-10-01T00:00:00Z') => ({ seed, brandId: 'b', title: seed, tags: [], width: 1080, height: 1350, addedAt: added, addedBy: 'u', ...(postOnly && { postOnly }) })
+  const post = (id: string, media: string[], status: string, daysAgo: number) => ({ id, brandId: 'b', authorId: 'u', text: id, media, networks: ['instagram'], status, scheduledAt: new Date(now - daysAgo * DAY).toISOString(), createdAt: '2026-01-01T00:00:00Z', reviews: [] })
+  const ws = {
+    media: [asset('old', true), asset('recent', true), asset('kept'), asset('waiting', true), asset('orphan', true), asset('justRemoved', true, new Date(now - 3_600_000).toISOString())],
+    posts: [post('p1', ['old', 'kept'], 'published', 40), post('p2', ['recent'], 'published', 10), post('p3', ['kept'], 'published', 400), post('p4', ['waiting'], 'scheduled', -2)],
+  } as never
+  const r = releasable(ws, now, 30)
+  assert.deepEqual(r.seeds.sort(), ['old', 'orphan'])
+  assert.deepEqual(r.posts.map((p) => [p.id, p.media]), [['p1', ['kept']]])
+  assert.deepEqual(releasable(ws, now, 0).seeds, ['orphan'], '0 days: post pictures stay, unused ones still go')
+})

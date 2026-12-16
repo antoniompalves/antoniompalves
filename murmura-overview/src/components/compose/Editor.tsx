@@ -142,7 +142,7 @@ interface EditorProps {
   onTemplate: (tpl: Template) => void
   onRemovePhoto: (seed: string) => void
   /** Photos and videos from this device, kept as light copies (lightMedia.ts). */
-  onUpload?: (files: File[]) => void
+  onUpload?: (files: File[], keep: boolean) => void
   uploading?: boolean
   onCopyLink: () => void
   onInsertLink: () => void
@@ -563,7 +563,7 @@ export function Editor(props: EditorProps) {
             onClose={() => setAltFor(null)}
           />
         )}
-        <MediaPicker open={menu === 'media'} onClose={close} anchor={mediaBtn} brand={brand.name} assets={props.media} picked={draft.media} onToggle={togglePhoto} onUpload={props.onUpload} uploading={props.uploading} />
+        <MediaPicker open={menu === 'media'} onClose={close} anchor={mediaBtn} brand={brand.name} assets={props.media.filter((a) => !a.postOnly || draft.media.includes(a.seed))} picked={draft.media} onToggle={togglePhoto} onUpload={props.onUpload} uploading={props.uploading} />
         <HashtagPicker
           open={menu === 'tags'}
           onClose={close}

@@ -312,6 +312,23 @@ function ArchiveTab({ info, onChange }: { info: DataInfo | null; onChange: () =>
             </select>
           </label>
         )}
+        {manage && (
+          <label className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+            {a.postMedia}
+            <select
+              value={all.settings.postMediaDays ?? 30}
+              onChange={(e) => (dispatch({ type: 'settings', patch: { postMediaDays: Number(e.target.value) } }), toast({ text: a.saved, icon: Archive }))}
+              className="h-9 rounded-full border border-line-2 bg-glass-2 px-3 text-xs text-text outline-none focus-visible:border-text"
+            >
+              {[15, 30, 60, 90, 0].map((n) => (
+                <option key={n} value={n}>
+                  {a.postMediaOptions(n)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {manage && <p className="-mt-1 text-2xs text-muted">{a.postMediaHint}</p>}
         {!server && <p className="text-xs text-muted">{a.demo}</p>}
       </Section>
       {server && (

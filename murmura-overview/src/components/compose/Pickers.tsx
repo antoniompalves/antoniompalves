@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { FileText, Folder, Hash, Image as ImageIcon, Play, Star, Upload } from 'lucide-react'
 import { Empty } from '../analytics/parts'
@@ -19,7 +19,8 @@ const head = 'flex items-baseline justify-between gap-3 px-2 pb-2 pt-1.5'
 const title = 'text-sm font-semibold'
 
 /** "Media": the brand's library as a 3-column grid; picks are numbered in posting order. */
-export function MediaPicker({ open, onClose, anchor, brand, assets, picked, onToggle, onUpload, uploading }: PickerProps & { brand: string; assets: MediaAsset[]; picked: string[]; onToggle: (seed: string) => void; onUpload?: (files: File[]) => void; uploading?: boolean }) {
+export function MediaPicker({ open, onClose, anchor, brand, assets, picked, onToggle, onUpload, uploading }: PickerProps & { brand: string; assets: MediaAsset[]; picked: string[]; onToggle: (seed: string) => void; onUpload?: (files: File[], keep: boolean) => void; uploading?: boolean }) {
+  const [keep, setKeep] = useState(false)
   const { t } = useI18n()
   const fileRef = useRef<HTMLInputElement>(null)
   const p = t.compose.pickers
@@ -80,12 +81,15 @@ export function MediaPicker({ open, onClose, anchor, brand, assets, picked, onTo
               onChange={(e) => {
                 const files = [...(e.target.files ?? [])]
                 e.target.value = ''
-                if (files.length) onUpload(files)
+                if (files.length) onUpload(files, keep)
               }}
             />
-            <Button variant="ghost" size="sm" icon={Upload} disabled={uploading} onClick={() => fileRef.current?.click()} aria-label={t.data.upload.label}>
-              {uploading ? t.data.upload.working : t.data.upload.button}
-            </Button>
+            <span className="flex flex-wrap items-center gap-2">
+              <Button variant="ghost" size="sm" icon={Upload} disabled={uploading} onClick={() => fileRef.current?.click()} aria-label={t.data.upload.label}>
+                {uploading ? t.data.upload.working : t.data.upload.button}
+              </Button>
+              <KeepBox keep={keep} onChange={setKeep} />
+            </span>
           </>
         ) : (
           <Button variant="ghost" size="sm" icon={Folder} href="#/library">
@@ -156,5 +160,16 @@ export function TemplatePicker({ open, onClose, anchor, templates, onPick }: Pic
         <Empty icon={FileText} title={p.noTemplates} text={p.noTemplatesText} />
       )}
     </Popover>
+  )
+}
+
+/** "Also keep in the library": off by default, so everyday posts' pictures don't pile up (postMedia.ts). */
+export function KeepBox({ keep, onChange }: { keep: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useI18n()
+  return (
+    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-muted" title={t.data.upload.keepHint}>
+      <input type="checkbox" checked={keep} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-[var(--text)]" />
+      {t.data.upload.keep}
+    </label>
   )
 }

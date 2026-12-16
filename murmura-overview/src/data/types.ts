@@ -494,6 +494,8 @@ export interface MediaAsset {
   pages?: number
   tags: string[]
   starred?: boolean
+  /** Uploaded onto a post and not marked to keep: off the library, let go a while after the post is out (postMedia.ts). */
+  postOnly?: boolean
   width: number
   height: number
   addedAt: ISODate
@@ -566,6 +568,8 @@ export interface WorkspaceSettings {
   requireMfa: boolean
   /** Days after which old posts, conversations and the like move to the archive (0: never). Default 365. */
   archiveDays?: number
+  /** Days a published post keeps pictures that were only for it (default 30; 0 keeps them). */
+  postMediaDays?: number
   /**
    * 'planner': Kataru only plans — no network is connected, nothing is posted
    * automatically; the team posts by hand and marks the post as published.

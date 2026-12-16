@@ -16,7 +16,8 @@ export function useLibraryUpload() {
   const { ws, mode, dispatch } = useWorkspace()
   const toast = useToast()
   const [uploading, setUploading] = useState(false)
-  const upload = async (files: File[], brandId: string, now: Date): Promise<string[]> => {
+  /** `keep: false` (uploads onto a post): the picture is that post's alone, off the library and let go later (postMedia.ts). */
+  const upload = async (files: File[], brandId: string, now: Date, o: { keep?: boolean } = {}): Promise<string[]> => {
     setUploading(true)
     try {
       // The original goes to the server only when posts are published from Kataru (connected accounts);
@@ -25,7 +26,8 @@ export function useLibraryUpload() {
       const added: string[] = []
       for (const f of files) {
         try {
-          const asset = await addToLibrary(f, { server: mode === 'server', keepOriginal, brandId, by: ws.currentUserId, now, reference: isPlanner(ws) })
+          const made = await addToLibrary(f, { server: mode === 'server', keepOriginal, brandId, by: ws.currentUserId, now, reference: isPlanner(ws) })
+          const asset = o.keep === false ? { ...made, postOnly: true } : made
           dispatch({ type: 'saveMedia', asset })
           added.push(asset.seed)
           const kept = t.data.bytes(asset.bytes ?? 0)
