@@ -32,6 +32,7 @@ import { Compose } from './pages/Compose'
 import { Creators } from './pages/Creators'
 import { Inbox } from './pages/Inbox'
 import { Listening } from './pages/Listening'
+import { Metrics } from './pages/Metrics'
 import { Overview } from './pages/Overview'
 
 type Theme = 'light' | 'dark'
@@ -232,6 +233,8 @@ function Shell() {
             <Inbox now={now} hash={hash} />
           ) : routeId === 'analytics' ? (
             <Analytics now={now} hash={hash} />
+          ) : routeId === 'metrics' ? (
+            <Metrics now={now} />
           ) : routeId === 'approvals' ? (
             <Approvals now={now} />
           ) : routeId === 'compose' ? (

@@ -66,6 +66,11 @@ read from the brand's own accounts, from YouTube for any video, and from
 creators' Instagram posts; hourly at first, then daily up to 30 days; logged by
 hand where a network gives nothing: [`docs/STATS.md`](docs/STATS.md).
 
+A monthly report per brand like the team's spreadsheet (value and change per
+month, the year's change), with charts, growth and fall alerts, the metrics
+worth following in 2026, and pasting the old spreadsheet in:
+[`docs/METRICS.md`](docs/METRICS.md).
+
 How it works, settings and the API: [`docs/ACCOUNTS.md`](docs/ACCOUNTS.md).
 Putting it on cPanel hosting (Node.js App + MySQL), step by step:
 [`docs/CPANEL.md`](docs/CPANEL.md).

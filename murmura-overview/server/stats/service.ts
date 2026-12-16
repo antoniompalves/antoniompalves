@@ -9,6 +9,8 @@ import type { Hub } from '../workspace/hub.ts'
 import { readStats } from './read.ts'
 import { readFollowers } from './channels.ts'
 import { buildHistory, historyDays } from '../../src/data/history.ts'
+import { autoMonthly, entryOf, valueId } from '../../src/data/metrics.ts'
+import type { MetricValue } from '../../src/data/types.ts'
 import type { FollowerDay, PostDay } from '../../src/data/history.ts'
 
 /**
@@ -108,7 +110,22 @@ export function createStats(deps: StatsDeps) {
     // Nothing recorded yet (a new or sample workspace): leave its history as it is.
     if (!followers.length && !posts.length) return false
     const analytics = buildHistory({ channels: ws.channels, followers, posts, today, heat: ws.analytics.heat })
-    await deps.hub.apply(SYSTEM, [{ type: 'history', analytics, followers: latest }])
+    // The monthly report: what Kataru recorded fills the metrics that can be filled, never over a value typed in or pasted.
+    const monthly = autoMonthly(ws.channels, followers, posts)
+    const have = new Map((ws.metricValues ?? []).map((v) => [v.id, v]))
+    const fill: MetricValue[] = []
+    for (const d of ws.metricDefs ?? []) {
+      if (!entryOf(d.key)?.auto) continue
+      for (const [key, value] of monthly) {
+        const [brandId, metric, month] = key.split('|') as [string, string, string]
+        if (brandId !== d.brandId || metric !== d.key) continue
+        const id = valueId(d.id, month)
+        const was = have.get(id)
+        if (was && (was.source !== 'auto' || was.value === value)) continue
+        fill.push({ id, brandId, defId: d.id, month, value, source: 'auto' })
+      }
+    }
+    await deps.hub.apply(SYSTEM, [{ type: 'history', analytics, followers: latest }, ...(fill.length ? [{ type: 'setMetricValues' as const, values: fill }] : [])])
     return true
   }
 

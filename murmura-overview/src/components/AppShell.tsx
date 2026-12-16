@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   CalendarDays,
   ChartNoAxesColumn,
+  TrendingUp,
   Clock,
   Ear,
   House,
@@ -284,6 +285,7 @@ interface MobileNavProps {
 const MORE_PAGES: { id: RouteId; icon: LucideIcon }[] = [
   { id: 'compose', icon: PenLine },
   { id: 'approvals', icon: ShieldCheck },
+  { id: 'metrics', icon: TrendingUp },
   { id: 'analytics', icon: ChartNoAxesColumn },
   { id: 'listening', icon: Ear },
   { id: 'library', icon: Image },

@@ -71,7 +71,7 @@ export function BrandSwitcher() {
 }
 
 const noticeIcon = (href: string): LucideIcon =>
-  href.includes('approvals') ? ShieldCheck : href.includes('channels') ? Unlink : href.includes('analytics') ? TrendingUp : href.includes('inbox') ? Inbox : href.includes('calendar') ? CalendarDays : Bell
+  href.includes('approvals') ? ShieldCheck : href.includes('channels') ? Unlink : href.includes('analytics') || href.includes('metrics') ? TrendingUp : href.includes('inbox') ? Inbox : href.includes('calendar') ? CalendarDays : Bell
 
 const popHead = 'flex items-center justify-between gap-2.5 px-2.5 pb-1.5 pt-2'
 const popRow = 'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-[9px] text-left outline-none hover:bg-well focus-visible:bg-well pointer-coarse:min-h-[46px] [@media(hover:none)]:hover:bg-transparent'

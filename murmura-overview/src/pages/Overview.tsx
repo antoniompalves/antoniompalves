@@ -46,6 +46,7 @@ import {
 } from '../components/ui'
 import { PostDrawer } from '../components/calendar/PostDrawer'
 import { ToPostCard } from '../components/collab/Planner'
+import { OverviewAlerts } from '../components/metrics/Report'
 import { isPlanner, toPostByHand } from '../data/planner'
 import { useToast } from '../components/Toast'
 import { usePostActions } from '../components/usePostActions'
@@ -83,6 +84,7 @@ export function Overview({ model, now }: OverviewProps) {
         <NetworkPulse model={model} className="desk:col-span-4" />
         <InboxPulse model={model} className="desk:col-span-4" />
         <TeamActivity model={model} now={now} className="tablet:col-span-2 desk:col-span-4" />
+        <OverviewAlerts className="col-span-full" />
       </div>
     </>
   )
@@ -130,6 +132,7 @@ function PlannerOverview({ model, now }: OverviewProps) {
         <WeekAhead model={model} className="col-span-full" />
         {/* Followers logged by hand (or read where an account is connected) draw the real curve. */}
         {grows && <AudienceGrowth model={model} className="col-span-full" />}
+        <OverviewAlerts className="col-span-full" />
       </div>
       <PostDrawer
         post={open}

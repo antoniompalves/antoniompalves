@@ -39,6 +39,10 @@ const RULES: Record<WorkspaceAction['type'], Rule> = {
   removeChannel: ['channels.manage'],
   // The server's own daily rebuild.
   history: 'never',
+  // The monthly report: whoever looks after the numbers (clients only look).
+  saveMetric: ['analytics.export', 'channels.manage', 'settings.manage'],
+  deleteMetric: ['analytics.export', 'channels.manage', 'settings.manage'],
+  setMetricValues: ['analytics.export', 'channels.manage', 'settings.manage'],
   // Logged by hand from the post drawer or a creator's deliverable (checked per kind below).
   liveStats: ['post.create', 'post.publish', 'analytics.view', 'creators.manage'],
   saveInboxAccount: ['channels.manage'],
@@ -93,6 +97,8 @@ const LIST_RULES: Partial<Record<CollectionKey, Permission[]>> = {
   media: ['library.manage', 'post.create'],
   ideas: ['post.create', 'post.approve'],
   keyDates: ['calendar.edit', 'settings.manage'],
+  metricDefs: ['analytics.export', 'channels.manage', 'settings.manage'],
+  metricValues: ['analytics.export', 'channels.manage', 'settings.manage'],
   campaigns: ['calendar.edit', 'settings.manage'],
   channels: ['channels.manage'],
   inboxAccounts: ['channels.manage'],

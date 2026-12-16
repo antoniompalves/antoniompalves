@@ -4,7 +4,7 @@
  * section names live in the message catalogues (`t.routes[id]`).
  */
 
-export type RouteId = 'overview' | 'compose' | 'calendar' | 'inbox' | 'approvals' | 'analytics' | 'listening' | 'library' | 'creators' | 'channels' | 'team' | 'settings'
+export type RouteId = 'overview' | 'compose' | 'calendar' | 'inbox' | 'approvals' | 'metrics' | 'analytics' | 'listening' | 'library' | 'creators' | 'channels' | 'team' | 'settings'
 
 export interface RouteDef {
   id: RouteId
@@ -19,6 +19,8 @@ export const routes: RouteDef[] = [
   { id: 'calendar', path: '#/calendar', entry: 'tabs' },
   { id: 'inbox', path: '#/inbox', entry: 'tabs' },
   { id: 'approvals', path: '#/approvals', entry: 'tabs' },
+  // Not in the reference: the monthly report, with charts and alerts.
+  { id: 'metrics', path: '#/metrics', entry: 'tabs' },
   { id: 'analytics', path: '#/analytics', entry: 'tabs' },
   { id: 'listening', path: '#/listening', entry: 'tabs' },
   { id: 'library', path: '#/library', entry: 'dock' },

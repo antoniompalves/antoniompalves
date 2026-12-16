@@ -2,6 +2,7 @@ import { avatar, personPhoto } from './assets'
 import { ACCOUNT_STATS, HEAT, NETWORK_TRENDS, SERIES } from './analyticsData'
 import { COMPETITORS, KEYWORDS, MENTIONS } from './listeningData'
 import { POST_EXTRAS } from './postsData'
+import { sampleMetrics } from './metricsSample'
 import type { Competitor, Conversation, Keyword, Mention, Message, NetworkId, Post, PostMetrics, Workspace } from './types'
 
 /**
@@ -366,7 +367,7 @@ const competitors: Competitor[] = COMPETITORS.map(([id, brandId, name, handle, f
   mentions,
 }))
 
-export const workspace: Workspace = {
+const base: Omit<Workspace, 'metricDefs' | 'metricValues'> = {
   now: NOW,
   timeZone: 'Europe/Lisbon',
   currentUserId: 'camila',
@@ -587,3 +588,7 @@ export const workspace: Workspace = {
   brandScope: null,
   signedIn: true,
 }
+
+/* The monthly report's sample metrics, January 2025 to October 2026. */
+const sample = sampleMetrics(base.channels, base.brands, '2026-10')
+export const workspace: Workspace = { ...base, metricDefs: sample.defs, metricValues: sample.values }

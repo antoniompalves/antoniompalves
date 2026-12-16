@@ -6,6 +6,8 @@ import type {
   KeyDate,
   LiveStats,
   AnalyticsHistory,
+  MetricDef,
+  MetricValue,
   MediaAsset,
   PostComment,
   Channel,
@@ -73,6 +75,10 @@ export type WorkspaceAction =
   | { type: 'saveChannel'; channel: Channel }
   /** Planner mode: a profile added by hand goes away. */
   | { type: 'removeChannel'; id: string }
+  /** The monthly report: a metric added or changed, removed (with its values), and values set or cleared. */
+  | { type: 'saveMetric'; def: MetricDef }
+  | { type: 'deleteMetric'; id: string }
+  | { type: 'setMetricValues'; values: MetricValue[]; clear?: string[] }
   /** A link's numbers (read by the server, or logged by hand): kept on the post or deliverable, and filling its metrics. */
   | { type: 'liveStats'; kind: 'post' | 'deliverable'; id: string; stats: LiveStats }
   /** The server's daily rebuild of the channels' history (data/history.ts), with each profile's latest follower count. */
@@ -146,6 +152,8 @@ export const COLLECTIONS = [
   'hashtagSets',
   'ideas',
   'keyDates',
+  'metricDefs',
+  'metricValues',
   'audit',
   'notices',
 ] as const satisfies readonly (keyof Workspace)[]
@@ -300,6 +308,14 @@ export function reduce(ws: Workspace, action: WorkspaceAction): Workspace {
           return f ? { ...c, followers: f.count, followersAt: f.at, followersSource: f.source } : c
         }),
       }
+    case 'saveMetric':
+      return { ...ws, metricDefs: upsert(ws.metricDefs ?? [], action.def) }
+    case 'deleteMetric':
+      return { ...ws, metricDefs: (ws.metricDefs ?? []).filter((d) => d.id !== action.id), metricValues: (ws.metricValues ?? []).filter((v) => v.defId !== action.id) }
+    case 'setMetricValues': {
+      const drop = new Set([...(action.clear ?? []), ...action.values.map((v) => v.id)])
+      return { ...ws, metricValues: [...(ws.metricValues ?? []).filter((v) => !drop.has(v.id)), ...action.values] }
+    }
     case 'removeChannel':
       return { ...ws, channels: ws.channels.filter((c) => c.id !== action.id) }
     case 'saveCreator':

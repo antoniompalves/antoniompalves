@@ -156,6 +156,36 @@ export type PostStatus =
   | 'failed'
 
 /** Lifetime totals of a published post across its networks. Engagements = likes + comments + shares + saves. */
+/** 'total': the count at the end of the month (followers); 'sum': the month's total (plays, visits, orders); 'average': a monthly average (ticket). */
+export type MetricKind = 'total' | 'sum' | 'average'
+
+/** A metric a brand follows month by month (data/metrics.ts). */
+export interface MetricDef {
+  id: string
+  brandId: string
+  /** A catalog key ("instagram.followers"), or "custom". */
+  key: string
+  /** The name of a custom metric (catalog metrics are named by the app). */
+  name?: string
+  kind: MetricKind
+  money?: boolean
+  order: number
+}
+
+/** A metric's value for one month ("YYYY-MM"). */
+export interface MetricValue {
+  /** `${defId}|${month}` */
+  id: string
+  brandId: string
+  defId: string
+  month: string
+  value: number
+  /** Typed in, pasted from a spreadsheet, or filled by the server from what it recorded. */
+  source: 'manual' | 'import' | 'auto'
+  /** Worked out from other metrics, not stored (data/metrics.ts valueMap). */
+  derived?: boolean
+}
+
 /** Why a link's numbers couldn't be read. */
 export type StatsError =
   /** The link isn't a post Kataru recognises. */
@@ -486,6 +516,8 @@ export interface WorkspaceSettings {
   mode?: 'planner' | 'connected'
   /** Set by the server (KATARU_MODE=planner): the mode can't be changed from the app. */
   modeLocked?: boolean
+  /** Thresholds for the monthly metrics' alerts, in percent (data/metrics.ts). */
+  metricAlerts?: { growth: number; decline: number; streak: number }
 }
 
 export interface SavedReply {
@@ -736,6 +768,9 @@ export interface Workspace {
   ideas: Idea[]
   /** The team's own dates on the editorial calendar. */
   keyDates: KeyDate[]
+  /** The monthly report's metrics and values (#/metrics). */
+  metricDefs: MetricDef[]
+  metricValues: MetricValue[]
   audit: AuditEvent[]
   notices: Notice[]
   /** The top bar's brand switcher: one brand, or null for every brand the person sees. */
@@ -757,6 +792,8 @@ export type NoticeEvent =
   | { type: 'idea'; by: string; title: string }
   | { type: 'ideaAnswer'; by: string; title: string; accepted: boolean }
   | { type: 'clientReview'; by: string; excerpt: string }
+  /** A monthly metric grew or fell past the brand's thresholds (data/metrics.ts). `value` is the change, or the months falling. */
+  | { type: 'metric'; brandId: string; name: string; kind: 'growth' | 'decline' | 'streak'; value: number; month: string }
 
 /** A notification in the bell's list; `for` keeps it to one person. */
 export interface Notice {

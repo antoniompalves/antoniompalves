@@ -82,6 +82,7 @@ export const ROUTE_NEEDS: Partial<Record<RouteId, Permission[]>> = {
   inbox: ['inbox.reply', 'inbox.assign'],
   approvals: ['post.approve', 'post.create'],
   analytics: ['analytics.view'],
+  metrics: ['analytics.view'],
   listening: ['analytics.view', 'listening.manage'],
   creators: ['creators.manage', 'analytics.view'],
 }
