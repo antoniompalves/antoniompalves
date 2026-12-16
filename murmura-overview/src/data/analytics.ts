@@ -161,6 +161,8 @@ export function heatFor(ws: Workspace, net: NetworkId | null) {
   const cells = ws.analytics.heat[net ?? 'all'].map((v) => v / 10_000)
   const best: HeatSlot[] = cells
     .map((value, i) => ({ value, i }))
+    // No engagement read yet (a new planner install): no "best" slot to suggest.
+    .filter((c) => c.value > 0)
     .sort((a, b) => b.value - a.value || a.i - b.i)
     .slice(0, 3)
     .map(({ value, i }) => ({ day: Math.floor(i / 24), hour: i % 24, value }))
