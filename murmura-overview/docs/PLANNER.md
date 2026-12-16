@@ -45,3 +45,24 @@ networks, someone logs them by hand in the post's **Numbers** panel. See
 [STATS.md](STATS.md).
 
 Switching back to **Connected** brings back everything that was hidden; no data is lost.
+
+## The weekly plan
+
+**Calendar → Plan** shows the week the way teams lay it out in a spreadsheet:
+a column a day, and a card for each post with these rows:
+
+- network;
+- **post type** (Image, Reels, Carousel, Video, Story, Quote, Podcast, Live,
+  or the team's own);
+- **promote**, a box to tick when the post is to be boosted with ads;
+- the picture;
+- **notes** (the brief for whoever makes it);
+- the **copy**;
+- the **CTA / link**.
+
+Clicking a card opens the post. The promote box is ticked right on the card.
+"Plan a post" on any day opens the composer on that day.
+
+The post type, promote and notes are set in the composer under "More
+options". The post type list suggests the usual types and the ones the brand
+used before.

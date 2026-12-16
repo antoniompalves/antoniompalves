@@ -131,6 +131,8 @@ interface EditorProps {
   suggestedTags: string[]
   templates: Template[]
   campaigns: Campaign[]
+  /** Post types the brand used before, offered next to the usual ones. */
+  usedTypes: string[]
   link: string
   onAssist: (action: AssistAction) => void
   undoLabel: string | null
@@ -224,7 +226,7 @@ export function Editor(props: EditorProps) {
     onChange({ media })
   }
 
-  const extrasSummary = [draft.firstComment.trim() && hasIg ? e.firstComment : '', draft.link.trim() ? e.link : '', props.campaigns.find((c) => c.id === draft.campaignId)?.name ?? ''].filter(Boolean)
+  const extrasSummary = [draft.contentType.trim(), draft.promote ? e.promote.split(' (')[0]! : '', draft.brief.trim() ? e.brief : '', draft.firstComment.trim() && hasIg ? e.firstComment : '', draft.link.trim() ? e.link : '', props.campaigns.find((c) => c.id === draft.campaignId)?.name ?? ''].filter(Boolean)
 
   const tool =
     'inline-flex h-10 cursor-pointer items-center gap-[7px] rounded-full px-[13px] text-2xs font-semibold aria-expanded:bg-well hover:bg-well disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-mobile:px-[11px]'
@@ -626,6 +628,25 @@ export function Editor(props: EditorProps) {
           </button>
           {extras && (
             <div className="grid gap-3.5 px-2 pb-1 pt-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 max-mobile:grid-cols-1">
+                <label className="grid gap-1.5">
+                  <span className={label}>{e.contentType}</span>
+                  <input list="cm-types" value={draft.contentType} onChange={(ev) => onChange({ contentType: ev.target.value })} className={field} />
+                  <datalist id="cm-types">
+                    {[...new Set([...e.contentTypes, ...props.usedTypes])].map((x) => (
+                      <option key={x} value={x} />
+                    ))}
+                  </datalist>
+                </label>
+                <label className="flex h-[46px] cursor-pointer items-center gap-2.5 text-xs font-semibold">
+                  <input type="checkbox" checked={draft.promote} onChange={(ev) => onChange({ promote: ev.target.checked })} className="size-4 accent-[var(--text)]" />
+                  {e.promote}
+                </label>
+              </div>
+              <label className="grid gap-1.5">
+                <span className={label}>{e.brief}</span>
+                <textarea rows={2} value={draft.brief} onChange={(ev) => onChange({ brief: ev.target.value })} placeholder={e.briefPlaceholder} className={cn(field, 'resize-y')} />
+              </label>
               <label className="grid gap-1.5">
                 <span className={cn(label, 'inline-flex items-center gap-[7px]')}>
                   <NetIcon network="instagram" size="xs" />

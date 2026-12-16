@@ -5,6 +5,8 @@ import { useToast } from '../components/Toast'
 import { usePostActions } from '../components/usePostActions'
 import { Button, IconButton, NetIcon, Segmented, cn } from '../components/ui'
 import { Chip, STATUS_FILTERS, StatusDot } from '../components/calendar/parts'
+import { can } from '../data/access'
+import { PlanView } from '../components/calendar/PlanView'
 import { ListView } from '../components/calendar/ListView'
 import { MonthView } from '../components/calendar/MonthView'
 import { PostDrawer } from '../components/calendar/PostDrawer'
@@ -34,7 +36,7 @@ import { ComingUpCard, EvergreenCard } from '../components/collab/Editorial'
 import { datesByDay } from '../data/editorial'
 import { loadSetting, saveSetting } from '../storage'
 
-const VIEWS: CalendarView[] = ['week', 'month', 'list']
+const VIEWS: CalendarView[] = ['week', 'month', 'list', 'plan']
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
@@ -143,7 +145,7 @@ export function Calendar({ now }: { now: Date }) {
 
       <FilterBar filters={filters} setFilters={setFilters} campaigns={ws.campaigns} brandName={(id) => brands.get(id)?.name ?? ''} showDates={showDates} setShowDates={setShowDates} />
 
-      <div className="grid items-start gap-4 grid-cols-[minmax(0,1fr)_300px] min-[1500px]:grid-cols-[minmax(0,1fr)_330px] max-desk:grid-cols-1">
+      <div className={cn('grid items-start gap-4', view === 'plan' ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_300px] min-[1500px]:grid-cols-[minmax(0,1fr)_330px] max-desk:grid-cols-1')}>
         <section
           aria-labelledby="cl-cal-t"
           className="relative min-w-0 rounded-card border border-rim bg-glass p-[18px] shadow-card max-mobile:px-2.5 max-mobile:py-3.5"
@@ -229,6 +231,7 @@ export function Calendar({ now }: { now: Date }) {
                 onCreateAt={createAt}
               />
             )}
+            {view === 'plan' && <PlanView days={shownDays} posts={inPeriod} brands={brands} now={now} editable={() => ['post.create', 'post.publish', 'post.approve'].some((x) => can(ws, ws.currentUserId, x as 'post.create'))} onOpen={setOpenId} onCreateAt={createAt} />}
             {view === 'list' && <ListView days={shownDays} posts={inPeriod} brands={brands} team={team} now={now} onOpen={setOpenId} />}
 
             {hasFilters(filters) && inPeriod.length === 0 && (
@@ -245,7 +248,7 @@ export function Calendar({ now }: { now: Date }) {
           </div>
         </section>
 
-        <aside aria-label={t.calendar.planningTools} className="grid min-w-0 content-start gap-4 max-desk:grid-cols-2 max-desk:items-start max-mobile:grid-cols-1">
+        <aside aria-label={t.calendar.planningTools} className={cn("grid min-w-0 content-start gap-4 max-desk:grid-cols-2 max-desk:items-start max-mobile:grid-cols-1", view === "plan" && "hidden")}>
           <MiniCalendar
             anchor={anchor}
             now={now}

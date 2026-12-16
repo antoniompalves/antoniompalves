@@ -53,6 +53,10 @@ export interface Draft {
   titles: Partial<Record<NetworkId, string>>
   /** Alt text per photo seed. */
   alt: Record<string, string>
+  /** The plan's fields: kind of content, boost, brief. */
+  contentType: string
+  promote: boolean
+  brief: string
 }
 
 /** Characters left on a network; X counts every link as 23. */

@@ -15,7 +15,7 @@ export const SNAP_MIN = 30
 const DAY_MS = 86_400_000
 const HOUR_MS = 3_600_000
 
-export type CalendarView = 'week' | 'month' | 'list'
+export type CalendarView = 'week' | 'month' | 'list' | 'plan'
 export type StatusFilter = 'scheduled' | 'pending' | 'published' | 'draft' | 'failed'
 
 export interface Filters {
@@ -49,13 +49,13 @@ export const rowOf = (d: Date) => (minutesOfDay(d) - DAY_START * 60) / 60
 export function periodBounds(view: CalendarView, anchor: Date): [Date, Date | null] {
   if (view === 'month') return [startOfMonth(anchor), null]
   const start = startOfWeek(anchor)
-  return [start, addDays(start, view === 'week' ? 6 : 13)]
+  return [start, addDays(start, view === 'list' ? 13 : 6)]
 }
 
 /** Visible day range for a view: [start, start + count). */
 export function periodDays(view: CalendarView, anchor: Date) {
   if (view === 'month') return monthGrid(anchor)
-  return days(startOfWeek(anchor), view === 'week' ? 7 : 14)
+  return days(startOfWeek(anchor), view === 'list' ? 14 : 7)
 }
 
 export function stepAnchor(view: CalendarView, anchor: Date, dir: -1 | 1) {

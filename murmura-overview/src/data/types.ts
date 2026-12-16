@@ -273,6 +273,12 @@ export interface Post {
   /** Instagram only: posted as the first comment, right after the post. */
   firstComment?: string
   link?: string
+  /** The kind of content, as the team plans it ("Reels", "Podcast", "Frase"…): the weekly plan's "post type". */
+  contentType?: string
+  /** To be boosted with ads once it's out. */
+  promote?: boolean
+  /** The brief for whoever makes it ("image with the title…"), separate from the copy. */
+  brief?: string
   /** Where the post went live: given when marking it published by hand, or added afterwards. Its numbers are read from it. */
   publishedUrl?: string
   /** The numbers read from `publishedUrl`. */

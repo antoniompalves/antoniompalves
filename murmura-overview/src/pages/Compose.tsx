@@ -66,6 +66,9 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       versions: {},
       titles: {},
       alt: {},
+      contentType: '',
+      promote: false,
+      brief: '',
     }
   }
 
@@ -86,6 +89,9 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       versions: { ...p.versions },
       titles: { ...p.titles },
       alt: { ...p.alt },
+      contentType: p.contentType ?? '',
+      promote: !!p.promote,
+      brief: p.brief ?? '',
     }
   }
 
@@ -189,6 +195,11 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       ...(draft.campaignId && { campaignId: draft.campaignId }),
       ...(draft.firstComment.trim() && nets.includes('instagram') && { firstComment: draft.firstComment.trim() }),
       ...(link && { link }),
+      ...(draft.contentType.trim() && { contentType: draft.contentType.trim().slice(0, 40) }),
+      ...(draft.promote && { promote: true }),
+      ...(draft.brief.trim() && { brief: draft.brief.trim().slice(0, 2000) }),
+      ...(post?.publishedUrl && { publishedUrl: post.publishedUrl }),
+      ...(post?.liveStats && { liveStats: post.liveStats }),
       ...(status === 'published' && { metrics: { impressions: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0, clicks: 0, views: 0 } }),
       // Sent to the client straight away when a manager sends it; the team first otherwise.
       ...(mode === 'approval' && clientStep && { stage }),
@@ -560,6 +571,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
           hashtagSets={ws.hashtagSets.filter((h) => h.brandId === brand.id)}
           suggestedTags={[`#${brand.handle}`, '#socialmediamarketing', '#contentstrategy', '#agencylife']}
           templates={ws.templates.filter((tpl) => tpl.brandId === null || tpl.brandId === brand.id)}
+          usedTypes={[...new Set(ws.posts.filter((p) => p.brandId === brand.id && p.contentType).map((p) => p.contentType!))]}
           campaigns={ws.campaigns.filter((cp) => cp.brandId === brand.id)}
           link={link}
           onAssist={runAssist}
