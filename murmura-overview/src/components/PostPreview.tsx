@@ -137,7 +137,7 @@ export function PostPreview({ view, brand, network, stamp, empty }: { view: Post
               {format === 'short' && <span className="rounded-full bg-white px-2 py-px text-[11.5px] font-bold text-[#0e1012]">{t.drawer.subscribe}</span>}
             </b>
             {view.title && format === 'short' && <p className="line-clamp-2 font-semibold">{view.title}</p>}
-            <p className="line-clamp-3">{text}</p>
+            <p className="line-clamp-3 whitespace-pre-line">{text}</p>
           </div>
         </div>
       </article>
@@ -175,7 +175,7 @@ export function PostPreview({ view, brand, network, stamp, empty }: { view: Post
                 @{brand.handle} · {stamp}
               </span>
             </p>
-            <p className="whitespace-normal py-1 [overflow-wrap:anywhere]">{text}</p>
+            <p className="whitespace-pre-line py-1 [overflow-wrap:anywhere]">{text}</p>
             {doc ? (
               <div className="mb-1 overflow-hidden rounded-2xl border border-line bg-well">
                 <p className="flex items-center gap-2 border-b border-line px-3 py-2 text-[13px]">
@@ -255,7 +255,7 @@ export function PostPreview({ view, brand, network, stamp, empty }: { view: Post
       </div>
       {network === 'pinterest' && view.title?.trim() && <p className="px-3.5 pb-1 text-[15px] font-bold">{view.title}</p>}
       <p className="px-3.5 pb-1 font-bold">{t.drawer.likes(likes)}</p>
-      <p className="whitespace-normal px-3.5 pb-3 [overflow-wrap:anywhere]">
+      <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]">
         <b>{brand.handle}</b> {text}
       </p>
       <p className="px-3.5 pb-3.5 text-[12px] uppercase tracking-[0.04em] text-faint">{stamp}</p>
