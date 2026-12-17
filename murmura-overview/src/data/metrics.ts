@@ -52,6 +52,15 @@ export type MetricType =
   | 'shareRate'
   | 'likeRate'
   | 'skipRate'
+  // Read from Google Analytics 4 (websites).
+  | 'newUsers'
+  | 'pageViews'
+  | 'engagementTime'
+  | 'keyEventRate'
+  | 'fromInstagram'
+  | 'fromFacebook'
+  | 'fromSearch'
+  | 'socialConversions'
 
 export type MetricUnit = 'count' | 'percent' | 'seconds' | 'hours' | 'money'
 
@@ -107,6 +116,14 @@ const TYPE: Record<MetricType, { kind: MetricKind; unit: MetricUnit }> = {
   shareRate: { kind: 'average', unit: 'percent' },
   likeRate: { kind: 'average', unit: 'percent' },
   skipRate: { kind: 'average', unit: 'percent' },
+  newUsers: { kind: 'sum', unit: 'count' },
+  pageViews: { kind: 'sum', unit: 'count' },
+  engagementTime: { kind: 'average', unit: 'seconds' },
+  keyEventRate: { kind: 'average', unit: 'percent' },
+  fromInstagram: { kind: 'sum', unit: 'count' },
+  fromFacebook: { kind: 'sum', unit: 'count' },
+  fromSearch: { kind: 'sum', unit: 'count' },
+  socialConversions: { kind: 'sum', unit: 'count' },
 }
 
 /**
@@ -137,7 +154,7 @@ const NETWORK_METRICS: Record<NetworkId, { types: MetricType[]; core: MetricType
 const AUTO: MetricType[] = ['views', 'interactions', 'reach', 'shares', 'saves', 'likes', 'comments', 'reposts', 'follows', 'unfollows', 'accountsEngaged', 'nonFollowerReach', 'profileVisits', 'linkClicks', 'avgWatchTime', 'skipRate']
 
 /** Read from Google Analytics 4 for a brand's website with a property (server/stats/ga4.ts). */
-export const WEB_MONTHLY: MetricType[] = ['visits', 'users', 'fromSocial', 'conversions', 'engagementRate']
+export const WEB_MONTHLY: MetricType[] = ['visits', 'users', 'newUsers', 'pageViews', 'engagementRate', 'engagementTime', 'fromSocial', 'fromInstagram', 'fromFacebook', 'fromSearch', 'conversions', 'socialConversions', 'keyEventRate']
 
 /** Read from Meta's account insights each month (server/stats/account.ts): the metrics worth adding to a brand once Meta is connected. */
 export const META_MONTHLY: Partial<Record<NetworkId, MetricType[]>> = {
@@ -167,11 +184,8 @@ export const CATALOG: CatalogEntry[] = [
   other('spotify', 'followers'),
   other('podcast', 'plays'),
   // Filled by the server from Google Analytics 4 when a site has its property (server/stats/ga4.ts).
-  other('web', 'visits', { core: true, auto: 'visits' }),
-  other('web', 'users', { auto: 'users' }),
-  other('web', 'fromSocial', { core: true, auto: 'fromSocial' }),
-  other('web', 'conversions', { auto: 'conversions' }),
-  other('web', 'engagementRate', { auto: 'engagementRate' }),
+  // What a social team follows on its site: traffic, its quality, where it comes from (the networks first) and what it brings.
+  ...WEB_MONTHLY.map((type) => other('web', type, { auto: type, ...((type === 'visits' || type === 'fromSocial') && { core: true }) })),
   other('shop', 'orders'),
   other('shop', 'revenue'),
   other('shop', 'aov', { derive: { op: 'ratio', num: 'shop.revenue', den: ['shop.orders'], scale: 1 } }),
@@ -508,6 +522,8 @@ const FACET: Partial<Record<MetricType, MetricFacet>> = {
   interactions: 'engagement', engagementRate: 'engagement', shares: 'engagement', saves: 'engagement', avgWatchTime: 'engagement', completionRate: 'engagement', profileVisits: 'engagement',
   likes: 'engagement', comments: 'engagement', reposts: 'engagement', accountsEngaged: 'engagement', shareRate: 'engagement', likeRate: 'engagement', skipRate: 'engagement',
   follows: 'audience', unfollows: 'audience', nonFollowerReach: 'reach',
+  newUsers: 'audience', pageViews: 'reach', fromSearch: 'reach', engagementTime: 'engagement',
+  fromInstagram: 'conversion', fromFacebook: 'conversion', socialConversions: 'conversion', keyEventRate: 'conversion',
   linkClicks: 'conversion', ctr: 'conversion', fromSocial: 'conversion', conversions: 'conversion', orders: 'conversion', revenue: 'conversion', aov: 'conversion', conversionRate: 'conversion',
 }
 

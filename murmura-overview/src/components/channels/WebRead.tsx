@@ -111,12 +111,13 @@ export function WebReadCard() {
                   value={r.propertyId}
                   disabled={!edit}
                   inputMode="numeric"
-                  placeholder="123456789"
+                  placeholder={k.propertyPlaceholder}
                   spellCheck={false}
                   onChange={(e) => update(i, { propertyId: e.target.value })}
                   className={cn(field, 'max-mobile:col-span-2 max-mobile:row-start-3')}
                 />
                 {edit ? <IconButton label={k.remove} icon={Trash2} size="sm" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} /> : <span />}
+                {!r.propertyId.trim() && r.domain.trim() && <small className="col-span-4 text-2xs font-semibold text-coral max-mobile:col-span-2">{k.noProperty}</small>}
               </li>
             ))}
           </ul>

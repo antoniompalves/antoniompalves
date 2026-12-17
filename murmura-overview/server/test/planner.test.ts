@@ -269,8 +269,11 @@ test('Google Analytics 4: a service account reads each site month by month into 
       const body = JSON.parse(String(init?.body))
       asked.push({ property: m[1]!, body })
       if (m[1] === '999999999') return json({ error: { code: 403, message: 'User does not have sufficient permissions for this property.' } }, 403)
-      if (body.dimensions) return json({ rows: [{ dimensionValues: [{ value: 'Organic Social' }], metricValues: [{ value: '120' }] }, { dimensionValues: [{ value: 'Paid Social' }], metricValues: [{ value: '30' }] }] })
-      return json({ rows: [{ metricValues: [{ value: '1500' }, { value: '1100' }, { value: '42' }, { value: '0.6234' }] }] })
+      const row = (dim: string, ...vals: number[]) => ({ dimensionValues: [{ value: dim }], metricValues: vals.map((v) => ({ value: String(v) })) })
+      if (body.dimensions?.[0]?.name === 'sessionDefaultChannelGroup') return json({ rows: [row('Organic Social', 120, 5), row('Paid Social', 30, 1), row('Organic Search', 400, 9), row('Direct', 950, 27)] })
+      if (body.dimensions?.[0]?.name === 'sessionSource') return json({ rows: [row('l.instagram.com', 70), row('ig', 10), row('m.facebook.com', 40), row('google', 400), row('(direct)', 950)] })
+      // sessions, totalUsers, newUsers, screenPageViews, engagementRate, userEngagementDuration, activeUsers, keyEvents, sessionKeyEventRate
+      return json({ rows: [{ metricValues: [1500, 1100, 800, 4200, 0.6234, 99000, 1000, 42, 0.028].map((v) => ({ value: String(v) })) }] })
     }
     return new Response('{}', { status: 404 })
   }) as typeof fetch
@@ -294,18 +297,19 @@ test('Google Analytics 4: a service account reads each site month by month into 
       ws = (await ana.get('/api/workspace')).body.ws as Workspace
     }
     const keys = ws.metricDefs.filter((d) => d.brandId === 'cafe').map((d) => d.key)
-    for (const k of ['web.visits', 'web.users', 'web.fromSocial', 'web.conversions', 'web.engagementRate']) assert.ok(keys.includes(k), k)
+    for (const k of ['visits', 'users', 'newUsers', 'pageViews', 'engagementRate', 'engagementTime', 'fromSocial', 'fromInstagram', 'fromFacebook', 'fromSearch', 'conversions', 'socialConversions', 'keyEventRate']) assert.ok(keys.includes(`web.${k}`), k)
     // On the 1st there's no full day yet in this month: check last month then.
     const m = new Date().getUTCDate() === 1 ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 15)).toISOString().slice(0, 7) : month
-    assert.deepEqual([val('web.visits', m), val('web.users', m), val('web.fromSocial', m), val('web.conversions', m), val('web.engagementRate', m)], [1500, 1100, 150, 42, 62.3])
+    assert.deepEqual(
+      ['visits', 'users', 'newUsers', 'pageViews', 'engagementRate', 'engagementTime', 'fromSocial', 'fromInstagram', 'fromFacebook', 'fromSearch', 'conversions', 'socialConversions', 'keyEventRate'].map((k) => val(`web.${k}`, m)),
+      [1500, 1100, 800, 4200, 62.3, 99, 150, 80, 40, 400, 42, 6, 2.8],
+    )
     const wr = ws.settings.webRead!
     assert.equal(wr.reading, false)
     assert.ok(wr.months! >= 12, `months ${wr.months}`)
     assert.ok(wr.issues?.some((s) => s.includes('loja.cafe.pt') && s.includes(key.client_email)), 'a property without access says what to do')
     assert.equal(asked.filter((a) => a.property === '999999999').length, 1, 'stops asking a property it has no access to')
     assert.equal(tokens, 1, 'one token, reused')
-    const social = asked.find((a) => a.body.dimensions)!.body
-    assert.deepEqual(social.dimensionFilter.filter.inListFilter.values, ['Organic Social', 'Paid Social'])
   } finally {
     await app.close()
   }

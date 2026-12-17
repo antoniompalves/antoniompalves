@@ -8,10 +8,15 @@ import type { MetricType } from '../../src/data/metrics.ts'
  * open. The account's email is added as a Viewer on each GA4 property; its
  * JSON key stays on the server (GA4_KEY_FILE, or the JSON itself in GA4_KEY).
  *
- * Per website and month, from the Analytics Data API (runReport):
- * sessions → web.visits, totalUsers → web.users, keyEvents →
- * web.conversions, engagementRate → web.engagementRate, and the sessions
- * whose default channel group is Organic or Paid Social → web.fromSocial.
+ * Per website and month, from the Analytics Data API (three runReports):
+ * - totals: sessions → web.visits, totalUsers → web.users, newUsers,
+ *   screenPageViews → web.pageViews, engagementRate, userEngagementDuration
+ *   ÷ activeUsers → web.engagementTime (s), keyEvents → web.conversions,
+ *   sessionKeyEventRate → web.keyEventRate;
+ * - by default channel group: Organic + Paid Social sessions → web.fromSocial
+ *   and their key events → web.socialConversions; Organic + Paid Search →
+ *   web.fromSearch;
+ * - by session source: Instagram and Facebook sessions apart.
  */
 
 export interface Ga4Key {
@@ -26,6 +31,7 @@ const SCOPE = 'https://www.googleapis.com/auth/analytics.readonly'
 const DATA = 'https://analyticsdata.googleapis.com/v1beta'
 const DAY = 86_400_000
 const SOCIAL = ['Organic Social', 'Paid Social']
+const TOTALS = ['sessions', 'totalUsers', 'newUsers', 'screenPageViews', 'engagementRate', 'userEngagementDuration', 'activeUsers', 'keyEvents', 'sessionKeyEventRate']
 
 export class Ga4Error extends Error {
   code: 'auth' | 'notFound' | 'failed'
@@ -106,27 +112,54 @@ export function ga4Client(key: Ga4Key, fetcher: typeof fetch, now: () => number)
     const last = Math.min(Date.UTC(y, m, 0), Math.floor(now() / DAY) * DAY - DAY)
     if (last < Date.parse(`${startDate}T00:00:00Z`)) return null
     const dateRanges = [{ startDate, endDate: new Date(last).toISOString().slice(0, 10) }]
-    const totals = await report(property, { dateRanges, metrics: [{ name: 'sessions' }, { name: 'totalUsers' }, { name: 'keyEvents' }, { name: 'engagementRate' }] })
-    const v = (totals.rows?.[0]?.metricValues ?? []).map((x: { value?: string }) => Number(x.value))
     const out: WebNumbers = {}
     const put = (k: MetricType, n: number | undefined, f = (x: number) => Math.round(x)) => {
       if (n !== undefined && Number.isFinite(n)) out[k] = f(n)
     }
-    put('visits', v[0])
-    put('users', v[1])
-    put('conversions', v[2])
-    put('engagementRate', v[3], (x) => Math.round(x * 1000) / 10)
-    if (!totals.rows?.length) {
-      out.visits = 0
-      out.users = 0
+    const pct = (x: number) => Math.round(x * 1000) / 10
+
+    // The month's totals.
+    const totals = await report(property, { dateRanges, metrics: TOTALS.map((name) => ({ name })) })
+    const v = Object.fromEntries(TOTALS.map((name, i) => [name, Number(totals.rows?.[0]?.metricValues?.[i]?.value ?? (totals.rows?.length ? NaN : 0))]))
+    put('visits', v.sessions)
+    put('users', v.totalUsers)
+    put('newUsers', v.newUsers)
+    put('pageViews', v.screenPageViews)
+    put('conversions', v.keyEvents)
+    if (v.sessions) {
+      put('engagementRate', v.engagementRate, pct)
+      put('keyEventRate', v.sessionKeyEventRate, pct)
     }
-    const social = await report(property, {
-      dateRanges,
-      dimensions: [{ name: 'sessionDefaultChannelGroup' }],
-      metrics: [{ name: 'sessions' }],
-      dimensionFilter: { filter: { fieldName: 'sessionDefaultChannelGroup', inListFilter: { values: SOCIAL } } },
-    })
-    out.fromSocial = (social.rows ?? []).reduce((s: number, r: any) => s + (Number(r.metricValues?.[0]?.value) || 0), 0)
+    if (v.activeUsers) put('engagementTime', v.userEngagementDuration / v.activeUsers)
+
+    // By channel group: social (organic and paid), and search.
+    const channels = await report(property, { dateRanges, dimensions: [{ name: 'sessionDefaultChannelGroup' }], metrics: [{ name: 'sessions' }, { name: 'keyEvents' }] })
+    let social = 0
+    let socialKey = 0
+    let search = 0
+    for (const r of channels.rows ?? []) {
+      const group = String(r.dimensionValues?.[0]?.value ?? '')
+      const sessions = Number(r.metricValues?.[0]?.value) || 0
+      if (SOCIAL.includes(group)) {
+        social += sessions
+        socialKey += Number(r.metricValues?.[1]?.value) || 0
+      }
+      if (group === 'Organic Search' || group === 'Paid Search') search += sessions
+    }
+    out.fromSocial = social
+    out.socialConversions = Math.round(socialKey)
+    out.fromSearch = search
+
+    // By source: Instagram and Facebook apart (instagram.com, l.instagram.com, ig, m.facebook.com, lm.facebook.com, fb…).
+    const sources = await report(property, { dateRanges, dimensions: [{ name: 'sessionSource' }], metrics: [{ name: 'sessions' }], limit: 500 })
+    out.fromInstagram = 0
+    out.fromFacebook = 0
+    for (const r of sources.rows ?? []) {
+      const src = String(r.dimensionValues?.[0]?.value ?? '').toLowerCase()
+      const sessions = Number(r.metricValues?.[0]?.value) || 0
+      if (/instagram|^ig$/.test(src)) out.fromInstagram += sessions
+      else if (/facebook|^fb$/.test(src)) out.fromFacebook += sessions
+    }
     return out
   }
 

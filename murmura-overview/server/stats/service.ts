@@ -357,7 +357,7 @@ export function createStats(deps: StatsDeps) {
       if (!w) continue
       for (const [type, v] of Object.entries(JSON.parse(r.data) as Record<string, number>)) {
         const key = `${w.brandId}|web.${type}|${r.day}`
-        fromWeb.set(key, entryOf(`web.${type}`)?.unit === 'percent' ? v : (fromWeb.get(key) ?? 0) + v)
+        fromWeb.set(key, entryOf(`web.${type}`)?.kind === 'average' ? v : (fromWeb.get(key) ?? 0) + v)
       }
     }
     for (const [key, v] of fromWeb) monthly.set(key, v)

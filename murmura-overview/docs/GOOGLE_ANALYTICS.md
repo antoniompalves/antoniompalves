@@ -151,10 +151,15 @@ website metrics fill in every day without anyone signing in
    Admin › Property settings; not the G-XXXX measurement ID) and press *Read
    now*.
 
-Per site and month (up to yesterday): `sessions` → `web.visits`, `totalUsers` →
-`web.users`, `keyEvents` → `web.conversions`, `engagementRate` →
-`web.engagementRate`, and sessions whose default channel group is Organic or
-Paid Social → `web.fromSocial`. The first read covers 13 months; then the
+Per site and month (up to yesterday), three reports: totals (`sessions` →
+`web.visits`, `totalUsers` → `web.users`, `newUsers`, `screenPageViews` →
+`web.pageViews`, `engagementRate`, `userEngagementDuration` ÷ `activeUsers` →
+`web.engagementTime` in seconds, `keyEvents` → `web.conversions`,
+`sessionKeyEventRate` → `web.keyEventRate`); by default channel group (Organic +
+Paid Social → `web.fromSocial`, their key events → `web.socialConversions`,
+Organic + Paid Search → `web.fromSearch`); by session source (Instagram and
+Facebook apart → `web.fromInstagram`, `web.fromFacebook`). A site without a
+property ID is not read; the card says so on its row. The first read covers 13 months; then the
 current and previous month are read once a day. A brand's sites add up; values
 typed in or imported are never overwritten. A property the account can't open
 is reported on the card (with the email to add) and not asked again in that
