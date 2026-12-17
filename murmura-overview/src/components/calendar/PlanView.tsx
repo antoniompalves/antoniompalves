@@ -98,7 +98,7 @@ export function PlanView({ days, posts, brands, now, editable, onOpen, onCreateA
                       </label>
                     </div>
                     <button type="button" onClick={() => onOpen(post.id)} aria-label={p.open} className="relative block aspect-[4/5] w-full cursor-pointer border-t border-line bg-well">
-                      {cover ? <img src={cover} alt="" className="absolute inset-0 size-full object-cover" /> : <span className="absolute inset-0"><NoImage /></span>}
+                      {cover ? <img src={cover} alt="" className="absolute inset-0 size-full object-cover" /> : <span className="absolute inset-0"><NoImage brand={brand} /></span>}
                       <span className="absolute left-2 top-2 rounded-full bg-solid/90 px-1 shadow-sm backdrop-blur">
                         <PostStatusPill status={post.status} />
                       </span>

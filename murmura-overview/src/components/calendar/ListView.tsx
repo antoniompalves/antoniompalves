@@ -66,7 +66,7 @@ export function ListView({ days, posts, brands, team, now, onOpen }: ListViewPro
                   >
                     <span className="whitespace-nowrap text-xs font-bold tabular-nums max-mobile:self-center max-mobile:[grid-area:time]">{t.dates.time(new Date(p.scheduledAt))}</span>
                     <span className="grid size-[52px] place-items-center overflow-hidden rounded-[14px] bg-well max-mobile:[grid-area:thumb]">
-                      <Cover src={p.media.length ? coverPhoto(p, 120) : undefined} title={t.drawer.noImage} />
+                      <Cover src={p.media.length ? coverPhoto(p, 120) : undefined} title={t.drawer.noImage} brand={brand} />
                     </span>
                     <span className="grid min-w-0 gap-1.5 max-mobile:[grid-area:main]">
                       <b className="truncate text-sm font-semibold leading-[1.3] max-mobile:line-clamp-2 max-mobile:whitespace-normal">{p.text}</b>

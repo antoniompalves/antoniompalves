@@ -1,4 +1,4 @@
-import type { ComponentProps, ComponentPropsWithoutRef, MouseEventHandler, ReactNode } from 'react'
+import type { CSSProperties, ComponentProps, ComponentPropsWithoutRef, MouseEventHandler, ReactNode } from 'react'
 import { useState } from 'react'
 import { onColour, paletteOf } from '../data/brandTheme'
 import type { LucideIcon } from 'lucide-react'
@@ -284,31 +284,49 @@ export function Avatar({ src, name, size = 'md', className }: { src?: string; na
   )
 }
 
-export function Thumb({ src, className }: { src?: string; className?: string }) {
+export function Thumb({ src, className, brand }: { src?: string; className?: string; /** Whose post: the stand-in takes its colour. */ brand?: Brand }) {
   return (
     <span className={cn('block shrink-0 overflow-hidden bg-well', className)}>
-      <Cover src={src} />
+      <Cover src={src} brand={brand} />
     </span>
   )
 }
 
 /** A post's cover image, or the stand-in when there's none yet or it can't be loaded. */
-export function Cover({ src, onTile, title }: { src?: string; onTile?: boolean; title?: string }) {
+export function Cover({ src, onTile, title, brand }: { src?: string; onTile?: boolean; title?: string; brand?: Brand }) {
   const [broken, setBroken] = useState<string | null>(null)
-  if (!src || broken === src) return <NoImage onTile={onTile} title={title} />
+  if (!src || broken === src) return <NoImage onTile={onTile} title={title} brand={brand} />
   return <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBroken(src)} className="size-full object-cover" />
 }
 
-/** The stand-in for a post whose image isn't there yet: a striped tile with an "image to come" icon, sized by its box. */
-export function NoImage({ className, title, onTile }: { className?: string; title?: string; /** On a coloured calendar tile: takes the tile's text colour. */ onTile?: boolean }) {
+/** A brand's colour as CSS: its own primary colour, else its tone's. */
+const brandColour = (brand?: Brand) => {
+  const own = paletteOf(brand)
+  if (own) return own.primary
+  return brand && brand.tone !== 'plain' ? `var(--${brand.tone})` : 'var(--faint)'
+}
+
+/**
+ * The stand-in for a post whose image isn't there yet: an "image to come"
+ * icon on stripes in the brand's colour (its own palette, else its tone).
+ * On a calendar tile it's a solid square in the brand's colour, like its mark.
+ */
+export function NoImage({ className, title, onTile, brand }: { className?: string; title?: string; /** On a coloured calendar tile. */ onTile?: boolean; brand?: Brand }) {
+  const own = paletteOf(brand)
+  const solid = onTile && brand
   return (
     <span
       role={title ? 'img' : undefined}
       aria-label={title}
       title={title}
+      style={{ '--b': brandColour(brand), ...(solid && own && { background: own.primary, color: onColour(own.primary) }) } as CSSProperties}
       className={cn(
         'grid size-full place-items-center',
-        onTile ? 'bg-[color-mix(in_srgb,currentColor_16%,transparent)] text-current' : 'bg-[repeating-linear-gradient(45deg,var(--well)_0_6px,color-mix(in_srgb,var(--well)_55%,transparent)_6px_12px)] text-muted',
+        solid
+          ? !own && cn(toneFill[brand.tone], brand.tone === 'plain' && 'border border-line')
+          : onTile
+            ? 'bg-[color-mix(in_srgb,currentColor_16%,transparent)] text-current'
+            : 'bg-[repeating-linear-gradient(45deg,color-mix(in_srgb,var(--b)_24%,var(--well))_0_6px,color-mix(in_srgb,var(--b)_10%,var(--well))_6px_12px)] text-[color-mix(in_srgb,var(--b)_78%,var(--text))]',
         className,
       )}
     >

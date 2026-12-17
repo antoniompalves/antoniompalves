@@ -98,7 +98,7 @@ export function ToPostCard({ now, onOpen, onPublish, className }: { now: Date; o
             return (
               <li key={x.id} className="flex min-w-0 flex-wrap items-center gap-[11px] rounded-[18px] border border-line bg-glass-2 p-2">
                 <button type="button" onClick={() => onOpen(x.id)} className="flex min-w-0 flex-[1_1_220px] cursor-pointer items-center gap-[11px] text-left">
-                  <Thumb src={coverPhoto(x, 120)} className="size-[50px] shrink-0 rounded-[13px]" />
+                  <Thumb src={coverPhoto(x, 120)} brand={brand} className="size-[50px] shrink-0 rounded-[13px]" />
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-xs font-semibold">{clip(x.text, 60)}</b>
                     <small className={cn('flex min-w-0 items-center gap-1.5 text-2xs', late ? 'font-semibold text-bad' : 'text-muted')}>

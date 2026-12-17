@@ -184,6 +184,7 @@ function OverviewHead({ model }: { model: OverviewModel }) {
 
 function UpNext({ model, now, className }: SectionProps & { now: Date }) {
   const { hero, comingUp } = model.upNext
+  const { ws } = useWorkspace()
   const { t } = useI18n()
   const dates = t.dates
   const tools = (
@@ -241,7 +242,7 @@ function UpNext({ model, now, className }: SectionProps & { now: Date }) {
               type="button"
               className="flex w-full cursor-pointer items-center gap-[11px] rounded-[18px] border border-line bg-glass-2 p-2 text-left transition-colors hover:bg-glass-3"
             >
-              <Thumb src={coverPhoto(p, 120)} className="size-[50px] rounded-[13px]" />
+              <Thumb src={coverPhoto(p, 120)} brand={ws.brands.find((b) => b.id === p.brandId)} className="size-[50px] rounded-[13px]" />
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-xs font-semibold">{clip(p.text, 43)}</b>
                 <small className="block text-2xs text-muted">
@@ -306,7 +307,7 @@ function NeedsYou({ model, now, className }: SectionProps & { now: Date }) {
             className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-[18px] border border-line bg-glass-2 p-3 [grid-template-areas:'ico_txt'_'ico_act']"
           >
             <span className="[grid-area:ico]">
-              {todo.kind === 'approval' && <Thumb src={todo.post && coverPhoto(todo.post, 120)} className="size-11 rounded-[13px]" />}
+              {todo.kind === 'approval' && <Thumb src={todo.post && coverPhoto(todo.post, 120)} brand={todo.post && ws.brands.find((b) => b.id === todo.post?.brandId)} className="size-11 rounded-[13px]" />}
               {(todo.kind === 'failed_post' || todo.kind === 'changes') && (
                 <span className={cn('grid size-10 place-items-center rounded-[13px]', toneFill.coral)}>
                   {todo.kind === 'changes' ? <Undo2 size={19} aria-hidden /> : <TriangleAlert size={19} aria-hidden />}

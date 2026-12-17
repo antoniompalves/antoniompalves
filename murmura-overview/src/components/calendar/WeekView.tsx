@@ -384,7 +384,7 @@ function Tile({ post, brand, lane, lifted, landed, onPointerDown, onClick, onKey
         </span>
       </span>
       <span className="absolute right-1.5 top-1.5 size-[26px] overflow-hidden rounded-lg shadow-[0_0_0_1.5px_color-mix(in_srgb,currentColor_30%,transparent)] @max-[72px]:hidden">
-        <Cover src={post.media.length ? coverPhoto(post, 96) : undefined} onTile />
+        <Cover src={post.media.length ? coverPhoto(post, 96) : undefined} onTile brand={brand} />
       </span>
     </button>
   )
