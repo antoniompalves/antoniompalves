@@ -119,6 +119,7 @@ export function WebReadCard() {
     <Card title={k.title} tools={<Badge tone={read?.via ? 'pine' : 'plain'}>{read?.via ? k.on : k.off}</Badge>} className="mb-4">
       <div className="grid gap-3">
         <p className="max-w-[760px] text-xs text-muted">{read?.via === 'google' ? k.googleSub(read.account ?? '') : read?.via ? k.onSub : read?.signIn ? k.signInSub : k.offSub}</p>
+        {!read?.signIn && read?.via !== 'google' && <p className="text-2xs text-muted">{k.noSignIn}</p>}
         {read?.signIn && (
           <div className="flex flex-wrap items-center gap-2">
             {read.via === 'google' ? (

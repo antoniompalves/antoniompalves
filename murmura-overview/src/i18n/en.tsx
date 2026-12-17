@@ -2946,6 +2946,7 @@ export const en = {
       privacy: 'Access keys stay encrypted on the Kataru server, never in the browser.',
     },
     webRead: {
+      noSignIn: 'For the “Sign in with Google” button, the server needs GA4_CLIENT_ID and GA4_CLIENT_SECRET in .env (or GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) and a Stop/Start of the app.',
       signInSub: "Sign in with the Google account that already sees the sites' Analytics. The server keeps the access sealed and reads each site's visits, sources (Instagram, Facebook, search) and conversions by itself, every day. Read-only: nothing changes in Analytics.",
       googleSub: (who: string) => `Connected with ${who || 'a Google account'}. The server reads Google Analytics 4 for each site with a property, month by month, into the brand's metrics. Read-only.`,
       signInButton: 'Sign in with Google (read-only)',

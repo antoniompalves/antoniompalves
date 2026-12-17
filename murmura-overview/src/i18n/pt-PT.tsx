@@ -2914,6 +2914,7 @@ export const ptPT: Messages = {
       privacy: 'As chaves de acesso ficam cifradas no servidor do Kataru, nunca no browser.',
     },
     webRead: {
+      noSignIn: 'Para aparecer o botão «Entrar com Google», o servidor precisa de GA4_CLIENT_ID e GA4_CLIENT_SECRET no .env (ou GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET) e de um Stop/Start da app.',
       signInSub: 'Entre com a conta Google que já vê o Analytics dos sites. O servidor guarda o acesso cifrado e passa a ler sozinho, todos os dias, as visitas, a origem (Instagram, Facebook, pesquisa) e as conversões de cada site. Só lê: não altera nada no Analytics.',
       googleSub: (who: string) => `Ligado com ${who || 'uma conta Google'}. O servidor lê o Google Analytics 4 de cada site com propriedade, mês a mês, para as métricas da marca. Só leitura.`,
       signInButton: 'Entrar com Google (só leitura)',

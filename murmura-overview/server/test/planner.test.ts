@@ -342,7 +342,7 @@ test('Google Analytics 4: "Sign in with Google" keeps a sealed refresh token and
     return new Response('{}', { status: 404 })
   }) as typeof fetch
   const { url, db } = await freshDb('sqlite')
-  const app = await boot({ db, url, env: { KATARU_MODE: 'planner', GA4_CLIENT_ID: 'cid.apps.googleusercontent.com', GA4_CLIENT_SECRET: 'csecret' }, fetch: fetchStub })
+  const app = await boot({ db, url, env: { KATARU_MODE: 'planner', GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'csecret' }, fetch: fetchStub })
   try {
     const ana = new Browser(app.base)
     await ana.post('/api/setup', { code: 'ABCDE-12345', company: 'Lumen', brands: ['Cafe'], name: 'Ana', email: 'ana@lumen.pt', password: PASSWORD })

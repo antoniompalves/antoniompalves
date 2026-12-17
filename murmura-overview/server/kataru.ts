@@ -118,7 +118,11 @@ export async function createKataru(config: Config, deps: KataruDeps) {
   // Live posts' numbers, read from their links (stats/).
   // Google Analytics 4: a person's Google account signed in from the card (GA4_CLIENT_ID / GA4_CLIENT_SECRET), or a service account's key.
   const ga4Key = loadGa4Key(a.env, log)
-  const ga4App = { clientId: a.env.GA4_CLIENT_ID?.trim() ?? '', clientSecret: a.env.GA4_CLIENT_SECRET?.trim() ?? '' }
+  // GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the YouTube names) do too: in planner mode nothing posts to YouTube, so one Google client serves Analytics.
+  const ga4App = {
+    clientId: (a.env.GA4_CLIENT_ID?.trim() || (config.planner ? config.google.clientId : '')) ?? '',
+    clientSecret: (a.env.GA4_CLIENT_SECRET?.trim() || (config.planner ? config.google.clientSecret : '')) ?? '',
+  }
   const ga4SignIn = !!(ga4App.clientId && ga4App.clientSecret)
   const ga4Redirect = `${config.publicUrl}${a.basePath}/api/stats/ga4/callback`
   const sealKey = keyFrom(config.secret)
