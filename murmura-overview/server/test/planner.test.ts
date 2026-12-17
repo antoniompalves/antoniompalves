@@ -314,3 +314,75 @@ test('Google Analytics 4: a service account reads each site month by month into 
     await app.close()
   }
 })
+
+test('Google Analytics 4: "Sign in with Google" keeps a sealed refresh token and reads with that account', async () => {
+  const calls: { url: string; form?: URLSearchParams }[] = []
+  const idToken = `x.${Buffer.from(JSON.stringify({ email: 'paulo@gmail.com' })).toString('base64url')}.y`
+  const fetchStub = (async (url: string, init?: RequestInit) => {
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    const form = init?.body instanceof URLSearchParams ? init.body : undefined
+    calls.push({ url, form })
+    if (url === 'https://oauth2.googleapis.com/token') {
+      if (form?.get('grant_type') === 'authorization_code') {
+        assert.ok(form.get('code_verifier'), 'PKCE')
+        return json({ access_token: 'a1', refresh_token: 'r-secret', id_token: idToken, scope: 'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/analytics.readonly' })
+      }
+      assert.equal(form?.get('grant_type'), 'refresh_token')
+      assert.equal(form?.get('refresh_token'), 'r-secret')
+      return json({ access_token: 'ga-tok', expires_in: 3600 })
+    }
+    if (url.startsWith('https://oauth2.googleapis.com/revoke')) return json({})
+    const m = url.match(/properties\/(\d+):runReport$/)
+    if (m) {
+      if (m[1] === '999999999') return json({ error: { code: 403, message: 'User does not have sufficient permissions for this property.' } }, 403)
+      const body = JSON.parse(String(init?.body))
+      if (body.dimensions) return json({ rows: [] })
+      return json({ rows: [{ metricValues: [300, 200, 100, 900, 0.5, 20000, 200, 3, 0.01].map((v) => ({ value: String(v) })) }] })
+    }
+    return new Response('{}', { status: 404 })
+  }) as typeof fetch
+  const { url, db } = await freshDb('sqlite')
+  const app = await boot({ db, url, env: { KATARU_MODE: 'planner', GA4_CLIENT_ID: 'cid.apps.googleusercontent.com', GA4_CLIENT_SECRET: 'csecret' }, fetch: fetchStub })
+  try {
+    const ana = new Browser(app.base)
+    await ana.post('/api/setup', { code: 'ABCDE-12345', company: 'Lumen', brands: ['Cafe'], name: 'Ana', email: 'ana@lumen.pt', password: PASSWORD })
+    await ana.post('/api/workspace/actions', { actions: [{ type: 'setWebsites', websites: [{ id: 'w1', brandId: 'cafe', domain: 'cafe.pt', propertyId: '123456789' }, { id: 'w2', brandId: 'cafe', domain: 'loja.pt', propertyId: '999999999' }] }] })
+    // Not signed in yet: "Read now" says so.
+    assert.equal((await ana.req('POST', '/api/stats/web', {})).status, 409)
+    let ws = (await ana.get('/api/workspace')).body.ws as Workspace
+    assert.deepEqual([ws.settings.webRead?.signIn, ws.settings.webRead?.via ?? null], [true, null])
+
+    const start = await ana.req('POST', '/api/stats/ga4/connect', {})
+    assert.equal(start.status, 200)
+    const auth = new URL(start.body.url)
+    assert.equal(auth.origin, 'https://accounts.google.com')
+    assert.equal(auth.searchParams.get('access_type'), 'offline')
+    assert.ok(auth.searchParams.get('scope')!.includes('analytics.readonly'))
+    assert.equal(auth.searchParams.get('redirect_uri'), `${app.base}/api/stats/ga4/callback`)
+    const bad = await (await fetch(`${app.base}/api/stats/ga4/callback?code=c&state=nope`)).text()
+    assert.ok(bad.includes('"ok":false'), 'an unknown state is refused')
+    const page = await (await fetch(`${app.base}/api/stats/ga4/callback?code=c1&state=${auth.searchParams.get('state')}`)).text()
+    assert.ok(page.includes('"ok":true') && page.includes('kataru:ga4'), page)
+    const sealed = await db.get<{ v: string }>('SELECT v FROM kt_meta WHERE k = ?', ['ga4:google'])
+    assert.ok(sealed && !sealed.v.includes('r-secret'), 'the refresh token is stored sealed')
+
+    const month = new Date().getUTCDate() === 1 ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 15)).toISOString().slice(0, 7) : new Date().toISOString().slice(0, 7)
+    for (let i = 0; i < 80 && !(ws.settings.webRead?.checkedAt && !ws.settings.webRead.reading); i++) {
+      await new Promise((r) => setTimeout(r, 50))
+      ws = (await ana.get('/api/workspace')).body.ws as Workspace
+    }
+    assert.deepEqual([ws.settings.webRead?.via, ws.settings.webRead?.account], ['google', 'paulo@gmail.com'])
+    const visits = ws.metricValues.find((v) => v.month === month && v.defId === ws.metricDefs.find((d) => d.key === 'web.visits')?.id)?.value
+    assert.equal(visits, 300)
+    assert.ok(ws.settings.webRead?.issues?.some((s) => s.includes('loja.pt') && s.includes('paulo@gmail.com has no access')), JSON.stringify(ws.settings.webRead?.issues))
+
+    // Disconnecting revokes it at Google and forgets it.
+    assert.equal((await ana.req('DELETE', '/api/stats/ga4/connection')).status, 200)
+    assert.ok(calls.some((c) => c.url.startsWith('https://oauth2.googleapis.com/revoke')))
+    assert.equal(await db.get('SELECT v FROM kt_meta WHERE k = ?', ['ga4:google']), undefined)
+    ws = (await ana.get('/api/workspace')).body.ws as Workspace
+    assert.equal(ws.settings.webRead?.via ?? null, null)
+  } finally {
+    await app.close()
+  }
+})

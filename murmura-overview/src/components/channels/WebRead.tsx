@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Copy, Lock, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
+import { Check, Copy, LogIn, Lock, Plus, RefreshCw, Save, Trash2, Unlink } from 'lucide-react'
 import { useToast } from '../Toast'
 import { Badge, Button, Card, IconButton, cn } from '../ui'
 import { can } from '../../data/permissions'
 import { cleanPropertyId, isPropertyId } from '../../data/ga4'
-import { api } from '../../data/server'
+import { ApiError, api } from '../../data/server'
 import { useWorkspace } from '../../data/store'
 import type { Website } from '../../data/types'
 import { useI18n } from '../../i18n'
@@ -20,9 +20,10 @@ const cleanDomain = (s: string) => s.trim().toLowerCase().replace(/^https?:\/\//
 const field = 'h-10 w-full min-w-0 rounded-[14px] border border-line-2 bg-glass-2 px-3 text-sm text-text outline-none focus-visible:border-text'
 
 /**
- * Planner mode, #/channels: Google Analytics 4 read by the server with a
- * service account (server/stats/ga4.ts). Each brand's site gets its GA4
- * property here; the service account's email goes in GA4 as a Viewer.
+ * Planner mode, #/channels: Google Analytics 4 read by the server
+ * (server/stats/ga4.ts), with the Google account someone signs in with
+ * here, or a service account added as a Viewer on each property. Each
+ * brand's site gets its GA4 property here.
  */
 export function WebReadCard() {
   const { t } = useI18n()
@@ -39,6 +40,8 @@ export function WebReadCard() {
   const key = JSON.stringify(toRows(saved))
   // Someone else saved meanwhile: show theirs.
   useEffect(() => setRows(JSON.parse(key) as Row[]), [key])
+  const [busy, setBusy] = useState(false)
+  const manage = can(ws, me, 'channels.manage') || can(ws, me, 'settings.manage')
 
   if (mode !== 'server') return null
 
@@ -59,7 +62,7 @@ export function WebReadCard() {
     toast({ text: k.saved, icon: Save })
     // A new property: read its year straight away.
     const before = new Set(saved.map((w) => w.propertyId).filter(Boolean))
-    if (read && websites.some((w) => w.propertyId && !before.has(w.propertyId))) window.setTimeout(() => void readNow(true), 1500)
+    if (read?.via && websites.some((w) => w.propertyId && !before.has(w.propertyId))) window.setTimeout(() => void readNow(true), 1500)
   }
 
   const readNow = async (quiet = false) => {
@@ -71,16 +74,72 @@ export function WebReadCard() {
     }
   }
 
+  /** "Sign in with Google": a popup; the server keeps the lasting access, sealed. */
+  const signIn = async () => {
+    const popup = window.open('about:blank', 'kataru-ga4', 'popup,width=520,height=700')
+    setBusy(true)
+    try {
+      const { url } = await api<{ url: string }>('POST', '/stats/ga4/connect')
+      if (!popup) throw new ApiError(0, 'popup_blocked', t.planner.metaRead.popupBlocked)
+      popup.location.href = url
+    } catch (e) {
+      popup?.close()
+      setBusy(false)
+      return toast({ text: (e as Error).message, icon: Lock })
+    }
+    const done = (ok: boolean, error?: string) => {
+      window.removeEventListener('message', onMessage)
+      window.clearInterval(watch)
+      setBusy(false)
+      toast(ok ? { text: k.signedIn, icon: Check } : { text: error ? k.signInFailed(error) : k.signInClosed, icon: Lock })
+    }
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== 'kataru:ga4') return
+      done(!!e.data.ok, e.data.error)
+    }
+    const watch = window.setInterval(() => popup?.closed && done(false), 700)
+    window.addEventListener('message', onMessage)
+  }
+
+  const signOut = async () => {
+    try {
+      await api('DELETE', '/stats/ga4/connection')
+      toast({ text: k.signedOut, icon: Unlink })
+    } catch (e) {
+      toast({ text: (e as Error).message, icon: Lock })
+    }
+  }
+
   const copy = () => {
     if (!read) return
     void navigator.clipboard?.writeText(read.email).then(() => toast({ text: k.copied, icon: Copy }), () => undefined)
   }
 
   return (
-    <Card title={k.title} tools={<Badge tone={read ? 'pine' : 'plain'}>{read ? k.on : k.off}</Badge>} className="mb-4">
+    <Card title={k.title} tools={<Badge tone={read?.via ? 'pine' : 'plain'}>{read?.via ? k.on : k.off}</Badge>} className="mb-4">
       <div className="grid gap-3">
-        <p className="max-w-[760px] text-xs text-muted">{read ? k.onSub : k.offSub}</p>
-        {read && (
+        <p className="max-w-[760px] text-xs text-muted">{read?.via === 'google' ? k.googleSub(read.account ?? '') : read?.via ? k.onSub : read?.signIn ? k.signInSub : k.offSub}</p>
+        {read?.signIn && (
+          <div className="flex flex-wrap items-center gap-2">
+            {read.via === 'google' ? (
+              <>
+                <span className="flex items-center gap-2 rounded-full border border-line bg-glass-2 px-3 py-1.5 text-2xs font-semibold">
+                  <Check size={14} aria-hidden /> {k.signedInAs(read.account ?? '')}
+                </span>
+                {manage && (
+                  <Button variant="ghost" icon={Unlink} onClick={() => void signOut()}>
+                    {k.signOut}
+                  </Button>
+                )}
+              </>
+            ) : (
+              <Button icon={manage ? LogIn : Lock} disabled={!manage || busy} onClick={() => void signIn()}>
+                {busy ? k.waiting : k.signInButton}
+              </Button>
+            )}
+          </div>
+        )}
+        {read?.email && read.via !== 'google' && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-glass-2 px-3.5 py-2.5 text-2xs">
             <span className="text-muted">{k.viewer}</span>
             <code className="break-all font-mono text-[12px] font-semibold">{read.email}</code>
@@ -135,7 +194,7 @@ export function WebReadCard() {
           )}
           <small className="text-2xs text-muted">{k.propertyHint}</small>
         </div>
-        {read && (
+        {read?.via && (
           <p className="text-2xs font-semibold text-muted" aria-live="polite">
             {read.reading ? k.reading : read.checkedAt ? k.lastRead(t.dates.ago(read.checkedAt, new Date()), read.months ?? 0) : k.neverRead}
           </p>
@@ -150,7 +209,7 @@ export function WebReadCard() {
             </ul>
           </details>
         )}
-        {read && reads && (
+        {read?.via && reads && (
           <div>
             <Button variant="ghost" icon={RefreshCw} disabled={!!read.reading || !saved.some((w) => w.propertyId)} onClick={() => void readNow()}>
               {k.readNow}

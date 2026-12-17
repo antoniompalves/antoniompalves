@@ -164,3 +164,20 @@ current and previous month are read once a day. A brand's sites add up; values
 typed in or imported are never overwritten. A property the account can't open
 is reported on the card (with the email to add) and not asked again in that
 read.
+
+### Or sign in with Google
+
+When Google Analytics refuses to add a service account ("This email doesn't
+match a Google Account"), the server can read with a person's own Google
+account instead: set `GA4_CLIENT_ID` and `GA4_CLIENT_SECRET` (an OAuth client
+of type *Web application*, redirect URI
+`<KATARU_PUBLIC_URL><KATARU_BASE_PATH>/api/stats/ga4/callback`) and press
+*Sign in with Google* on the card. Scopes: `openid email analytics.readonly`,
+offline access. The refresh token is sealed with the server secret in
+`kt_meta` (`ga4:google`); *Disconnect* revokes it at Google. It wins over the
+service account while it's there.
+
+Publish the OAuth consent screen (**In production**): an app left in
+*Testing* gets refresh tokens that expire after 7 days. Without Google's
+verification, the sign-in shows an "unverified app" warning, which is fine for
+the team's own use.

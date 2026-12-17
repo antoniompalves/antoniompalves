@@ -41,7 +41,7 @@ export interface StatsDeps {
   /** The publishing service's connections and jobs (none in planner mode). */
   source?: () => { connections: Connection[]; jobs: Job[] }
   /** Google Analytics 4 through a service account, when GA4_KEY / GA4_KEY_FILE is set. */
-  ga4?: Ga4Client | null
+  ga4?: () => Promise<Ga4Client | null>
 }
 
 export interface Target {
@@ -190,7 +190,7 @@ export function createStats(deps: StatsDeps) {
 
   /** Each website with a GA4 property: these months' visits, users, social visits, key events and engagement. */
   async function readWeb(months: string[], blocked = new Set<string>()) {
-    const ga4 = deps.ga4
+    const ga4 = await deps.ga4?.()
     if (!ga4) return 0
     let read = 0
     await Promise.all(
@@ -250,7 +250,7 @@ export function createStats(deps: StatsDeps) {
 
   /** Every site's last 13 months, now (after setting a property, or "Ler agora"). */
   async function webNow(monthsCount = 13) {
-    if (webBusy || !deps.ga4) return false
+    if (webBusy || !(await deps.ga4?.())) return false
     webBusy = true
     try {
       await deps.hub.sync()
@@ -394,13 +394,14 @@ export function createStats(deps: StatsDeps) {
     // The month so far and the one before (Meta settles numbers within 48 hours).
     await readMonths(monthsBack(2)).catch((e) => report(`months: ${(e as Error).message}`))
     await addMetaMetrics()
-    if (deps.ga4 && sites().length) {
+    const ga4 = await deps.ga4?.().catch(() => null)
+    if (ga4 && sites().length) {
       await addWebMetrics()
       await readWeb(monthsBack(2)).catch((e) => webIssues.push(String((e as Error).message).slice(0, 240)))
     }
     await rebuild()
     if (deps.hub.ws?.settings.metaRead) await keepIssues()
-    if (deps.ga4 && deps.hub.ws?.settings.webRead) await keepWebIssues()
+    if (ga4 && deps.hub.ws?.settings.webRead) await keepWebIssues()
     return read
   }
 

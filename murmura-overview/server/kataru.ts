@@ -15,12 +15,13 @@ import { Accounts, SESSION_DAYS, sessionHash } from './accounts/service.ts'
 import type { Session, User } from './accounts/service.ts'
 import { otpauthUrl } from './accounts/totp.ts'
 import type { Config } from './config.ts'
-import { keyFrom, pkce, safeEqual } from './crypto.ts'
+import { keyFrom, pkce, safeEqual, seal, unseal } from './crypto.ts'
 import type { Db } from './db.ts'
 import { upsert } from './db.ts'
 import { HttpError, clientIp, cookie, cookies, isEmail, readJson, send, str } from './http.ts'
 import { createStats } from './stats/service.ts'
-import { ga4Client, loadGa4Key } from './stats/ga4.ts'
+import { ga4Client, googleAuthorizeUrl, googleExchange, loadGa4Key } from './stats/ga4.ts'
+import type { Ga4Client } from './stats/ga4.ts'
 import type { StatsKind } from './stats/service.ts'
 import type { Connection } from './providers/types.ts'
 import type { Job } from './store.ts'
@@ -115,9 +116,30 @@ export async function createKataru(config: Config, deps: KataruDeps) {
   const firstDaily = setTimeout(runDaily, 15_000)
   firstDaily.unref?.()
   // Live posts' numbers, read from their links (stats/).
+  // Google Analytics 4: a person's Google account signed in from the card (GA4_CLIENT_ID / GA4_CLIENT_SECRET), or a service account's key.
   const ga4Key = loadGa4Key(a.env, log)
-  const ga4 = ga4Key ? ga4Client(ga4Key, deps.fetch ?? fetch, now) : null
-  const stats = createStats({ db, hub, now, log, fetch: deps.fetch ?? fetch, metaVersion: config.meta.version, youtubeKey: config.youtubeKey || undefined, source: deps.publisher, ga4 })
+  const ga4App = { clientId: a.env.GA4_CLIENT_ID?.trim() ?? '', clientSecret: a.env.GA4_CLIENT_SECRET?.trim() ?? '' }
+  const ga4SignIn = !!(ga4App.clientId && ga4App.clientSecret)
+  const ga4Redirect = `${config.publicUrl}${a.basePath}/api/stats/ga4/callback`
+  const sealKey = keyFrom(config.secret)
+  let ga4Cache: { raw: string | null; client: Ga4Client | null } | null = null
+  /** The GA4 reader right now (the database says whether someone signed in with Google, whichever process did it). */
+  async function ga4Now(): Promise<Ga4Client | null> {
+    const raw = (await db.get<{ v: string }>('SELECT v FROM kt_meta WHERE k = ?', ['ga4:google']))?.v ?? null
+    if (ga4Cache && ga4Cache.raw === raw) return ga4Cache.client
+    let client: Ga4Client | null = null
+    if (raw && ga4SignIn)
+      try {
+        const g = JSON.parse(unseal(sealKey, raw)) as { refreshToken: string; account: string }
+        client = ga4Client({ kind: 'google', ...ga4App, refreshToken: g.refreshToken, account: g.account }, deps.fetch ?? fetch, now)
+      } catch (e) {
+        log(`[ga4] can't read the saved Google sign-in: ${(e as Error).message}`)
+      }
+    if (!client && ga4Key) client = ga4Client({ kind: 'service', key: ga4Key }, deps.fetch ?? fetch, now)
+    ga4Cache = { raw, client }
+    return client
+  }
+  const stats = createStats({ db, hub, now, log, fetch: deps.fetch ?? fetch, metaVersion: config.meta.version, youtubeKey: config.youtubeKey || undefined, source: deps.publisher, ga4: ga4Now })
   const statsTimer = setInterval(() => void stats.tick(), 10 * MIN)
   statsTimer.unref?.()
   const firstStats = setTimeout(() => void stats.tick(), 60_000)
@@ -134,14 +156,20 @@ export async function createKataru(config: Config, deps: KataruDeps) {
     if (!hub.ready) return
     await hub.sync()
     const wr = hub.ws?.settings.webRead
-    if (ga4 && wr?.email !== ga4.email) await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { webRead: { ...(wr ?? {}), email: ga4.email } } }])
-    if (!ga4 && wr) await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { webRead: null } }])
+    const ga4 = await ga4Now()
+    if (!ga4 && !ga4SignIn) {
+      if (wr) await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { webRead: null } }])
+      return
+    }
+    const want = { email: ga4Key?.client_email ?? '', signIn: ga4SignIn, via: ga4?.kind ?? null, account: ga4?.kind === 'google' ? ga4.email : null }
+    if (!wr || (Object.keys(want) as (keyof typeof want)[]).some((k) => (wr[k] ?? null) !== (want[k] ?? null)))
+      await hub.apply({ userId: null, memberId: null }, [{ type: 'settings', patch: { webRead: { ...(wr ?? {}), ...want } } }])
   }
   const webCatchUp = setTimeout(() => {
     void syncWebRead()
       .then(() => {
         const wr = hub.ws?.settings.webRead
-        if (ga4 && wr && (wr.reading || wr.months === undefined) && (hub.ws?.websites ?? []).some((w) => w.propertyId)) void stats.webNow()
+        if (wr?.via && (wr.reading || wr.months === undefined) && (hub.ws?.websites ?? []).some((w) => w.propertyId)) void stats.webNow()
       })
       .catch((e) => log(`[ga4] ${(e as Error).message}`))
   }, 25_000)
@@ -1014,11 +1042,58 @@ export async function createKataru(config: Config, deps: KataruDeps) {
       if (!stats.isReadingMeta()) void stats.metaNow()
       return send(res, 202, { ok: true })
     }
+    if (is('POST', '/stats/ga4/connect')) {
+      const m_ = await me(req)
+      if (!can(m_.ws, m_.member.id, 'channels.manage') && !can(m_.ws, m_.member.id, 'settings.manage')) throw new HttpError(403, 'forbidden', "Your role can't connect Google Analytics")
+      if (!ga4SignIn) throw new HttpError(409, 'not_configured', 'Google sign-in is not set up on this server (GA4_CLIENT_ID and GA4_CLIENT_SECRET)')
+      await guard('ga4:connect', 20, 60 * MIN)
+      const state = randomBytes(24).toString('base64url')
+      const { verifier, challenge } = pkce()
+      await accounts.putEphemeral(`ga4:${state}`, JSON.stringify({ verifier }), 15 * MIN)
+      return send(res, 200, { url: googleAuthorizeUrl(ga4App.clientId, ga4Redirect, state, challenge) })
+    }
+    if (is('GET', '/stats/ga4/callback')) {
+      const page = (ok: boolean, error?: string) => {
+        const msg = JSON.stringify({ type: 'kataru:ga4', ok, ...(error && { error }) }).replace(/</g, '\\u003c')
+        const text = ok ? 'Google Analytics ligado. Pode fechar esta janela.' : `Não foi possível ligar: ${error}`
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Kataru</title><body style="font:16px system-ui;padding:32px"><p>${text.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`)}</p><script>if (window.opener) window.opener.postMessage(${msg}, ${JSON.stringify(new URL(a.appUrl).origin)}); window.close()</script></body></html>`)
+      }
+      const raw = await accounts.takeEphemeral(`ga4:${str(url.searchParams.get('state'), 100)}`)
+      if (!raw) return page(false, 'o pedido expirou, tente outra vez a partir do Kataru')
+      const denied = url.searchParams.get('error')
+      const code = url.searchParams.get('code')
+      if (denied || !code) return page(false, denied === 'access_denied' ? 'o acesso não foi autorizado' : (denied ?? 'sem código da Google'))
+      try {
+        const got = await googleExchange(deps.fetch ?? fetch, { ...ga4App, code, redirectUri: ga4Redirect, verifier: (JSON.parse(raw) as { verifier: string }).verifier })
+        await upsert(db, 'kt_meta', ['k'], { k: 'ga4:google', v: seal(sealKey, JSON.stringify(got)) })
+        await syncWebRead()
+        if ((hub.ws?.websites ?? []).some((w) => w.propertyId) && !stats.isReadingWeb()) void stats.webNow()
+        return page(true)
+      } catch (e) {
+        return page(false, (e as Error).message)
+      }
+    }
+    if (is('DELETE', '/stats/ga4/connection')) {
+      const m_ = await me(req)
+      if (!can(m_.ws, m_.member.id, 'channels.manage') && !can(m_.ws, m_.member.id, 'settings.manage')) throw new HttpError(403, 'forbidden', "Your role can't disconnect Google Analytics")
+      const row = await db.get<{ v: string }>('SELECT v FROM kt_meta WHERE k = ?', ['ga4:google'])
+      await db.run('DELETE FROM kt_meta WHERE k = ?', ['ga4:google'])
+      if (row)
+        try {
+          const { refreshToken } = JSON.parse(unseal(sealKey, row.v)) as { refreshToken: string }
+          await (deps.fetch ?? fetch)(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refreshToken)}`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => undefined)
+        } catch {
+          /* already unreadable: gone anyway */
+        }
+      await syncWebRead()
+      return send(res, 200, { ok: true })
+    }
     if (is('POST', '/stats/web')) {
       const m_ = await me(req)
       if (!can(m_.ws, m_.member.id, 'channels.manage') && !can(m_.ws, m_.member.id, 'analytics.view')) throw new HttpError(403, 'forbidden', "Your role can't read numbers")
-      if (!ga4) throw new HttpError(409, 'not_configured', 'Google Analytics has no service account on this server (GA4_KEY_FILE)')
       await syncWebRead()
+      if (!(await ga4Now())) throw new HttpError(409, 'not_connected', ga4SignIn ? 'Sign in with Google first' : 'Google Analytics is not set up on this server')
       if (!(hub.ws?.websites ?? []).some((w) => w.propertyId)) throw new HttpError(409, 'no_sites', 'Give a website its GA4 property first')
       await guard('stats:web', 6, 60 * MIN)
       if (!stats.isReadingWeb()) void stats.webNow()

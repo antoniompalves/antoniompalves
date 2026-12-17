@@ -116,6 +116,9 @@ META_APP_SECRET=
 META_CONFIG_ID=
 # Google Analytics 4 read by the server: the service account's JSON key, kept next to the app (docs/GOOGLE_ANALYTICS.md).
 # GA4_KEY_FILE=/home/USER/kataru/ga4-key.json
+# Or "Sign in with Google" on the card: a Google OAuth client (Web application) whose redirect is <public url><base path>/api/stats/ga4/callback.
+# GA4_CLIENT_ID=
+# GA4_CLIENT_SECRET=
 LINKEDIN_CLIENT_ID=
 LINKEDIN_CLIENT_SECRET=
 TIKTOK_CLIENT_KEY=

@@ -574,8 +574,14 @@ export interface MetaRead {
 
 /** Planner mode: Google Analytics 4 read by the server with a service account (server/stats/ga4.ts). */
 export interface WebRead {
-  /** The service account to add as a Viewer on each GA4 property. */
+  /** The service account to add as a Viewer on each GA4 property ('' without one). */
   email: string
+  /** Whether "Sign in with Google" is set up on the server (GA4_CLIENT_ID / GA4_CLIENT_SECRET). */
+  signIn?: boolean
+  /** What reads now: a Google account signed in from the card, the service account, or nothing yet. */
+  via?: 'google' | 'service' | null
+  /** The Google account signed in. */
+  account?: string | null
   issues?: string[]
   checkedAt?: string
   reading?: boolean

@@ -61,9 +61,52 @@ export const propertyDigits = (s: string) => s.match(/(?:properties\/|^|p)(\d{6,
 
 const b64 = (s: string | Buffer) => Buffer.from(s).toString('base64url')
 
-export function ga4Client(key: Ga4Key, fetcher: typeof fetch, now: () => number) {
+/** How the server signs in to GA4: a service account's key, or a person's Google account (a refresh token from "Sign in with Google"). */
+export type Ga4Auth = { kind: 'service'; key: Ga4Key } | { kind: 'google'; clientId: string; clientSecret: string; refreshToken: string; account: string }
+
+const TOKEN = 'https://oauth2.googleapis.com/token'
+
+/** The Google sign-in page for reading GA4 (offline access, so the server can keep reading). */
+export function googleAuthorizeUrl(clientId: string, redirectUri: string, state: string, challenge: string) {
+  return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: `openid email ${SCOPE}`,
+    access_type: 'offline',
+    prompt: 'consent',
+    include_granted_scopes: 'true',
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+  })}`
+}
+
+/** The code Google sent back → a refresh token and the account's email. */
+export async function googleExchange(fetcher: typeof fetch, o: { clientId: string; clientSecret: string; code: string; redirectUri: string; verifier: string }) {
+  const res = await fetcher(TOKEN, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ code: o.code, client_id: o.clientId, client_secret: o.clientSecret, redirect_uri: o.redirectUri, grant_type: 'authorization_code', code_verifier: o.verifier }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null)
+  const body = (await res?.json().catch(() => ({}))) as { refresh_token?: string; id_token?: string; scope?: string; error_description?: string; error?: string }
+  if (!res?.ok) throw new Ga4Error('auth', body.error_description ?? body.error ?? 'Google refused the sign-in')
+  if (!body.scope?.includes(SCOPE)) throw new Ga4Error('auth', 'Google Analytics access was not allowed: sign in again and tick the Analytics box')
+  if (!body.refresh_token) throw new Ga4Error('auth', 'Google sent no lasting access: remove Kataru at myaccount.google.com/permissions and sign in again')
+  let account = ''
+  try {
+    account = String(JSON.parse(Buffer.from(String(body.id_token).split('.')[1]!, 'base64url').toString()).email ?? '')
+  } catch {
+    /* no email: fine */
+  }
+  return { refreshToken: body.refresh_token, account }
+}
+
+export function ga4Client(auth: Ga4Auth, fetcher: typeof fetch, now: () => number) {
   let token: { value: string; until: number } | null = null
   let asking: Promise<string> | null = null
+  const who = auth.kind === 'service' ? auth.key.client_email : auth.account
 
   /** One token at a time, shared by the sites read side by side. */
   function accessToken(): Promise<string> {
@@ -73,18 +116,21 @@ export function ga4Client(key: Ga4Key, fetcher: typeof fetch, now: () => number)
   }
 
   async function newToken() {
-    const iat = Math.floor(now() / 1000)
-    const aud = key.token_uri || 'https://oauth2.googleapis.com/token'
-    const unsigned = `${b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64(JSON.stringify({ iss: key.client_email, scope: SCOPE, aud, iat, exp: iat + 3600 }))}`
-    const signature = createSign('RSA-SHA256').update(unsigned).sign(key.private_key)
-    const res = await fetcher(aud, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${b64(signature)}` }),
-      signal: AbortSignal.timeout(15_000),
-    }).catch(() => null)
+    let form: URLSearchParams
+    let url = TOKEN
+    if (auth.kind === 'service') {
+      const iat = Math.floor(now() / 1000)
+      url = auth.key.token_uri || TOKEN
+      const unsigned = `${b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64(JSON.stringify({ iss: auth.key.client_email, scope: SCOPE, aud: url, iat, exp: iat + 3600 }))}`
+      const signature = createSign('RSA-SHA256').update(unsigned).sign(auth.key.private_key)
+      form = new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${b64(signature)}` })
+    } else form = new URLSearchParams({ grant_type: 'refresh_token', refresh_token: auth.refreshToken, client_id: auth.clientId, client_secret: auth.clientSecret })
+    const res = await fetcher(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form, signal: AbortSignal.timeout(15_000) }).catch(() => null)
     const body = (await res?.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error_description?: string; error?: string }
-    if (!res?.ok || !body.access_token) throw new Ga4Error('auth', `Google refused the service account: ${body.error_description ?? body.error ?? (res ? `HTTP ${res.status}` : 'network unreachable')}`)
+    if (!res?.ok || !body.access_token) {
+      const why = body.error_description ?? body.error ?? (res ? `HTTP ${res.status}` : 'network unreachable')
+      throw new Ga4Error('auth', auth.kind === 'service' ? `Google refused the service account: ${why}` : `Google refused ${who || 'the Google account'} (${why}): sign in with Google again`)
+    }
     token = { value: body.access_token, until: now() + Number(body.expires_in ?? 3600) * 1000 }
     return token.value
   }
@@ -100,7 +146,7 @@ export function ga4Client(key: Ga4Key, fetcher: typeof fetch, now: () => number)
     const out = (await res.json().catch(() => ({}))) as any
     if (res.ok) return out
     const msg = String(out?.error?.message ?? `HTTP ${res.status}`)
-    if (res.status === 403 || res.status === 401) throw new Ga4Error('auth', `property ${property}: ${msg} (add ${key.client_email} as a Viewer in GA4)`)
+    if (res.status === 403 || res.status === 401) throw new Ga4Error('auth', `property ${property}: ${msg} (${auth.kind === 'service' ? `add ${who} as a Viewer in GA4` : `${who || 'the Google account'} has no access to this property`})`)
     if (res.status === 404 || res.status === 400) throw new Ga4Error('notFound', `property ${property}: ${msg}`)
     throw new Ga4Error('failed', `property ${property}: ${msg}`)
   }
@@ -163,7 +209,7 @@ export function ga4Client(key: Ga4Key, fetcher: typeof fetch, now: () => number)
     return out
   }
 
-  return { email: key.client_email, month }
+  return { email: who, kind: auth.kind, month }
 }
 
 export type Ga4Client = ReturnType<typeof ga4Client>
