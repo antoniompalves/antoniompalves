@@ -16,6 +16,7 @@ import { useWorkspace } from '../../data/store'
 import { useI18n } from '../../i18n'
 import { PostPreview } from '../PostPreview'
 import { DrawerMedia } from './DrawerMedia'
+import { DrawerText } from './DrawerText'
 import { BrandMark, Button, IconButton, NetStack, PostStatusPill, Segmented } from '../ui'
 
 interface PostDrawerProps {
@@ -118,6 +119,8 @@ export function PostDrawer({ post, brand, author, now, onClose, onPublish, onDup
           <div key={network} className="grid animate-rise justify-items-center rounded-[22px] bg-well p-[18px]">
             <PostPreview view={viewOn(post, network ?? post.networks[0], all.media)} brand={brand} network={network ?? post.networks[0]} stamp={stamp} />
           </div>
+
+          <DrawerText post={post} network={network} now={now} />
 
           <DrawerMedia post={post} now={now} />
 

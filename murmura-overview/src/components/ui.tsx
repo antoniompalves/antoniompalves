@@ -1,7 +1,8 @@
 import type { ComponentProps, ComponentPropsWithoutRef, MouseEventHandler, ReactNode } from 'react'
+import { useState } from 'react'
 import { onColour, paletteOf } from '../data/brandTheme'
 import type { LucideIcon } from 'lucide-react'
-import { Star } from 'lucide-react'
+import { ImageOff, Star } from 'lucide-react'
 import type { Brand, InboxSource, NetworkId, PostStatus, Tone } from '../data/types'
 import { SOURCE_LABEL, STATUS_TONE } from '../data/selectors'
 import { useI18n } from '../i18n'
@@ -286,7 +287,32 @@ export function Avatar({ src, name, size = 'md', className }: { src?: string; na
 export function Thumb({ src, className }: { src?: string; className?: string }) {
   return (
     <span className={cn('block shrink-0 overflow-hidden bg-well', className)}>
-      {src && <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
+      <Cover src={src} />
+    </span>
+  )
+}
+
+/** A post's cover image, or the stand-in when there's none yet or it can't be loaded. */
+export function Cover({ src, onTile, title }: { src?: string; onTile?: boolean; title?: string }) {
+  const [broken, setBroken] = useState<string | null>(null)
+  if (!src || broken === src) return <NoImage onTile={onTile} title={title} />
+  return <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBroken(src)} className="size-full object-cover" />
+}
+
+/** The stand-in for a post whose image isn't there yet: a striped tile with an "image to come" icon, sized by its box. */
+export function NoImage({ className, title, onTile }: { className?: string; title?: string; /** On a coloured calendar tile: takes the tile's text colour. */ onTile?: boolean }) {
+  return (
+    <span
+      role={title ? 'img' : undefined}
+      aria-label={title}
+      title={title}
+      className={cn(
+        'grid size-full place-items-center',
+        onTile ? 'bg-[color-mix(in_srgb,currentColor_16%,transparent)] text-current' : 'bg-[repeating-linear-gradient(45deg,var(--well)_0_6px,color-mix(in_srgb,var(--well)_55%,transparent)_6px_12px)] text-muted',
+        className,
+      )}
+    >
+      <ImageOff aria-hidden className="size-[46%] max-h-7 max-w-7 min-h-3 min-w-3" strokeWidth={1.8} />
     </span>
   )
 }

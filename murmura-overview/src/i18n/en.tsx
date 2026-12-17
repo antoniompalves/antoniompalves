@@ -706,6 +706,18 @@ export const en = {
     like: 'Like',
     comment: 'Comment',
     repost: 'Repost',
+    noImage: 'No image yet',
+    text: {
+      label: 'Text',
+      edit: 'Edit',
+      save: 'Save',
+      cancel: 'Cancel',
+      saved: 'Text saved',
+      placeholder: 'Write the post text…',
+      empty: 'No text yet. Tap to write.',
+      ownVersion: (net: string) => `· version for ${net} only`,
+      count: (n: number) => `${n} characters · Ctrl/⌘ + Enter saves`,
+    },
     artwork: {
       title: 'Image or video',
       upload: 'Upload image',

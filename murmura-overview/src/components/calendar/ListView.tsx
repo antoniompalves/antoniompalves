@@ -4,7 +4,7 @@ import { STATUS_TONE } from '../../data/selectors'
 import { useI18n } from '../../i18n'
 import { dayDiff } from '../../i18n/format'
 import { coverPhoto } from '../../data/assets'
-import { Avatar, BrandMark, NetStack, PostStatusPill, cn } from '../ui'
+import { Avatar, BrandMark, Cover, NetStack, PostStatusPill, cn } from '../ui'
 
 const BAR: Record<string, string> = {
   sea: 'before:bg-sea',
@@ -66,11 +66,7 @@ export function ListView({ days, posts, brands, team, now, onOpen }: ListViewPro
                   >
                     <span className="whitespace-nowrap text-xs font-bold tabular-nums max-mobile:self-center max-mobile:[grid-area:time]">{t.dates.time(new Date(p.scheduledAt))}</span>
                     <span className="grid size-[52px] place-items-center overflow-hidden rounded-[14px] bg-well max-mobile:[grid-area:thumb]">
-                      {p.media.length ? (
-                        <img src={coverPhoto(p, 120)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
-                      ) : (
-                        <BrandMark brand={brand} size="md" />
-                      )}
+                      <Cover src={p.media.length ? coverPhoto(p, 120) : undefined} title={t.drawer.noImage} />
                     </span>
                     <span className="grid min-w-0 gap-1.5 max-mobile:[grid-area:main]">
                       <b className="truncate text-sm font-semibold leading-[1.3] max-mobile:line-clamp-2 max-mobile:whitespace-normal">{p.text}</b>

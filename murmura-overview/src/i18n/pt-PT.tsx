@@ -684,6 +684,18 @@ export const ptPT: Messages = {
     like: 'Gosto',
     comment: 'Comentar',
     repost: 'Partilhar',
+    noImage: 'Ainda sem imagem',
+    text: {
+      label: 'Texto',
+      edit: 'Editar',
+      save: 'Guardar',
+      cancel: 'Cancelar',
+      saved: 'Texto guardado',
+      placeholder: 'Escreva o texto do post…',
+      empty: 'Ainda sem texto. Toque para escrever.',
+      ownVersion: (net: string) => `· versão só para ${net}`,
+      count: (n: number) => `${n} caracteres · Ctrl/⌘ + Enter guarda`,
+    },
     artwork: {
       title: 'Imagem ou vídeo',
       upload: 'Carregar imagem',

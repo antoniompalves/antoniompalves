@@ -24,7 +24,7 @@ import {
 import { useTileTone } from '../collab/Pillars'
 import { useI18n } from '../../i18n'
 import { coverPhoto } from '../../data/assets'
-import { BrandMark, NetStack, cn, toneFill } from '../ui'
+import { BrandMark, Cover, NetStack, cn, toneFill } from '../ui'
 import type { DropTarget } from './useCalendarDrag'
 
 export interface DragApi {
@@ -340,7 +340,7 @@ function Tile({ post, brand, lane, lifted, landed, onPointerDown, onClick, onKey
   const failed = statusGroup(post.status) === 'failed'
   const extra = post.networks.length - 3
   const movable = isMovable(post)
-  const thumbPad = post.media.length ? 'pr-7 @max-[92px]:pr-0' : ''
+  const thumbPad = 'pr-7 @max-[72px]:pr-0'
   const tone = useTileTone(post)
   return (
     <button
@@ -383,11 +383,9 @@ function Tile({ post, brand, lane, lifted, landed, onPointerDown, onClick, onKey
           {extra > 0 && <small className="text-[12.5px] font-bold opacity-80 @max-[84px]:hidden">+{extra}</small>}
         </span>
       </span>
-      {post.media.length > 0 && (
-        <span className="absolute right-1.5 top-1.5 size-[26px] overflow-hidden rounded-lg shadow-[0_0_0_1.5px_color-mix(in_srgb,currentColor_30%,transparent)] @max-[92px]:hidden">
-          <img src={coverPhoto(post, 96)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
-        </span>
-      )}
+      <span className="absolute right-1.5 top-1.5 size-[26px] overflow-hidden rounded-lg shadow-[0_0_0_1.5px_color-mix(in_srgb,currentColor_30%,transparent)] @max-[72px]:hidden">
+        <Cover src={post.media.length ? coverPhoto(post, 96) : undefined} onTile />
+      </span>
     </button>
   )
 }

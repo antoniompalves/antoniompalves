@@ -1,4 +1,4 @@
-import { ExternalLink, ImageOff, Plus } from 'lucide-react'
+import { ExternalLink, Plus } from 'lucide-react'
 import { dayKey, postsByDay } from '../../data/calendar'
 import { coverPhoto } from '../../data/assets'
 import { NETWORK_LABEL } from '../../data/selectors'
@@ -7,7 +7,7 @@ import { useWorkspace } from '../../data/store'
 import { pillarOf } from '../../data/pillars'
 import { PillarDot } from '../collab/Pillars'
 import { useI18n } from '../../i18n'
-import { BrandMark, NetStack, PostStatusPill, cn } from '../ui'
+import { BrandMark, NetStack, NoImage, PostStatusPill, cn } from '../ui'
 
 interface PlanViewProps {
   days: Date[]
@@ -98,7 +98,7 @@ export function PlanView({ days, posts, brands, now, editable, onOpen, onCreateA
                       </label>
                     </div>
                     <button type="button" onClick={() => onOpen(post.id)} aria-label={p.open} className="relative block aspect-[4/5] w-full cursor-pointer border-t border-line bg-well">
-                      {cover ? <img src={cover} alt="" className="absolute inset-0 size-full object-cover" /> : <ImageOff size={22} aria-hidden className="absolute inset-0 m-auto text-muted" />}
+                      {cover ? <img src={cover} alt="" className="absolute inset-0 size-full object-cover" /> : <span className="absolute inset-0"><NoImage /></span>}
                       <span className="absolute left-2 top-2 rounded-full bg-solid/90 px-1 shadow-sm backdrop-blur">
                         <PostStatusPill status={post.status} />
                       </span>

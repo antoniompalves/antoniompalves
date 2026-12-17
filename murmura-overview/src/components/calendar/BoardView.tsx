@@ -97,7 +97,7 @@ export function BoardView({ posts, brands, now, onOpen }: { posts: Post[]; brand
                     className={cn('grid gap-1.5 rounded-[14px] border border-line bg-solid p-2.5', col !== 'published' && 'cursor-grab active:cursor-grabbing')}
                   >
                     <button type="button" onClick={() => onOpen(p.id)} className="flex min-w-0 cursor-pointer items-start gap-2 text-left">
-                      {p.media.length > 0 && <Thumb src={coverPhoto(p, 120)} className="size-10 shrink-0 rounded-[10px]" />}
+                      <Thumb src={p.media.length ? coverPhoto(p, 120) : undefined} className="size-10 shrink-0 rounded-[10px]" />
                       <span className="line-clamp-3 min-w-0 text-xs font-semibold leading-[1.35]">{p.text || '—'}</span>
                     </button>
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
