@@ -1391,7 +1391,7 @@ export const en = {
       empty: 'Write something or add a photo',
       past: 'Pick a time in the future',
       link: 'That link looks incomplete',
-      over: (n: string, network: string) => `${n} characters over ${network}’s limit`,
+      over: (n: string, network: string, limit: string) => `${network} takes at most ${limit} characters: ${n} too many`,
       needsPhoto: (network: string) => `${network} needs a photo`,
       needsVideo: (network: string) => `${network} needs a video or photo carousel`,
       photoLater: (network: string) => `${network}: no image yet, add it when it’s ready`,

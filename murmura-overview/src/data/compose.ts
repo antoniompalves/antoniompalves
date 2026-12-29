@@ -74,6 +74,11 @@ export function slidesOf(imageText: string | undefined) {
   return text.split(/\n\s*\n/).filter((p) => p.trim()).length
 }
 
+/** The networks whose text runs past their limit, by how much: they refuse it. */
+export function overLimits(text: string, versions: Partial<Record<NetworkId, string>> | undefined, nets: NetworkId[]) {
+  return nets.map((network) => ({ network, limit: NETWORK_SPEC[network].limit, by: -charsLeft(network, versions?.[network] ?? text) })).filter((o) => o.by > 0)
+}
+
 /** Characters left on a network; X counts every link as 23. */
 export function charsLeft(net: NetworkId, text: string) {
   const length = net === 'x' ? text.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length : text.length

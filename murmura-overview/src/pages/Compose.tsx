@@ -210,8 +210,8 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       ...(draft.contentType.trim() && { contentType: draft.contentType.trim().slice(0, 40) }),
       ...(draft.promote && { promote: true }),
       ...(draft.pillarId && { pillarId: draft.pillarId }),
-      ...(draft.brief.trim() && { brief: draft.brief.trim().slice(0, 2000) }),
-      ...(draft.imageText.trim() && { imageText: draft.imageText.trim().slice(0, 4000) }),
+      ...(draft.brief.trim() && { brief: draft.brief.trim().slice(0, 20000) }),
+      ...(draft.imageText.trim() && { imageText: draft.imageText.trim().slice(0, 20000) }),
       ...(post?.publishedUrl && { publishedUrl: post.publishedUrl }),
       ...(post?.liveStats && { liveStats: post.liveStats }),
       ...(status === 'published' && { metrics: { impressions: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0, clicks: 0, views: 0 } }),
@@ -252,7 +252,9 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
     if (series.length > 1) audit('schedule', { type: 'scheduledSeries', excerpt: quote, count: series.length })
     if (mode === 'draft') {
       audit('schedule', { type: 'savedDraft', brandId: brand.id })
-      toast({ text: series.length > 1 ? t.collab.repeat.saved(series.length) : c.toast.draftSaved, icon: FileText })
+      const over = issues.filter((i) => i.kind === 'over')
+      if (over.length) toast({ text: over.map((i) => issueText(t, i)).join(' · '), icon: TriangleAlert })
+      else toast({ text: series.length > 1 ? t.collab.repeat.saved(series.length) : c.toast.draftSaved, icon: FileText })
       seed.current = draft
       setRepeat(null)
       setState((s) => ({ ...s, pristine: JSON.stringify(draft) }))

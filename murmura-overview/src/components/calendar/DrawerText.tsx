@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, PenLine } from 'lucide-react'
+import { Check, PenLine, TriangleAlert } from 'lucide-react'
+import { overLimits } from '../../data/compose'
 import { can } from '../../data/permissions'
 import { NETWORK_LABEL } from '../../data/selectors'
 import { useWorkspace } from '../../data/store'
@@ -48,6 +49,9 @@ export function DrawerText({ post, network, now }: { post: Post; network: Networ
 
   const mayEdit = can(ws, me, 'post.create')
   const changed = value.trim() !== current.trim()
+  // The networks this text goes to (just this one for its own version), past their limits.
+  const over = overLimits(value, own ? undefined : post.versions, own ? [own] : post.networks)
+  const overText = over.map((o) => t.compose.issues.over(t.numbers.int(o.by), NETWORK_LABEL[o.network], t.numbers.int(o.limit))).join(' · ')
 
   const save = () => {
     if (!changed) return setEditing(false)
@@ -56,7 +60,7 @@ export function DrawerText({ post, network, now }: { post: Post; network: Networ
     const at = new Date(Math.floor(now.getTime() / 60_000) * 60_000).toISOString()
     setEditing(false)
     // undoable applies the change and offers to take it back.
-    toast({ text: k.saved, icon: Check, undo: undoable({ type: 'savePost', post: next, by: me, at }) })
+    toast({ text: overText || k.saved, icon: overText ? TriangleAlert : Check, undo: undoable({ type: 'savePost', post: next, by: me, at }) })
   }
 
   return (
@@ -97,7 +101,7 @@ export function DrawerText({ post, network, now }: { post: Post; network: Networ
             className="min-h-[110px] w-full resize-none rounded-2xl border border-line-2 bg-glass-2 px-3.5 py-3 text-sm leading-[1.5] text-text outline-none focus-visible:border-text"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <small className="text-2xs tabular-nums text-muted">{k.count(value.length)}</small>
+            <small className={over.length ? 'text-2xs font-semibold tabular-nums text-bad' : 'text-2xs tabular-nums text-muted'}>{overText || k.count(value.length)}</small>
             <span className="flex-1" />
             <Button
               size="sm"

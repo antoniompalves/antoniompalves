@@ -1372,7 +1372,7 @@ export const ptPT: Messages = {
       empty: 'Escreva algo ou junte uma fotografia',
       past: 'Escolha uma hora no futuro',
       link: 'Esse link parece incompleto',
-      over: (n: string, network: string) => `${n} carateres acima do limite do ${network}`,
+      over: (n: string, network: string, limit: string) => `O ${network} não aceita mais de ${limit} carateres: tem ${n} a mais`,
       needsPhoto: (network: string) => `O ${network} precisa de uma fotografia`,
       needsVideo: (network: string) => `O ${network} precisa de um vídeo ou de um carrossel de fotografias`,
       photoLater: (network: string) => `${network}: falta a imagem, junte-a quando estiver pronta`,

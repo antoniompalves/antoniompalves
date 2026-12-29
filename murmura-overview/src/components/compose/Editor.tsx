@@ -66,7 +66,7 @@ export function issueText(t: Messages, issue: Issue) {
     case 'link':
       return i.link
     case 'over':
-      return i.over(t.numbers.int(issue.by), NETWORK_LABEL[issue.network])
+      return i.over(t.numbers.int(issue.by), NETWORK_LABEL[issue.network], t.numbers.int(NETWORK_SPEC[issue.network].limit))
     case 'needsPhoto':
       return i.needsPhoto(NETWORK_LABEL[issue.network])
     case 'needsVideo':
@@ -95,7 +95,7 @@ function ImageTextField({ value, onChange }: { value: string; onChange: (v: stri
         {e.label}
         {slides > 0 && <span className="ml-auto font-medium text-text">{slides > 1 ? e.carousel(slides) : e.single}</span>}
       </span>
-      <textarea rows={Math.min(12, Math.max(2, value.split("\n").length + 1))} value={value} onChange={(ev) => onChange(ev.target.value)} placeholder={e.placeholder} className="w-full resize-y rounded-[14px] border border-line-2 bg-glass-2 px-3.5 py-2.5 text-[15px] leading-[1.5] text-text outline-none placeholder:text-muted focus-visible:border-text" />
+      <textarea rows={Math.min(18, Math.max(2, value.split("\n").length + 1))} value={value} onChange={(ev) => onChange(ev.target.value)} placeholder={e.placeholder} className="w-full resize-y rounded-[14px] border border-line-2 bg-glass-2 px-3.5 py-2.5 text-[15px] leading-[1.5] text-text outline-none placeholder:text-muted focus-visible:border-text" />
       <small className="px-0.5 text-[12.5px] leading-[1.45] text-muted">{e.hint}</small>
     </label>
   )
