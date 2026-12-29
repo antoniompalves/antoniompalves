@@ -2530,6 +2530,8 @@ export const ptPT: Messages = {
         name: 'Nome da marca',
         industry: 'O que é (opcional)',
         placeholder: 'p. ex. Torrefação de café · Porto',
+        handle: 'Nome de utilizador nas redes (aparece nas pré-visualizações)',
+        handlePlaceholder: 'p. ex. paulomoreira',
         save: 'Guardar',
         added: (name: string) => `${name} adicionada`,
         saved: 'Marca guardada',

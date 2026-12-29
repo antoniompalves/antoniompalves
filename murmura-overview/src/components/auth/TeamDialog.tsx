@@ -5,7 +5,7 @@ import { ChevronUp, Copy, KeyRound, Layers, Mail, MoreHorizontal, Pencil, Plus, 
 import { ConfirmDialog, Modal } from '../Modal'
 import { useToast } from '../Toast'
 import { Avatar, Badge, BrandMark, Button, IconButton, Segmented, cn } from '../ui'
-import { newBrand } from '../../data/defaults'
+import { initialsOf, newBrand } from '../../data/defaults'
 import { can, roleName, roleOf } from '../../data/permissions'
 import { ApiError, api } from '../../data/server'
 import { useWorkspace } from '../../data/store'
@@ -463,15 +463,17 @@ export function Brands() {
         <BrandForm
           brand={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
-          onSave={(name, industry) => {
-            const next =
+          onSave={(name, industry, handle) => {
+            const made =
               editing === 'new'
                 ? newBrand(
                     name,
                     all.brands.map((x) => x.id),
                     industry,
                   )
-                : { ...editing, name, industry }
+                : // A new name brings new initials for its mark; the id stays, so posts, profiles and metrics follow.
+                  { ...editing, name, industry, initials: name === editing.name ? editing.initials : initialsOf(name) }
+            const next = handle ? { ...made, handle } : made
             dispatch({ type: 'saveBrand', brand: next })
             toast({ text: editing === 'new' ? b.added(name) : b.saved, icon: Layers })
             setEditing(null)
@@ -482,18 +484,19 @@ export function Brands() {
   )
 }
 
-function BrandForm({ brand, onClose, onSave }: { brand: Brand | null; onClose: () => void; onSave: (name: string, industry: string) => void }) {
+function BrandForm({ brand, onClose, onSave }: { brand: Brand | null; onClose: () => void; onSave: (name: string, industry: string, handle: string) => void }) {
   const { t } = useI18n()
   const b = t.auth.team.brandsTab
   const [name, setName] = useState(brand?.name ?? '')
   const [industry, setIndustry] = useState(brand?.industry ?? '')
+  const [handle, setHandle] = useState(brand?.handle ?? '')
   return (
     <Modal
       open
       onClose={onClose}
       title={brand ? b.edit(brand.name) : b.add}
       size="sm"
-      onSubmit={() => name.trim() && onSave(name.trim(), industry.trim())}
+      onSubmit={() => name.trim() && onSave(name.trim(), industry.trim(), handle.trim().replace(/^@+/, '').replace(/\s+/g, ''))}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -506,6 +509,7 @@ function BrandForm({ brand, onClose, onSave }: { brand: Brand | null; onClose: (
       }
     >
       <TextField label={b.name} value={name} onChange={setName} autoFocus />
+      <TextField label={b.handle} value={handle} onChange={setHandle} placeholder={b.handlePlaceholder} />
       <TextField label={b.industry} value={industry} onChange={setIndustry} placeholder={b.placeholder} />
     </Modal>
   )

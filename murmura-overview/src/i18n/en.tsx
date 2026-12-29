@@ -2557,6 +2557,8 @@ export const en = {
         name: 'Brand name',
         industry: 'What it is (optional)',
         placeholder: 'e.g. Coffee roasters · Porto',
+        handle: 'Username on the networks (shown in previews)',
+        handlePlaceholder: 'e.g. emberandoak',
         save: 'Save',
         added: (name: string) => `${name} added`,
         saved: 'Brand saved',
