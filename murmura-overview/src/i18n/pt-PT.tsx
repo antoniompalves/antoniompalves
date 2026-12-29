@@ -225,6 +225,8 @@ export const ptPT: Messages = {
   },
 
   common: {
+    updateReady: (v: string) => `Há uma versão nova do Kataru (${v}). Recarregue para a usar; guarde antes o que estiver a escrever.`,
+    reload: 'Recarregar',
     undo: 'Anular',
     close: 'Fechar',
     clear: 'Limpar',
@@ -1420,6 +1422,8 @@ export const ptPT: Messages = {
         })[format],
     },
     preview: {
+      more: '… mais',
+      less: 'menos',
       title: 'Pré-visualização',
       network: 'Rede da pré-visualização',
       sub: (network: string, handle: string) => `${network} · @${handle}`,

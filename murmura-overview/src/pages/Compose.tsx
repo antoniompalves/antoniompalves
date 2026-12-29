@@ -253,7 +253,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
     if (mode === 'draft') {
       audit('schedule', { type: 'savedDraft', brandId: brand.id })
       const over = issues.filter((i) => i.kind === 'over')
-      if (over.length) toast({ text: over.map((i) => issueText(t, i)).join(' · '), icon: TriangleAlert })
+      if (over.length) toast({ text: `${c.toast.draftSaved} · ${over.map((i) => issueText(t, i)).join(' · ')}`, icon: TriangleAlert, tone: 'danger' })
       else toast({ text: series.length > 1 ? t.collab.repeat.saved(series.length) : c.toast.draftSaved, icon: FileText })
       seed.current = draft
       setRepeat(null)

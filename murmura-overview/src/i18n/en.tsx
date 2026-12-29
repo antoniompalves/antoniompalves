@@ -237,6 +237,8 @@ export const en = {
   },
 
   common: {
+    updateReady: (v: string) => `A new version of Kataru is out (${v}). Reload to use it; save what you’re writing first.`,
+    reload: 'Reload',
     undo: 'Undo',
     close: 'Close',
     clear: 'Clear',
@@ -1434,6 +1436,8 @@ export const en = {
         })[format],
     },
     preview: {
+      more: '… more',
+      less: 'less',
       title: 'Preview',
       network: 'Preview network',
       sub: (network: string, handle: string) => `${network} · @${handle}`,

@@ -1,3 +1,4 @@
+import { UpdateNotice } from './components/UpdateNotice'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LucideProvider } from 'lucide-react'
 import { CloudOff, Wifi } from 'lucide-react'
@@ -91,6 +92,7 @@ export default function App() {
       <ToastProvider>
         <LucideProvider size={20} strokeWidth={1.7}>
           <Root />
+          <UpdateNotice />
         </LucideProvider>
       </ToastProvider>
     </I18nProvider>

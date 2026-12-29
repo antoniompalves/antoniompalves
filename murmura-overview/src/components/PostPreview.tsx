@@ -28,6 +28,41 @@ function Item({ item, alt, className, play, length = true }: { item: MediaInfo; 
   )
 }
 
+/** Instagram's feed shows about the first 125 characters, then "… more"; past 2,200 characters it refuses the caption, so that tail shows in red. */
+const IG_FOLD = 125
+const IG_LIMIT = 2200
+function InstagramCaption({ handle, text }: { handle: string; text: string }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const folds = text.length > IG_FOLD || text.includes('\n')
+  const cut = (() => {
+    const first = text.split('\n')[0]!
+    if (first.length <= IG_FOLD) return first.trimEnd()
+    const head = text.slice(0, IG_FOLD)
+    const space = head.lastIndexOf(' ')
+    return (space > IG_FOLD * 0.6 ? head.slice(0, space) : head).trimEnd()
+  })()
+  const more = 'cursor-pointer text-muted hover:text-text'
+  if (!folds) return <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]"><b>{handle}</b> {text}</p>
+  return (
+    <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]">
+      <b>{handle}</b>{' '}
+      {open ? (
+        <>
+          {text.slice(0, IG_LIMIT)}
+          {text.length > IG_LIMIT && <mark className="rounded-sm bg-coral/25 text-bad">{text.slice(IG_LIMIT)}</mark>}{' '}
+          <button type="button" onClick={() => setOpen(false)} className={more}>{t.compose.preview.less}</button>
+        </>
+      ) : (
+        <>
+          {cut}
+          <button type="button" onClick={() => setOpen(true)} className={more}>{t.compose.preview.more}</button>
+        </>
+      )}
+    </p>
+  )
+}
+
 function NoMedia({ label, className }: { label?: string; className?: string }) {
   const { t } = useI18n()
   return (
@@ -255,9 +290,13 @@ export function PostPreview({ view, brand, network, stamp, empty }: { view: Post
       </div>
       {network === 'pinterest' && view.title?.trim() && <p className="px-3.5 pb-1 text-[15px] font-bold">{view.title}</p>}
       <p className="px-3.5 pb-1 font-bold">{t.drawer.likes(likes)}</p>
-      <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]">
-        <b>{brand.handle}</b> {text}
-      </p>
+      {network === 'instagram' ? (
+        <InstagramCaption handle={brand.handle} text={text} />
+      ) : (
+        <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]">
+          <b>{brand.handle}</b> {text}
+        </p>
+      )}
       <p className="px-3.5 pb-3.5 text-[12px] uppercase tracking-[0.04em] text-faint">{stamp}</p>
     </article>
   )

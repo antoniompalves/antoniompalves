@@ -10,6 +10,8 @@ interface ToastInput {
   undo?: () => void
   /** Any other single follow-up, e.g. "View" after scheduling a post. */
   action?: { label: string; run: () => void }
+  /** "danger": coral and on screen longer, for something that will be refused (a caption past Instagram's limit). */
+  tone?: 'danger'
 }
 
 interface ToastItem extends ToastInput {
@@ -31,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastInput) => {
     window.clearTimeout(timer.current)
     setToast({ ...t, id: Date.now() })
-    timer.current = window.setTimeout(() => setToast(null), TIMEOUT)
+    timer.current = window.setTimeout(() => setToast(null), t.tone === 'danger' ? TIMEOUT * 2 : TIMEOUT)
   }, [])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -45,7 +47,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto flex w-fit max-w-[calc(100vw-24px)] animate-rise items-center gap-2.5 rounded-full bg-pill py-2.5 pl-[15px] pr-3 text-xs font-semibold text-on-pill shadow-pop"
+            className={
+              toast.tone === 'danger'
+                ? 'pointer-events-auto flex w-fit max-w-[calc(100vw-24px)] animate-rise items-center gap-2.5 rounded-[20px] bg-[#c2412d] py-3 pl-[15px] pr-3 text-xs font-semibold text-white shadow-pop'
+                : 'pointer-events-auto flex w-fit max-w-[calc(100vw-24px)] animate-rise items-center gap-2.5 rounded-full bg-pill py-2.5 pl-[15px] pr-3 text-xs font-semibold text-on-pill shadow-pop'
+            }
           >
             {Icon && <Icon size={18} aria-hidden className="shrink-0" />}
             <span className="min-w-0">{toast.text}</span>

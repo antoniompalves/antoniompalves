@@ -60,7 +60,7 @@ export function DrawerText({ post, network, now }: { post: Post; network: Networ
     const at = new Date(Math.floor(now.getTime() / 60_000) * 60_000).toISOString()
     setEditing(false)
     // undoable applies the change and offers to take it back.
-    toast({ text: overText || k.saved, icon: overText ? TriangleAlert : Check, undo: undoable({ type: 'savePost', post: next, by: me, at }) })
+    toast({ text: overText || k.saved, icon: overText ? TriangleAlert : Check, ...(overText && { tone: 'danger' as const }), undo: undoable({ type: 'savePost', post: next, by: me, at }) })
   }
 
   return (
