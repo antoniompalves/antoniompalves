@@ -441,8 +441,8 @@ function AudienceGrowth({ model, className }: SectionProps) {
   return (
     <Card title={t.overview.audienceGrowth} tools={tools} className={className}>
       <div className="mb-2 flex flex-wrap items-baseline gap-3">
-        <b className="text-[clamp(32px,3vw,44px)] font-semibold tracking-[-0.03em] tabular-nums">+{t.numbers.compact(g.added)}</b>
-        <span className="text-2xs text-muted">{t.overview.newFollowersIn(range, t.numbers.pct1(g.rate))}</span>
+        <b className="text-[clamp(32px,3vw,44px)] font-semibold tracking-[-0.03em] tabular-nums">{g.added < 0 ? '−' : '+'}{t.numbers.compact(Math.abs(g.added))}</b>
+        <span className="text-2xs text-muted">{t.overview.newFollowersIn(range, t.numbers.pct1(Math.round(g.rate * 1000) / 1000 || 0))}</span>
       </div>
       <div className="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-2xs text-muted">
         <span className="inline-flex items-center gap-1.5">

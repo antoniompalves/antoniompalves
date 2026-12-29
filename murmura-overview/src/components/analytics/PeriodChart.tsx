@@ -58,11 +58,14 @@ export function PeriodChart({ current, previous, days, tone, label, className }:
 
   const geo = useMemo(() => {
     const top = axisTop(Math.max(...current, ...previous))
+    // Below zero only when a day is (followers lost): the same round steps, mirrored.
+    const least = Math.min(0, ...current, ...previous)
+    const lo = least < 0 ? -Math.ceil(-least / (top / 2)) * (top / 2) : 0
     const innerW = width - PAD.left - PAD.right
     const innerH = HEIGHT - PAD.top - PAD.bottom
     const n = current.length
     const x = (i: number) => PAD.left + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2)
-    const y = (v: number) => PAD.top + innerH - (v / top) * innerH
+    const y = (v: number) => PAD.top + innerH - ((v - lo) / (top - lo)) * innerH
     const pts = (vs: number[]) => vs.map((v, i) => [x(i), y(v)] as [number, number])
     const cur = pts(current)
     const line = monotonePath(cur)
@@ -70,7 +73,7 @@ export function PeriodChart({ current, previous, days, tone, label, className }:
     const area = cur.length ? `${line} L${cur[cur.length - 1][0]},${base} L${cur[0][0]},${base} Z` : ''
     const every = Math.ceil(n / Math.max(1, Math.floor(innerW / LABEL_SPACE)))
     const labels = days.map((_, i) => i).filter((i) => i % every === 0 || i === n - 1)
-    return { x, y, cur, prev: pts(previous), line, prevLine: monotonePath(pts(previous)), area, base, ticks: [0, top / 2, top], labels }
+    return { x, y, cur, prev: pts(previous), line, prevLine: monotonePath(pts(previous)), area, base, ticks: Array.from({ length: Math.round((top - lo) / (top / 2)) + 1 }, (_, i) => lo + (i * top) / 2), labels }
   }, [current, previous, days, width])
 
   const pick = (e: PointerEvent<SVGSVGElement>) => {

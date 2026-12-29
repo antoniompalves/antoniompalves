@@ -19,13 +19,20 @@ interface GrowthChartProps {
 /** Every Nth label plus the last point, like the reference axis (30D → 3, 90D → 9). */
 const labelStep = (n: number) => (n <= 31 ? 3 : n <= 92 ? 9 : Math.ceil(n / 10))
 
-function niceMax(max: number, ticks = 2) {
+/**
+ * The axis from `lo` to `top` in round steps. It always holds zero, and goes
+ * below it when a value does (a day that lost more followers than it gained),
+ * so the line never runs out of the plot.
+ */
+export function niceRange(min: number, max: number, ticks = 2) {
+  const hi = Math.max(0, max)
+  const low = Math.min(0, min)
   // Nothing yet (a new workspace): a flat line on a 0–2 axis.
-  if (!(max > 0)) return { top: ticks, step: 1 }
-  const raw = max / ticks
+  if (!(hi - low > 0)) return { lo: 0, top: ticks, step: 1 }
+  const raw = (hi - low) / ticks
   const pow = 10 ** Math.floor(Math.log10(raw))
   const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? raw
-  return { top: Math.ceil(max / step) * step, step }
+  return { lo: Math.floor(low / step) * step, top: Math.ceil(hi / step) * step, step }
 }
 
 /** Monotone cubic interpolation in x (Fritsch–Carlson, as in d3.curveMonotoneX). */
@@ -72,16 +79,17 @@ export function GrowthChart({ data, label, formatDate }: GrowthChartProps) {
   }, [])
 
   const geo = useMemo(() => {
-    const { top, step } = niceMax(Math.max(...data.map((p) => p.value)))
+    const values = data.map((p) => p.value)
+    const { lo, top, step } = niceRange(Math.min(...values), Math.max(...values))
     const innerW = width - PAD.left - PAD.right
     const innerH = HEIGHT - PAD.top - PAD.bottom
     const x = (i: number) => PAD.left + (data.length > 1 ? (i / (data.length - 1)) * innerW : 0)
-    const y = (v: number) => PAD.top + innerH - (v / top) * innerH
+    const y = (v: number) => PAD.top + innerH - ((v - lo) / (top - lo)) * innerH
     const pts = data.map((p, i) => [x(i), y(p.value)] as [number, number])
     const line = monotonePath(pts)
     const base = y(0)
     const area = `${line} L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z`
-    const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step)
+    const ticks = Array.from({ length: Math.round((top - lo) / step) + 1 }, (_, i) => lo + i * step)
     // Thin labels out on narrow cards so dates never collide.
     const last = data.length - 1
     const perPoint = innerW / Math.max(1, last)
