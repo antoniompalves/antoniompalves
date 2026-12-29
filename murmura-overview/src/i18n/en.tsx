@@ -617,6 +617,7 @@ export const en = {
       network: 'Network',
       type: 'Post type',
       promote: 'Promote',
+      imageText: (n: number) => (n > 1 ? `Image · ${n} slides` : 'Text on the image'),
       notes: 'Notes',
       copy: 'Copy',
       cta: 'CTA / link',
@@ -1378,6 +1379,13 @@ export const en = {
       noCampaign: 'No campaign',
       noCampaigns: 'No campaigns for this brand',
     },
+    imageText: {
+      label: 'Text on the image (title or slides)',
+      placeholder: 'The title that goes on the image. For a carousel, one paragraph per slide (or “SLIDE 1:”, “SLIDE 2:”…)',
+      hint: 'Not part of the caption, and not counted against its character limit. Leave a blank line between slides.',
+      single: 'Single image',
+      carousel: (n: number) => `Carousel · ${n} slides`,
+    },
     issues: {
       noChannel: 'Pick at least one channel',
       empty: 'Write something or add a photo',
@@ -1386,6 +1394,8 @@ export const en = {
       over: (n: string, network: string) => `${n} characters over ${network}’s limit`,
       needsPhoto: (network: string) => `${network} needs a photo`,
       needsVideo: (network: string) => `${network} needs a video or photo carousel`,
+      photoLater: (network: string) => `${network}: no image yet, add it when it’s ready`,
+      videoLater: (network: string) => `${network}: no video yet, add it when it’s ready`,
       expires: (network: string, days: number) => `${network} access expires in ${plural(days, 'day', 'days')}`,
       ready: (n: number) => `Ready for ${plural(n, 'network', 'networks')}`,
       /** `what` is the network, or the network and format ("Instagram Reel"). */

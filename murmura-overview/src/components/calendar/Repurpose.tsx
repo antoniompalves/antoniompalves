@@ -87,6 +87,7 @@ export function RepurposeDialog({ post, now, onClose }: { post: Post; now: Date;
       if (post.campaignId) p.campaignId = post.campaignId
       if (post.link) p.link = post.link
       if (post.brief) p.brief = post.brief
+      if (post.imageText) p.imageText = post.imageText
       if (post.titles?.[n]) p.titles = { [n]: post.titles[n] }
       if (post.alt) p.alt = { ...post.alt }
       return p

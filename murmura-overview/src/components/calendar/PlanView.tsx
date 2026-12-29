@@ -1,5 +1,6 @@
 import { ExternalLink, Plus } from 'lucide-react'
 import { dayKey, postsByDay } from '../../data/calendar'
+import { slidesOf } from '../../data/compose'
 import { coverPhoto } from '../../data/assets'
 import { NETWORK_LABEL } from '../../data/selectors'
 import type { Brand, Post } from '../../data/types'
@@ -103,6 +104,12 @@ export function PlanView({ days, posts, brands, now, editable, onOpen, onCreateA
                         <PostStatusPill status={post.status} />
                       </span>
                     </button>
+                    {post.imageText && (
+                      <div className={row}>
+                        <span className={head}>{p.imageText(slidesOf(post.imageText))}</span>
+                        <span className={cn(cell, 'line-clamp-[6] whitespace-pre-line text-[12px] leading-[1.45]')}>{post.imageText}</span>
+                      </div>
+                    )}
                     <div className={row}>
                       <span className={head}>{p.notes}</span>
                       <span className={cn(cell, 'whitespace-pre-line text-[12px] leading-[1.45]')}>{post.brief || <span className="text-muted">{p.none}</span>}</span>

@@ -334,6 +334,8 @@ export interface Post {
   promote?: boolean
   /** The brief for whoever makes it ("image with the title…"), separate from the copy. */
   brief?: string
+  /** The words that go on the image itself: its title, or one paragraph per carousel slide. Not part of the caption, so not counted against it. */
+  imageText?: string
   /** Where the post went live: given when marking it published by hand, or added afterwards. Its numbers are read from it. */
   publishedUrl?: string
   /** The numbers read from `publishedUrl`. */

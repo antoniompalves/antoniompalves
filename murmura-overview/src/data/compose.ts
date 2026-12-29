@@ -57,7 +57,21 @@ export interface Draft {
   contentType: string
   promote: boolean
   brief: string
+  /** Words on the image: a title, or a paragraph per slide. */
+  imageText: string
   pillarId: string
+}
+
+/**
+ * How many images the image text asks for: "SLIDE 1", "SLIDE 2"… headings when
+ * the text has them, else one per paragraph (paragraphs split by a blank line).
+ */
+export function slidesOf(imageText: string | undefined) {
+  const text = (imageText ?? '').replace(/\r/g, '').trim()
+  if (!text) return 0
+  const headed = text.match(/^\s*slide\s*\d+/gim)
+  if (headed?.length) return headed.length
+  return text.split(/\n\s*\n/).filter((p) => p.trim()).length
 }
 
 /** Characters left on a network; X counts every link as 23. */
@@ -78,13 +92,16 @@ export type Issue =
   | { key: string; kind: 'over'; network: NetworkId; by: number }
   | { key: string; kind: 'needsPhoto' | 'needsVideo'; network: NetworkId }
   | { key: string; kind: 'expires'; network: NetworkId; days: number }
+  /** Planning only: the photo or video comes later (whoever makes it adds it), so it doesn't stop scheduling. */
+  | { key: string; kind: 'mediaLater'; network: NetworkId; video: boolean }
   | ({ key: string; kind: 'format'; network: NetworkId; format: PostFormat } & FormatProblem)
   | { key: string; kind: 'ready'; networks: number }
 
 /** Blocking issues stop scheduling ("past" doesn't stop "Publish now"); "expires" is a warning, "ready" the all-clear. */
-export const isBlocking = (i: Issue) => i.kind !== 'expires' && i.kind !== 'ready'
+export const isBlocking = (i: Issue) => i.kind !== 'expires' && i.kind !== 'ready' && i.kind !== 'mediaLater'
 
-export function issuesOf(d: Draft, channels: Channel[], now: number, library: MediaAsset[] = []): Issue[] {
+/** `mediaLater`: planning mode, where photos and videos are added after the copy, so their absence is a reminder, not a stop. */
+export function issuesOf(d: Draft, channels: Channel[], now: number, library: MediaAsset[] = [], mediaLater = false): Issue[] {
   const nets = networksOf(channels, d.channels)
   const media = mediaInfo(library, d.media)
   const out: Issue[] = []
@@ -99,7 +116,14 @@ export function issuesOf(d: Draft, channels: Channel[], now: number, library: Me
         const left = charsLeft(network, text)
         if (left < 0) out.push({ key: `${network}:over`, kind: 'over', network, by: -left })
       }
-      const problems = formatProblems(network, format, media, d.titles[network] ?? '', text)
+      const all = formatProblems(network, format, media, d.titles[network] ?? '', text)
+      // Nothing added yet in planning mode: only the problems that aren't about the media (a missing title) count.
+      const later = mediaLater && !media.length
+      const problems = later ? all.filter((p) => p.problem === 'title') : all
+      if (later && (all.length > problems.length || NETWORK_SPEC[network].media === 'required' || NETWORK_SPEC[network].media === 'video')) {
+        out.push({ key: `${network}:later`, kind: 'mediaLater', network, video: NETWORK_SPEC[network].media === 'video' || all.some((p) => p.problem === 'video') })
+        continue
+      }
       for (const p of problems) out.push({ key: `${network}:${p.problem}`, kind: 'format', network, format, ...p })
       if (problems.length || media.length) continue
       const need = NETWORK_SPEC[network].media

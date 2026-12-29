@@ -595,6 +595,7 @@ export const ptPT: Messages = {
       network: 'Rede social',
       type: 'Tipo de post',
       promote: 'Promover',
+      imageText: (n: number) => (n > 1 ? `Imagem · ${n} slides` : 'Texto da imagem'),
       notes: 'Notas',
       copy: 'Copy',
       cta: 'CTA / link',
@@ -1359,6 +1360,13 @@ export const ptPT: Messages = {
       noCampaign: 'Sem campanha',
       noCampaigns: 'Sem campanhas para esta marca',
     },
+    imageText: {
+      label: 'Texto da imagem (título ou slides)',
+      placeholder: 'O título que vai na imagem. Num carrossel, um parágrafo por slide (ou «SLIDE 1:», «SLIDE 2:»…)',
+      hint: 'Não entra na legenda nem conta para o limite de carateres. Separe os slides com uma linha em branco.',
+      single: 'Imagem única',
+      carousel: (n: number) => `Carrossel · ${n} slides`,
+    },
     issues: {
       noChannel: 'Escolha pelo menos um canal',
       empty: 'Escreva algo ou junte uma fotografia',
@@ -1367,6 +1375,8 @@ export const ptPT: Messages = {
       over: (n: string, network: string) => `${n} carateres acima do limite do ${network}`,
       needsPhoto: (network: string) => `O ${network} precisa de uma fotografia`,
       needsVideo: (network: string) => `O ${network} precisa de um vídeo ou de um carrossel de fotografias`,
+      photoLater: (network: string) => `${network}: falta a imagem, junte-a quando estiver pronta`,
+      videoLater: (network: string) => `${network}: falta o vídeo, junte-o quando estiver pronto`,
       expires: (network: string, days: number) => `O acesso ao ${network} expira daqui a ${plural(days, 'dia', 'dias')}`,
       ready: (n: number) => `Pronta para ${plural(n, 'rede', 'redes')}`,
       format: {

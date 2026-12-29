@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, FileText, Hash, Image 
 import { MenuDivider, MenuItem, Popover } from '../Popover'
 import { BrandMark, Button, NetIcon, NetworkGlyph, Segmented, cn } from '../ui'
 import { HashtagPicker, MediaPicker, TemplatePicker } from './Pickers'
-import { ASSIST_ACTIONS, MAX_MEDIA, NETWORK_SPEC, charsLeft } from '../../data/compose'
+import { ASSIST_ACTIONS, MAX_MEDIA, NETWORK_SPEC, charsLeft, slidesOf } from '../../data/compose'
 import type { AssistAction, Draft, Issue } from '../../data/compose'
 import { ALT_LIMIT, FORMATS, TITLE_LIMIT, clock, formatOn, hasTitle, isVertical, mediaInfo, showsCaption, textOn } from '../../data/formats'
 import { photo } from '../../data/assets'
@@ -73,6 +73,8 @@ export function issueText(t: Messages, issue: Issue) {
       return i.needsVideo(NETWORK_LABEL[issue.network])
     case 'expires':
       return i.expires(NETWORK_LABEL[issue.network], issue.days)
+    case 'mediaLater':
+      return (issue.video ? i.videoLater : i.photoLater)(NETWORK_LABEL[issue.network])
     case 'format': {
       const what = t.compose.formats.on(NETWORK_LABEL[issue.network], issue.format)
       return issue.problem === 'max' ? i.format.max(what, issue.max) : i.format[issue.problem](what)
@@ -82,12 +84,29 @@ export function issueText(t: Messages, issue: Issue) {
   }
 }
 
+/** The words that go on the image (title, or a paragraph per slide): kept apart from the caption, so they don't use up its characters. */
+function ImageTextField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useI18n()
+  const e = t.compose.imageText
+  const slides = slidesOf(value)
+  return (
+    <label className="mt-3 grid gap-1.5">
+      <span className="flex items-baseline gap-2 px-0.5 text-2xs font-semibold text-muted">
+        {e.label}
+        {slides > 0 && <span className="ml-auto font-medium text-text">{slides > 1 ? e.carousel(slides) : e.single}</span>}
+      </span>
+      <textarea rows={Math.min(12, Math.max(2, value.split("\n").length + 1))} value={value} onChange={(ev) => onChange(ev.target.value)} placeholder={e.placeholder} className="w-full resize-y rounded-[14px] border border-line-2 bg-glass-2 px-3.5 py-2.5 text-[15px] leading-[1.5] text-text outline-none placeholder:text-muted focus-visible:border-text" />
+      <small className="px-0.5 text-[12.5px] leading-[1.45] text-muted">{e.hint}</small>
+    </label>
+  )
+}
+
 /** A blocking issue, a warning or the all-clear (".cm-prob"). */
 function IssueChip({ issue }: { issue: Issue }) {
   const { t } = useI18n()
   const net = 'network' in issue ? issue.network : null
   const text = issueText(t, issue)
-  const tone = issue.kind === 'ready' ? 'pine' : issue.kind === 'expires' ? 'butter' : issue.kind === 'empty' ? 'plain' : 'coral'
+  const tone = issue.kind === 'ready' ? 'pine' : issue.kind === 'expires' || issue.kind === 'mediaLater' ? 'butter' : issue.kind === 'empty' ? 'plain' : 'coral'
   return (
     <li
       className={cn(
@@ -614,6 +633,8 @@ export function Editor(props: EditorProps) {
             )}
           </div>
         </Popover>
+
+        <ImageTextField value={draft.imageText} onChange={(imageText) => onChange({ imageText })} />
 
         <ul aria-live="polite" className="mt-3 flex min-h-[34px] flex-wrap gap-2 max-mobile:min-h-0">
           {props.issues.map((issue) => (

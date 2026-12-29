@@ -73,6 +73,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       contentType: '',
       promote: false,
       brief: '',
+      imageText: '',
       pillarId: '',
     }
   }
@@ -97,6 +98,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       contentType: p.contentType ?? '',
       promote: !!p.promote,
       brief: p.brief ?? '',
+      imageText: p.imageText ?? '',
       pillarId: p.pillarId ?? '',
     }
   }
@@ -147,7 +149,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
   const tab: NetworkId | 'all' = tabPick !== 'all' && nets.includes(tabPick) ? tabPick : 'all'
   const text = tab === 'all' ? draft.text : (draft.versions[tab] ?? draft.text)
   const setText = (next: string, on: NetworkId | 'all' = tab) => setDraft(on === 'all' ? { text: next } : { versions: { ...draft.versions, [on]: next } })
-  const issues = useMemo(() => issuesOf(draft, ws.channels, nowMs, ws.media), [draft, ws.channels, nowMs, ws.media])
+  const issues = useMemo(() => issuesOf(draft, ws.channels, nowMs, ws.media, isPlanner(ws)), [draft, ws.channels, nowMs, ws.media, ws.settings])
   const blocking = issues.filter(isBlocking)
   const blockingNow = blocking.filter((i) => i.kind !== 'past')
   const clientStep = needsClient(ws, brand.id)
@@ -209,6 +211,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       ...(draft.promote && { promote: true }),
       ...(draft.pillarId && { pillarId: draft.pillarId }),
       ...(draft.brief.trim() && { brief: draft.brief.trim().slice(0, 2000) }),
+      ...(draft.imageText.trim() && { imageText: draft.imageText.trim().slice(0, 4000) }),
       ...(post?.publishedUrl && { publishedUrl: post.publishedUrl }),
       ...(post?.liveStats && { liveStats: post.liveStats }),
       ...(status === 'published' && { metrics: { impressions: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0, clicks: 0, views: 0 } }),
