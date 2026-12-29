@@ -1377,6 +1377,7 @@ export const ptPT: Messages = {
       over: (n: string, network: string, limit: string) => `O ${network} não aceita mais de ${limit} carateres: tem ${n} a mais`,
       needsPhoto: (network: string) => `O ${network} precisa de uma fotografia`,
       needsVideo: (network: string) => `O ${network} precisa de um vídeo ou de um carrossel de fotografias`,
+      cover: (what: string) => `${what}: a fotografia fica como capa; o vídeo publica-se à mão`,
       photoLater: (network: string) => `${network}: falta a imagem, junte-a quando estiver pronta`,
       videoLater: (network: string) => `${network}: falta o vídeo, junte-o quando estiver pronto`,
       expires: (network: string, days: number) => `O acesso ao ${network} expira daqui a ${plural(days, 'dia', 'dias')}`,

@@ -73,6 +73,8 @@ export function issueText(t: Messages, issue: Issue) {
       return i.needsVideo(NETWORK_LABEL[issue.network])
     case 'expires':
       return i.expires(NETWORK_LABEL[issue.network], issue.days)
+    case 'cover':
+      return i.cover(t.compose.formats.on(NETWORK_LABEL[issue.network], issue.format))
     case 'mediaLater':
       return (issue.video ? i.videoLater : i.photoLater)(NETWORK_LABEL[issue.network])
     case 'format': {
@@ -106,7 +108,7 @@ function IssueChip({ issue }: { issue: Issue }) {
   const { t } = useI18n()
   const net = 'network' in issue ? issue.network : null
   const text = issueText(t, issue)
-  const tone = issue.kind === 'ready' ? 'pine' : issue.kind === 'expires' || issue.kind === 'mediaLater' ? 'butter' : issue.kind === 'empty' ? 'plain' : 'coral'
+  const tone = issue.kind === 'ready' ? 'pine' : issue.kind === 'expires' || issue.kind === 'mediaLater' || issue.kind === 'cover' || (issue.kind === 'format' && issue.soft) ? 'butter' : issue.kind === 'empty' ? 'plain' : 'coral'
   return (
     <li
       className={cn(

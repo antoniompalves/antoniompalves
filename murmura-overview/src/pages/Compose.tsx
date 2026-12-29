@@ -287,7 +287,8 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
 
   const onAction = (kind: 'main' | 'now' | 'draft') => {
     if (kind === 'draft') {
-      if (!draft.text.trim() && !draft.media.length) {
+      // Text written only for one network, or only for the image, counts too.
+      if (!draft.text.trim() && !draft.media.length && !Object.values(draft.versions).some((v) => v?.trim()) && !draft.imageText.trim()) {
         bump()
         return toast({ text: c.toast.writeBeforeDraft, icon: FileText })
       }

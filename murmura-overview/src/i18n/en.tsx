@@ -1396,6 +1396,7 @@ export const en = {
       over: (n: string, network: string, limit: string) => `${network} takes at most ${limit} characters: ${n} too many`,
       needsPhoto: (network: string) => `${network} needs a photo`,
       needsVideo: (network: string) => `${network} needs a video or photo carousel`,
+      cover: (what: string) => `${what}: the photo is the cover; the video is posted by hand`,
       photoLater: (network: string) => `${network}: no image yet, add it when it’s ready`,
       videoLater: (network: string) => `${network}: no video yet, add it when it’s ready`,
       expires: (network: string, days: number) => `${network} access expires in ${plural(days, 'day', 'days')}`,

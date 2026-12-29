@@ -99,11 +99,13 @@ export type Issue =
   | { key: string; kind: 'expires'; network: NetworkId; days: number }
   /** Planning only: the photo or video comes later (whoever makes it adds it), so it doesn't stop scheduling. */
   | { key: string; kind: 'mediaLater'; network: NetworkId; video: boolean }
-  | ({ key: string; kind: 'format'; network: NetworkId; format: PostFormat } & FormatProblem)
+  /** Planning only: a photo stands in as the video's cover; the video itself is posted by hand. */
+  | { key: string; kind: 'cover'; network: NetworkId; format: PostFormat }
+  | ({ key: string; kind: 'format'; network: NetworkId; format: PostFormat; soft?: boolean } & FormatProblem)
   | { key: string; kind: 'ready'; networks: number }
 
 /** Blocking issues stop scheduling ("past" doesn't stop "Publish now"); "expires" is a warning, "ready" the all-clear. */
-export const isBlocking = (i: Issue) => i.kind !== 'expires' && i.kind !== 'ready' && i.kind !== 'mediaLater'
+export const isBlocking = (i: Issue) => i.kind !== 'expires' && i.kind !== 'ready' && i.kind !== 'mediaLater' && i.kind !== 'cover' && !(i.kind === 'format' && i.soft)
 
 /** `mediaLater`: planning mode, where photos and videos are added after the copy, so their absence is a reminder, not a stop. */
 export function issuesOf(d: Draft, channels: Channel[], now: number, library: MediaAsset[] = [], mediaLater = false): Issue[] {
@@ -122,13 +124,20 @@ export function issuesOf(d: Draft, channels: Channel[], now: number, library: Me
         if (left < 0) out.push({ key: `${network}:over`, kind: 'over', network, by: -left })
       }
       const all = formatProblems(network, format, media, d.titles[network] ?? '', text)
-      // Nothing added yet in planning mode: only the problems that aren't about the media (a missing title) count.
-      const later = mediaLater && !media.length
-      const problems = later ? all.filter((p) => p.problem === 'title') : all
-      if (later && (all.length > problems.length || NETWORK_SPEC[network].media === 'required' || NETWORK_SPEC[network].media === 'video')) {
-        out.push({ key: `${network}:later`, kind: 'mediaLater', network, video: NETWORK_SPEC[network].media === 'video' || all.some((p) => p.problem === 'video') })
+      // Planning mode: posting is by hand and the media comes later (often only a cover photo for a video),
+      // so problems with the media are reminders; only a missing title still stops it.
+      if (mediaLater) {
+        const need = NETWORK_SPEC[network].media
+        const soft = all.filter((p) => p.problem !== 'title')
+        for (const p of all) if (p.problem === 'title') out.push({ key: `${network}:title`, kind: 'format', network, format, ...p })
+        if (!media.length) {
+          if (soft.length || need === 'required' || need === 'video') out.push({ key: `${network}:later`, kind: 'mediaLater', network, video: need === 'video' || soft.some((p) => p.problem === 'video') })
+        } else if (soft.some((p) => p.problem === 'video') && media.every((m) => m.kind === 'image')) {
+          out.push({ key: `${network}:cover`, kind: 'cover', network, format })
+        } else for (const p of soft) out.push({ key: `${network}:${p.problem}`, kind: 'format', network, format, soft: true, ...p })
         continue
       }
+      const problems = all
       for (const p of problems) out.push({ key: `${network}:${p.problem}`, kind: 'format', network, format, ...p })
       if (problems.length || media.length) continue
       const need = NETWORK_SPEC[network].media
