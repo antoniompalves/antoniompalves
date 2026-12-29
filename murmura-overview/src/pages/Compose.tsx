@@ -156,7 +156,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
   const approvers = stage === 'client' ? clientsOf(ws, brand.id) : approversFor(ws, brand.id).filter((m) => m.id !== me && (!clientStep || m.role !== 'client'))
   const ideaId = post?.ideaId ?? idea?.id
   const fromIdea = ideaId ? (ws.ideas ?? []).find((i) => i.id === ideaId) : undefined
-  const best = bestTimes(nets, nowMs)
+  const best = bestTimes(nets, nowMs, 3, brand.postingHours)
   const day = sameDay(ws, brand.id, draft.at, editId)
   const link = finalLink(draft, ws)
   const { toFinish, waiting } = myDrafts(ws, me)
@@ -393,7 +393,11 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
   }
 
   const changeBrand = (id: string) => {
-    setDraft({ brandId: id, channels: liveChannels(id).map((ch) => ch.id), media: [], campaignId: '', alt: {} })
+    const live = liveChannels(id)
+    // A time nobody picked follows the new brand's usual hours.
+    const untouched = draft.at === defaultTime(ws, draft.brandId, nets, nowMs)
+    const at = untouched ? defaultTime(ws, id, [...new Set(live.map((ch) => ch.network))], nowMs) : draft.at
+    setDraft({ brandId: id, channels: live.map((ch) => ch.id), media: [], campaignId: '', alt: {}, at })
   }
 
   /* ───── notes over the editor ───── */

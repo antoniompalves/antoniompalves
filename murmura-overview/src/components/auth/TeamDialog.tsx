@@ -463,7 +463,7 @@ export function Brands() {
         <BrandForm
           brand={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
-          onSave={(name, industry, handle) => {
+          onSave={(name, industry, handle, hours) => {
             const made =
               editing === 'new'
                 ? newBrand(
@@ -473,7 +473,9 @@ export function Brands() {
                   )
                 : // A new name brings new initials for its mark; the id stays, so posts, profiles and metrics follow.
                   { ...editing, name, industry, initials: name === editing.name ? editing.initials : initialsOf(name) }
-            const next = handle ? { ...made, handle } : made
+            const named = handle ? { ...made, handle } : made
+            const { postingHours: _old, ...rest } = named
+            const next = hours ? { ...rest, postingHours: hours } : rest
             dispatch({ type: 'saveBrand', brand: next })
             toast({ text: editing === 'new' ? b.added(name) : b.saved, icon: Layers })
             setEditing(null)
@@ -484,19 +486,30 @@ export function Brands() {
   )
 }
 
-function BrandForm({ brand, onClose, onSave }: { brand: Brand | null; onClose: () => void; onSave: (name: string, industry: string, handle: string) => void }) {
+function BrandForm({ brand, onClose, onSave }: { brand: Brand | null; onClose: () => void; onSave: (name: string, industry: string, handle: string, hours: { from: number; to: number } | null) => void }) {
   const { t } = useI18n()
   const b = t.auth.team.brandsTab
   const [name, setName] = useState(brand?.name ?? '')
   const [industry, setIndustry] = useState(brand?.industry ?? '')
   const [handle, setHandle] = useState(brand?.handle ?? '')
+  const [from, setFrom] = useState(brand?.postingHours ? String(brand.postingHours.from) : '')
+  const [to, setTo] = useState(brand?.postingHours ? String(brand.postingHours.to) : '')
+  const hours = from !== '' && to !== '' ? { from: Math.min(+from, +to), to: Math.max(+from, +to) } : null
+  const hourOptions = (
+    <>
+      <option value="">—</option>
+      {Array.from({ length: 24 }, (_, h) => (
+        <option key={h} value={h}>{`${String(h).padStart(2, '0')}:00`}</option>
+      ))}
+    </>
+  )
   return (
     <Modal
       open
       onClose={onClose}
       title={brand ? b.edit(brand.name) : b.add}
       size="sm"
-      onSubmit={() => name.trim() && onSave(name.trim(), industry.trim(), handle.trim().replace(/^@+/, '').replace(/\s+/g, ''))}
+      onSubmit={() => name.trim() && onSave(name.trim(), industry.trim(), handle.trim().replace(/^@+/, '').replace(/\s+/g, ''), hours)}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -510,6 +523,19 @@ function BrandForm({ brand, onClose, onSave }: { brand: Brand | null; onClose: (
     >
       <TextField label={b.name} value={name} onChange={setName} autoFocus />
       <TextField label={b.handle} value={handle} onChange={setHandle} placeholder={b.handlePlaceholder} />
+      <fieldset className="grid gap-1.5">
+        <legend className="mb-1.5 px-0.5 text-2xs font-semibold text-muted">{b.hours}</legend>
+        <div className="flex items-center gap-2">
+          <select aria-label={b.hoursFrom} value={from} onChange={(e) => setFrom(e.target.value)} className={fieldCls}>
+            {hourOptions}
+          </select>
+          <span className="shrink-0 text-xs text-muted">{b.hoursTo}</span>
+          <select aria-label={b.hoursTo} value={to} onChange={(e) => setTo(e.target.value)} className={fieldCls}>
+            {hourOptions}
+          </select>
+        </div>
+        <small className="px-0.5 text-[12.5px] leading-[1.45] text-muted">{b.hoursHint}</small>
+      </fieldset>
       <TextField label={b.industry} value={industry} onChange={setIndustry} placeholder={b.placeholder} />
     </Modal>
   )

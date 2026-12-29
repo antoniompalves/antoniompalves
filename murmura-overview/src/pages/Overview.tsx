@@ -43,6 +43,7 @@ import {
   NetStack,
   PostStatusPill,
   StatusPill,
+  Cover,
   Thumb,
   cn,
   toneFill,
@@ -202,7 +203,9 @@ function UpNext({ model, now, className }: SectionProps & { now: Date }) {
       {hero && (
         <article className="grid h-[clamp(250px,20vw,290px)] grid-cols-[clamp(170px,30%,250px)_minmax(0,1fr)] items-stretch gap-5 rounded-tile bg-ink p-3.5 text-on-ink max-[600px]:h-auto max-[600px]:grid-cols-1 max-[600px]:gap-3.5 max-[600px]:p-3">
           <button type="button" aria-label={t.overview.openPost} className="relative block cursor-pointer overflow-hidden rounded-2xl bg-white/6 max-[600px]:aspect-video">
-            {hero.media.length > 0 && <img src={coverPhoto(hero, 600)} alt="" className="absolute inset-0 size-full object-cover" />}
+            <span className="absolute inset-0">
+              <Cover src={hero.media.length > 0 ? coverPhoto(hero, 600) : undefined} brand={hero.brand} />
+            </span>
           </button>
           <div className="flex min-w-0 flex-col gap-2 pb-0.5 pr-1.5 pt-1.5">
             <p className="flex min-w-0 items-center gap-[9px] text-xs font-semibold">

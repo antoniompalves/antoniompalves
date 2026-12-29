@@ -173,6 +173,11 @@ export function vet(ws: Workspace, memberId: string, actions: unknown): { action
       if (a.stats?.source !== 'manual') throw new Refused('forbidden', 'Only numbers typed in can be logged')
     }
     if (a.type === 'saveBrand' && a.brand.palette !== undefined && !isPalette(a.brand.palette)) throw new Refused('invalid', 'Brand colours must be #rrggbb')
+    if (a.type === 'saveBrand' && a.brand.postingHours !== undefined) {
+      const h = a.brand.postingHours as { from?: unknown; to?: unknown } | null
+      const ok = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 23
+      if (!h || !ok(h.from) || !ok(h.to) || (h.from as number) > (h.to as number)) throw new Refused('invalid', 'Posting hours must be whole hours, from 0 to 23')
+    }
     if (a.type === 'settings' && a.patch && 'metaRead' in a.patch) throw new Refused('forbidden', 'Only the server records the Meta sign-in')
     if (a.type === 'settings' && a.patch && 'webRead' in a.patch) throw new Refused('forbidden', 'Only the server records the Google Analytics reading')
     if (a.type === 'settings' && a.patch && 'modeLocked' in a.patch) throw new Refused('forbidden', 'Only the server locks the working mode')

@@ -128,11 +128,13 @@ const crowded = (taken: number[], at: number) => taken.some((t) => Math.abs(t - 
  * weekday × hour cells of their averaged heatmaps (7 AM–10 PM), each at least
  * an hour away and four hours apart from the others, earliest first.
  */
-export function bestTimes(nets: NetworkId[], now: number, count = 3) {
+export function bestTimes(nets: NetworkId[], now: number, count = 3, hours?: { from: number; to: number }) {
+  // The brand's usual hours, when set: only those, the best of them first by the same audience maps.
+  const [lo, hi] = hours && hours.from <= hours.to ? [hours.from, hours.to] : [7, 22]
   const maps = (nets.length ? nets : (['all'] as const)).map((n) => HEAT[n])
   const cells: { day: number; hour: number; value: number }[] = []
   // `day` is getUTCDay (0 = Sunday); the heatmaps run Monday first.
-  for (let day = 0; day < 7; day++) for (let hour = 7; hour < 23; hour++) cells.push({ day, hour, value: maps.reduce((sum, m) => sum + m[((day + 6) % 7) * 24 + hour], 0) / maps.length })
+  for (let day = 0; day < 7; day++) for (let hour = lo; hour <= hi; hour++) cells.push({ day, hour, value: maps.reduce((sum, m) => sum + m[((day + 6) % 7) * 24 + hour], 0) / maps.length })
   cells.sort((a, b) => b.value - a.value)
   const picked: number[] = []
   for (const cell of cells) {
@@ -161,7 +163,8 @@ export function nextFreeSlot(ws: Workspace, brandId: string, now: number, except
 /** Where a new post starts: the earliest of the five best times that isn't crowded, else the next free slot. */
 export function defaultTime(ws: Workspace, brandId: string, nets: NetworkId[], now: number) {
   const taken = takenTimes(ws, brandId, null)
-  return bestTimes(nets, now, 5).find((at) => !crowded(taken, at)) ?? nextFreeSlot(ws, brandId, now)
+  const hours = ws.brands.find((b) => b.id === brandId)?.postingHours
+  return bestTimes(nets, now, 5, hours).find((at) => !crowded(taken, at)) ?? nextFreeSlot(ws, brandId, now)
 }
 
 /** The brand's other posts on the same day, and how many sit within an hour of `at`. */

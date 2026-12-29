@@ -77,6 +77,8 @@ export interface Brand {
   palette?: BrandPalette
   /** Posts a week per network the team aims for (planner goal). */
   postingGoal?: Partial<Record<NetworkId, number>>
+  /** When the team usually publishes, in whole hours of the workspace clock (from and to, both included): suggested times stay inside it. */
+  postingHours?: { from: number; to: number }
 }
 
 export interface BrandPalette {

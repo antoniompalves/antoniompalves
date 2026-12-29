@@ -89,6 +89,8 @@ test('the client signs off, ideas, notes and presence', async () => {
     assert.equal((await act(kim, { type: 'saveBrand', brand: { ...cafe, palette } })).status, 403)
     assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, palette: { ...palette, primary: 'url(https://x.test/a.png)' } } })).status, 400)
     assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, palette } })).status, 200)
+    assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, postingHours: { from: 20, to: 18 } } })).status, 400)
+    assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, postingHours: { from: 18, to: 20 } } })).status, 200)
 
     // Presence: who is where, live.
     const live = await kim.stream()
