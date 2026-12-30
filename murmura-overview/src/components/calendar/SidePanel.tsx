@@ -11,6 +11,7 @@ import {
 import { NETWORK_LABEL } from '../../data/selectors'
 import { useI18n } from '../../i18n'
 import { Badge, BrandMark, Card, IconButton, NetIcon, cn } from '../ui'
+import { Modal } from '../Modal'
 import type { DragApi } from './WeekView'
 
 /* ───────────────────────── mini calendar ───────────────────────── */
@@ -158,11 +159,82 @@ export function DraftsCard({ drafts, brands, team, drag, onOpen }: DraftsCardPro
 }
 
 /** A draft's first line: its text, else a network version's, the image text or the first slide. */
-const draftTitle = (p: Post) =>
+export const draftTitle = (p: Post) =>
   [p.text, ...Object.values(p.versions ?? {}), p.imageText, p.carousel?.slides[0]?.text]
     .find((x) => typeof x === 'string' && x.trim())
     ?.trim()
     .split('\n')[0] ?? ''
+
+/* ───────────────────────── every draft ───────────────────────── */
+
+/** Every draft, old ones too, to look through: search by text, filter by brand, open one. */
+export function AllDraftsDialog({ drafts, brands, team, now, onOpen, onClose }: { drafts: Post[]; brands: Map<string, Brand>; team: Map<string, TeamMember>; now: Date; onOpen: (id: string) => void; onClose: () => void }) {
+  const { t } = useI18n()
+  const d = t.calendar.allDrafts
+  const [q, setQ] = useState('')
+  const [brandId, setBrandId] = useState('')
+  const [when, setWhen] = useState<'all' | 'coming' | 'past'>('all')
+  const stale = now.getTime() - 2 * 86_400_000
+  const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const words = fold(q).split(/\s+/).filter(Boolean)
+  const textOf = (p: Post) => fold([p.text, ...Object.values(p.versions ?? {}), p.imageText ?? '', ...(p.carousel?.slides.map((x) => x.text) ?? []), p.brief ?? '', p.contentType ?? ''].join(' '))
+  const list = [...drafts]
+    .filter((p) => !brandId || p.brandId === brandId)
+    .filter((p) => when === 'all' || (when === 'past') === Date.parse(p.scheduledAt) < stale)
+    .filter((p) => !words.length || words.every((w) => textOf(p).includes(w)))
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+  const field = 'h-10 rounded-xl border border-line bg-glass-2 px-3 text-sm outline-none focus:border-line-2'
+  return (
+    <Modal open onClose={onClose} title={d.title} sub={d.sub(drafts.length)} size="lg">
+      <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 max-mobile:grid-cols-1">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={d.search} aria-label={d.search} className={field} />
+        <select value={brandId} onChange={(e) => setBrandId(e.target.value)} aria-label={d.brand} className={field}>
+          <option value="">{d.allBrands}</option>
+          {[...brands.values()].map((b) => (
+            <option key={b.id} value={b.id}>{b.name}</option>
+          ))}
+        </select>
+        <select value={when} onChange={(e) => setWhen(e.target.value as 'all')} aria-label={d.when} className={field}>
+          <option value="all">{d.whenAll}</option>
+          <option value="coming">{d.whenComing}</option>
+          <option value="past">{d.whenPast}</option>
+        </select>
+      </div>
+      {list.length === 0 ? (
+        <p className="px-2 py-6 text-center text-sm text-muted">{d.none}</p>
+      ) : (
+        <ul className="grid max-h-[min(60vh,560px)] gap-1.5 overflow-y-auto pr-1">
+          {list.map((p) => {
+            const at = new Date(p.scheduledAt)
+            const past = at.getTime() < stale
+            const brand = brands.get(p.brandId)
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => (onClose(), onOpen(p.id))}
+                  className="grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-2xl border border-line bg-glass-2 py-2 pl-2.5 pr-3 text-left transition-colors hover:bg-glass-3"
+                >
+                  {brand && <BrandMark brand={brand} size="sm" />}
+                  <span className="min-w-0">
+                    <b className="block truncate text-sm font-semibold">{draftTitle(p) || t.compose.untitled}</b>
+                    <small className="mt-0.5 block truncate text-xs text-muted">
+                      {t.calendar.pencilled(team.get(p.authorId)?.name.split(' ')[0] ?? '', t.dates.dayLong(at), t.dates.time(at))}
+                    </small>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    {p.networks.slice(0, 3).map((n) => <NetIcon key={n} network={n} size="sm" />)}
+                    {past && <Badge tone="plain">{d.pastBadge}</Badge>}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Modal>
+  )
+}
 
 /* ───────────────────────── this week by network ───────────────────────── */
 

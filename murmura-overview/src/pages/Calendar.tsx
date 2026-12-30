@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, CalendarHeart, ChevronDown, ChevronLeft, ChevronRight, Flag, LayoutGrid, Plus, Rows3, Send, Shapes, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { CalendarDays, CalendarHeart, ChevronDown, FileText, ChevronLeft, ChevronRight, Flag, LayoutGrid, Plus, Rows3, Send, Shapes, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { PageTitle, Stat } from '../components/PageHead'
 import { useToast } from '../components/Toast'
 import { usePostActions } from '../components/usePostActions'
@@ -15,7 +15,7 @@ import { BatchDialog } from '../components/calendar/Repurpose'
 import { ListView } from '../components/calendar/ListView'
 import { MonthView } from '../components/calendar/MonthView'
 import { PostDrawer } from '../components/calendar/PostDrawer'
-import { DraftsCard, MiniCalendar, NetworkCard } from '../components/calendar/SidePanel'
+import { AllDraftsDialog, DraftsCard, MiniCalendar, NetworkCard } from '../components/calendar/SidePanel'
 import { useCalendarDrag } from '../components/calendar/useCalendarDrag'
 import { WeekView } from '../components/calendar/WeekView'
 import type { CalendarView, Filters, StatusFilter } from '../data/calendar'
@@ -59,6 +59,7 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
   const [colourBy, setColourBy] = useState<'status' | 'pillar'>(() => (loadSetting('calendar-colour') === 'pillar' ? 'pillar' : 'status'))
   const [pillarsOpen, setPillarsOpen] = useState(false)
   const [batchOpen, setBatchOpen] = useState(false)
+  const [draftsOpen, setDraftsOpen] = useState(false)
   const [anchor, setAnchor] = useState(() => {
     const c = ws.campaigns.find((x) => x.id === new URLSearchParams(hash.split('?')[1] ?? '').get('campaign'))
     return c ? fromKey(c.start) : startOfDay(now)
@@ -90,8 +91,9 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
   const weekPosts = ws.posts.filter((p) => p.status !== 'draft' && p.scheduledAt.slice(0, 10) >= weekFirst && p.scheduledAt.slice(0, 10) <= weekLast)
   // Drafts whose day is more than 2 days gone no longer wait for a slot: the moment has passed.
   const staleBefore = now.getTime() - 2 * 86_400_000
-  const drafts = ws.posts
-    .filter((p) => p.status === 'draft' && Date.parse(p.scheduledAt) >= staleBefore)
+  const allDrafts = ws.posts.filter((p) => p.status === 'draft')
+  const drafts = allDrafts
+    .filter((p) => Date.parse(p.scheduledAt) >= staleBefore)
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
   const counts = useMemo(() => {
     const m = new Map<string, number>()
@@ -173,6 +175,14 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
               {t.batch.open}
             </Button>
           )}
+          <span className="relative">
+            <IconButton label={t.calendar.allDrafts.open(allDrafts.length)} icon={FileText} onClick={() => setDraftsOpen(true)} />
+            {allDrafts.length > 0 && (
+              <b aria-hidden className="pointer-events-none absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-pill px-1 text-[10.5px] font-bold tabular-nums text-on-pill">
+                {allDrafts.length > 99 ? '99+' : allDrafts.length}
+              </b>
+            )}
+          </span>
           <Button icon={Plus} href="#/compose">
             {t.common.newPost}
           </Button>
@@ -182,6 +192,7 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
       <FilterBar filters={filters} setFilters={setFilters} campaigns={ws.campaigns} brandName={(id) => brands.get(id)?.name ?? ''} showDates={showDates} setShowDates={setShowDates} />
       {pillarsOpen && <PillarsDialog onClose={() => setPillarsOpen(false)} />}
       {batchOpen && <BatchDialog now={now} onClose={() => setBatchOpen(false)} />}
+      {draftsOpen && <AllDraftsDialog drafts={allDrafts} brands={brands} team={team} now={now} onOpen={setOpenId} onClose={() => setDraftsOpen(false)} />}
 
       <div className={cn('grid items-start gap-4', view === 'plan' || view === 'board' ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_300px] min-[1500px]:grid-cols-[minmax(0,1fr)_330px] max-desk:grid-cols-1')}>
         <section
