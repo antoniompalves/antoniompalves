@@ -91,6 +91,9 @@ test('the client signs off, ideas, notes and presence', async () => {
     assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, palette } })).status, 200)
     assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, postingHours: { from: 20, to: 18 } } })).status, 400)
     assert.equal((await act(ana, { type: 'saveBrand', brand: { ...cafe, postingHours: { from: 18, to: 20 } } })).status, 200)
+    const planned = ws.posts.find((x) => x.brandId === cafe.id) ?? ws.posts[0]
+    assert.equal((await act(ana, { type: 'savePost', post: { ...planned, carousel: { slides: Array.from({ length: 21 }, () => ({ text: 'x' })) } } })).status, 400)
+    assert.equal((await act(ana, { type: 'savePost', post: { ...planned, carousel: { slides: [{ text: 'Um' }, { text: 'Dois', caption: 'Legenda' }], perSlide: true } } })).status, 200)
 
     // Presence: who is where, live.
     const live = await kim.stream()

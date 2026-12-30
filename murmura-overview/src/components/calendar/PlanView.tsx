@@ -104,12 +104,26 @@ export function PlanView({ days, posts, brands, now, editable, onOpen, onCreateA
                         <PostStatusPill status={post.status} />
                       </span>
                     </button>
-                    {post.imageText && (
+                    {post.carousel?.slides.length ? (
+                      <div className={row}>
+                        <span className={head}>{p.imageText(post.carousel.slides.length)}</span>
+                        <ol className={cn(cell, 'grid gap-1.5 text-[12px] leading-[1.45]')}>
+                          {post.carousel.slides.map((s, i) => (
+                            <li key={i} className="grid gap-0.5">
+                              <span className="line-clamp-3 whitespace-pre-line">
+                                <b className="tabular-nums">{i + 1}.</b> {s.text || <span className="text-muted">{p.none}</span>}
+                              </span>
+                              {post.carousel!.perSlide && s.caption && <span className="line-clamp-2 whitespace-pre-line text-muted">{s.caption}</span>}
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    ) : post.imageText ? (
                       <div className={row}>
                         <span className={head}>{p.imageText(slidesOf(post.imageText))}</span>
                         <span className={cn(cell, 'line-clamp-[6] whitespace-pre-line text-[12px] leading-[1.45]')}>{post.imageText}</span>
                       </div>
-                    )}
+                    ) : null}
                     <div className={row}>
                       <span className={head}>{p.notes}</span>
                       <span className={cn(cell, 'whitespace-pre-line text-[12px] leading-[1.45]')}>{post.brief || <span className="text-muted">{p.none}</span>}</span>

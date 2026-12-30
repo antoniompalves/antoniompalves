@@ -60,6 +60,18 @@ export interface RoleDef {
   system: boolean
 }
 
+export interface CarouselSlide {
+  /** What goes on the slide. */
+  text: string
+  /** Its own description, when the carousel has one per slide. */
+  caption?: string
+}
+
+export interface Carousel {
+  slides: CarouselSlide[]
+  perSlide?: boolean
+}
+
 export interface Brand {
   id: string
   name: string
@@ -336,6 +348,8 @@ export interface Post {
   brief?: string
   /** The words that go on the image itself: its title, or one paragraph per carousel slide. Not part of the caption, so not counted against it. */
   imageText?: string
+  /** A carousel planned slide by slide: what goes on each slide and, when `perSlide`, a description for each (else the post's text is the one description). */
+  carousel?: Carousel
   /** Where the post went live: given when marking it published by hand, or added afterwards. Its numbers are read from it. */
   publishedUrl?: string
   /** The numbers read from `publishedUrl`. */

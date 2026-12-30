@@ -2,7 +2,7 @@ import { HEAT } from './analyticsData'
 import { expiresIn } from './channels'
 import { formatOn, formatProblems, mediaInfo, showsCaption, textOn } from './formats'
 import type { FormatProblem } from './formats'
-import type { Channel, MediaAsset, NetworkId, Post, PostFormat, Workspace } from './types'
+import type { Carousel, Channel, MediaAsset, NetworkId, Post, PostFormat, Workspace } from './types'
 
 /**
  * Rules behind #/compose, as the reference applies them: each network's
@@ -59,6 +59,8 @@ export interface Draft {
   brief: string
   /** Words on the image: a title, or a paragraph per slide. */
   imageText: string
+  /** Planned slide by slide (null: not a carousel). */
+  carousel: Carousel | null
   pillarId: string
 }
 
@@ -66,6 +68,38 @@ export interface Draft {
  * How many images the image text asks for: "SLIDE 1", "SLIDE 2"… headings when
  * the text has them, else one per paragraph (paragraphs split by a blank line).
  */
+/** Up to 20 slides, as Instagram takes. */
+export const MAX_SLIDES = 20
+
+/**
+ * Text pasted in one go, split into slides: at "SLIDE 1", "SLIDE 2"…
+ * headings when it has them (the heading itself dropped), else at blank lines.
+ */
+export function splitSlides(text: string): string[] {
+  const clean = text.replace(/\r/g, '').trim()
+  if (!clean) return []
+  const heading = /^[ \t]*slide[ \t]*\d+[ \t]*[:.\-–—]?[ \t]*/gim
+  if ((clean.match(heading) ?? []).length >= 1) {
+    const parts = clean.split(heading).map((p) => p.trim())
+    // Text before the first heading, if any, stays as its own first slide.
+    return parts.filter((p, i) => p || i > 0).filter(Boolean).slice(0, MAX_SLIDES)
+  }
+  return clean.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).slice(0, MAX_SLIDES)
+}
+
+/** A carousel as it's saved: trimmed, at most 20 slides, captions kept only when there's one per slide. */
+export function tidyCarousel(c: Carousel): Carousel {
+  const slides = c.slides.slice(0, MAX_SLIDES).map((s) => {
+    const text = s.text.trim().slice(0, 5000)
+    const caption = c.perSlide ? s.caption?.trim().slice(0, 2200) : ''
+    return caption ? { text, caption } : { text }
+  })
+  return c.perSlide ? { slides, perSlide: true } : { slides }
+}
+
+/** How many slides a post is planned with: its carousel's, else what its image text asks for. */
+export const slideCount = (p: { carousel?: Carousel | null; imageText?: string }) => (p.carousel?.slides.length ? p.carousel.slides.length : slidesOf(p.imageText))
+
 export function slidesOf(imageText: string | undefined) {
   const text = (imageText ?? '').replace(/\r/g, '').trim()
   if (!text) return 0

@@ -5,7 +5,7 @@ import { photo } from '../data/assets'
 import { clock, feedRatio, isCarousel } from '../data/formats'
 import type { MediaInfo, PostView } from '../data/formats'
 import { NETWORK_LABEL } from '../data/selectors'
-import type { Brand, NetworkId } from '../data/types'
+import type { Brand, CarouselSlide, NetworkId } from '../data/types'
 import { useI18n } from '../i18n'
 import { cn, toneFill } from './ui'
 
@@ -115,7 +115,17 @@ function Slides({ count, render, dark, counter = true }: { count: number; render
  * without media), a photo card otherwise. `empty` replaces the missing-media
  * label, e.g. "Instagram needs a photo" while composing.
  */
-export function PostPreview({ view, brand, network, stamp, empty }: { view: PostView; brand: Brand; network: NetworkId; stamp: string; empty?: string }) {
+/** A planned slide with no image yet: its text on the brand's colour, as a stand-in. */
+function SlideCard({ text, n, brand }: { text: string; n: number; brand: Brand }) {
+  return (
+    <div className={cn('absolute inset-0 grid place-items-center overflow-hidden p-6 text-center', toneFill[brand.tone])}>
+      <span className="absolute left-3 top-3 rounded-full bg-black/15 px-2 py-0.5 text-[11px] font-bold tabular-nums">{n}</span>
+      <p className="line-clamp-[9] whitespace-pre-line text-[14px] font-semibold leading-[1.35]">{text.trim() || '…'}</p>
+    </div>
+  )
+}
+
+export function PostPreview({ view, brand, network, stamp, empty, slides = [] }: { view: PostView; brand: Brand; network: NetworkId; stamp: string; empty?: string; slides?: CarouselSlide[] }) {
   const { t } = useI18n()
   const { media, format, text, alt } = view
   const likes = t.numbers.compact(view.metrics?.likes ?? 0)
@@ -222,6 +232,10 @@ export function PostPreview({ view, brand, network, stamp, empty }: { view: Post
                   {first ? <Slides count={first.pages ?? 1} render={(i) => <img src={photo(i ? `${first.seed}-p${i + 1}` : first.seed, 760)} alt="" className="size-full object-cover" />} /> : <NoMedia label={empty} />}
                 </div>
               </div>
+            ) : !media.length && slides.length > 1 ? (
+              <div className="relative mb-1 aspect-square overflow-hidden rounded-2xl">
+                <Slides count={slides.length} render={(i) => <SlideCard text={slides[i]!.text} n={i + 1} brand={brand} />} />
+              </div>
             ) : media.length > 1 ? (
               <div className={cn('mb-1 grid gap-0.5 overflow-hidden rounded-2xl', network === 'threads' ? 'auto-cols-[62%] grid-flow-col overflow-x-auto' : 'aspect-[16/10] grid-cols-2')}>
                 {media.slice(0, network === 'threads' ? media.length : 4).map((m, i) => (
@@ -273,7 +287,9 @@ export function PostPreview({ view, brand, network, stamp, empty }: { view: Post
         <Ellipsis size={20} className="ml-auto text-muted" aria-hidden />
       </header>
       <div className="relative bg-well" style={{ aspectRatio: String(feedRatio(network, media)) }}>
-        {!first ? (
+        {!first && slides.length > 1 ? (
+          <Slides count={slides.length} render={(i) => <SlideCard text={slides[i]!.text} n={i + 1} brand={brand} />} />
+        ) : !first ? (
           <NoMedia label={empty} />
         ) : isCarousel(format, media) ? (
           <Slides count={media.length} render={(i) => <Item item={media[i]} alt={alt[media[i].seed]} />} />

@@ -173,6 +173,11 @@ export function vet(ws: Workspace, memberId: string, actions: unknown): { action
       if (a.stats?.source !== 'manual') throw new Refused('forbidden', 'Only numbers typed in can be logged')
     }
     if (a.type === 'saveBrand' && a.brand.palette !== undefined && !isPalette(a.brand.palette)) throw new Refused('invalid', 'Brand colours must be #rrggbb')
+    if (a.type === 'savePost' && a.post.carousel !== undefined) {
+      const c = a.post.carousel as { slides?: unknown } | null
+      const ok = !!c && Array.isArray(c.slides) && c.slides.length <= 20 && c.slides.every((x) => !!x && typeof (x as { text?: unknown }).text === 'string' && (x as { text: string }).text.length <= 5000 && ((x as { caption?: unknown }).caption === undefined || (typeof (x as { caption?: unknown }).caption === 'string' && ((x as { caption: string }).caption.length <= 2200))))
+      if (!ok) throw new Refused('invalid', 'A carousel takes up to 20 slides')
+    }
     if (a.type === 'saveBrand' && a.brand.postingHours !== undefined) {
       const h = a.brand.postingHours as { from?: unknown; to?: unknown } | null
       const ok = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 23

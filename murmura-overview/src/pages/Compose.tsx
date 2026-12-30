@@ -10,7 +10,7 @@ import { PostDrawer } from '../components/calendar/PostDrawer'
 import { Editor, issueText } from '../components/compose/Editor'
 import { DraftsCard, PreviewCard, PublishBar, WhenCard } from '../components/compose/Panels'
 import { Avatar, Button, PostStatusPill, cn, toneFill } from '../components/ui'
-import { assist, bestTimes, defaultTime, editableLink, finalLink, isBlocking, issuesOf, myDrafts, networksOf, nextFreeSlot, sameDay, withHashtags } from '../data/compose'
+import { assist, bestTimes, defaultTime, editableLink, finalLink, isBlocking, issuesOf, myDrafts, networksOf, nextFreeSlot, sameDay, tidyCarousel, withHashtags } from '../data/compose'
 import type { AssistAction, Draft } from '../data/compose'
 import { tidyExtras, viewOn } from '../data/formats'
 import { approversFor, can, member, needsApproval } from '../data/permissions'
@@ -74,6 +74,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       promote: false,
       brief: '',
       imageText: '',
+      carousel: null,
       pillarId: '',
     }
   }
@@ -99,6 +100,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       promote: !!p.promote,
       brief: p.brief ?? '',
       imageText: p.imageText ?? '',
+      carousel: p.carousel ? { ...p.carousel, slides: p.carousel.slides.map((s) => ({ ...s })) } : null,
       pillarId: p.pillarId ?? '',
     }
   }
@@ -211,7 +213,8 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
       ...(draft.promote && { promote: true }),
       ...(draft.pillarId && { pillarId: draft.pillarId }),
       ...(draft.brief.trim() && { brief: draft.brief.trim().slice(0, 20000) }),
-      ...(draft.imageText.trim() && { imageText: draft.imageText.trim().slice(0, 20000) }),
+      ...(draft.imageText.trim() && !draft.carousel && { imageText: draft.imageText.trim().slice(0, 20000) }),
+      ...(draft.carousel && { carousel: tidyCarousel(draft.carousel) }),
       ...(post?.publishedUrl && { publishedUrl: post.publishedUrl }),
       ...(post?.liveStats && { liveStats: post.liveStats }),
       ...(status === 'published' && { metrics: { impressions: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0, clicks: 0, views: 0 } }),
@@ -288,7 +291,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
   const onAction = (kind: 'main' | 'now' | 'draft') => {
     if (kind === 'draft') {
       // Text written only for one network, or only for the image, counts too.
-      if (!draft.text.trim() && !draft.media.length && !Object.values(draft.versions).some((v) => v?.trim()) && !draft.imageText.trim()) {
+      if (!draft.text.trim() && !draft.media.length && !Object.values(draft.versions).some((v) => v?.trim()) && !draft.imageText.trim() && !draft.carousel?.slides.some((s) => s.text.trim() || s.caption?.trim())) {
         bump()
         return toast({ text: c.toast.writeBeforeDraft, icon: FileText })
       }
@@ -596,7 +599,7 @@ export function Compose({ now, hash }: { now: Date; hash: string }) {
           onText={(v) => setText(v)}
           onResetVersion={resetVersion}
         />
-        <PreviewCard brand={brand} nets={nets} network={network} onNetwork={setPreviewNet} view={view} stamp={t.dates.dayStamp(when, now)} empty={empty} />
+        <PreviewCard brand={brand} nets={nets} network={network} onNetwork={setPreviewNet} view={view} stamp={t.dates.dayStamp(when, now)} empty={empty} slides={draft.carousel?.slides} />
         <WhenCard
           at={draft.at}
           now={new Date(nowMs)}

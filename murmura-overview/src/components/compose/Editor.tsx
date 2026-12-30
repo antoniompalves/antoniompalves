@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import type { ReactNode, RefObject } from 'react'
+import type { ClipboardEvent, ReactNode, RefObject } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, FileText, Hash, Image as ImageIcon, Layers, Lock, Play, Plus, RotateCcw, Sparkles, Undo2, X } from 'lucide-react'
 import { MenuDivider, MenuItem, Popover } from '../Popover'
 import { BrandMark, Button, NetIcon, NetworkGlyph, Segmented, cn } from '../ui'
 import { HashtagPicker, MediaPicker, TemplatePicker } from './Pickers'
-import { ASSIST_ACTIONS, MAX_MEDIA, NETWORK_SPEC, charsLeft, slidesOf } from '../../data/compose'
+import { ASSIST_ACTIONS, MAX_MEDIA, MAX_SLIDES, NETWORK_SPEC, charsLeft, slidesOf, splitSlides } from '../../data/compose'
 import type { AssistAction, Draft, Issue } from '../../data/compose'
 import { ALT_LIMIT, FORMATS, TITLE_LIMIT, clock, formatOn, hasTitle, isVertical, mediaInfo, showsCaption, textOn } from '../../data/formats'
 import { photo } from '../../data/assets'
@@ -86,20 +86,145 @@ export function issueText(t: Messages, issue: Issue) {
   }
 }
 
-/** The words that go on the image (title, or a paragraph per slide): kept apart from the caption, so they don't use up its characters. */
-function ImageTextField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+const areaCls = 'w-full resize-y rounded-[14px] border border-line-2 bg-glass-2 px-3.5 py-2.5 text-[15px] leading-[1.5] text-text outline-none placeholder:text-muted focus-visible:border-text'
+const rowsFor = (v: string, min = 2) => Math.min(18, Math.max(min, v.split('\n').length + 1))
+
+/**
+ * The words that go on the image, kept apart from the caption so they don't
+ * use up its characters. Ticking "Carousel" plans it slide by slide: a tab per
+ * slide with what goes on it and, if chosen, its own description.
+ */
+function ImageTextField({ draft, nets, onChange }: { draft: Draft; nets: NetworkId[]; onChange: (patch: Partial<Draft>) => void }) {
   const { t } = useI18n()
   const e = t.compose.imageText
-  const slides = slidesOf(value)
+  const carousel = draft.carousel
+  const [at, setAt] = useState(0)
+  const offered = carousel !== null || nets.some((n) => n === 'instagram' || n === 'facebook' || n === 'linkedin')
+  const slides = carousel?.slides ?? []
+  const index = Math.min(at, Math.max(0, slides.length - 1))
+  const slide = slides[index]
+  const setSlides = (next: typeof slides, perSlide = carousel?.perSlide) => onChange({ carousel: { slides: next, ...(perSlide && { perSlide: true }) } })
+  const editSlide = (patch: Partial<(typeof slides)[number]>) => setSlides(slides.map((s, i) => (i === index ? { ...s, ...patch } : s)))
+
+  const toggle = (on: boolean) => {
+    if (on) {
+      // What was already written for the image becomes the first slides.
+      const parts = splitSlides(draft.imageText)
+      onChange({ carousel: { slides: (parts.length ? parts : ['', '']).map((text) => ({ text })) }, imageText: '' })
+      setAt(0)
+    } else {
+      // Nothing is lost: the slides go back into the image text, one heading each.
+      const text = slides.filter((s) => s.text.trim()).map((s, i) => `SLIDE ${i + 1}\n${s.text.trim()}`).join('\n\n')
+      onChange({ carousel: null, imageText: text })
+    }
+  }
+  // Several slides pasted into one: spread them over this slide and the next ones.
+  const onPaste = (ev: ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = ev.clipboardData.getData('text')
+    if (!/^[ \t]*slide[ \t]*\d+/im.test(pasted)) return
+    const parts = splitSlides(pasted)
+    if (parts.length < 2 || slide?.text.trim()) return
+    ev.preventDefault()
+    const next = [...slides.slice(0, index), ...parts.map((text) => ({ text })), ...slides.slice(index + 1).filter((s) => s.text.trim() || s.caption?.trim())].slice(0, MAX_SLIDES)
+    setSlides(next)
+  }
+
+  const count = carousel ? slides.length : slidesOf(draft.imageText)
   return (
-    <label className="mt-3 grid gap-1.5">
-      <span className="flex items-baseline gap-2 px-0.5 text-2xs font-semibold text-muted">
-        {e.label}
-        {slides > 0 && <span className="ml-auto font-medium text-text">{slides > 1 ? e.carousel(slides) : e.single}</span>}
-      </span>
-      <textarea rows={Math.min(18, Math.max(2, value.split("\n").length + 1))} value={value} onChange={(ev) => onChange(ev.target.value)} placeholder={e.placeholder} className="w-full resize-y rounded-[14px] border border-line-2 bg-glass-2 px-3.5 py-2.5 text-[15px] leading-[1.5] text-text outline-none placeholder:text-muted focus-visible:border-text" />
-      <small className="px-0.5 text-[12.5px] leading-[1.45] text-muted">{e.hint}</small>
-    </label>
+    <section className="mt-3 grid gap-1.5" aria-label={e.label}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 text-2xs font-semibold text-muted">
+        <span>{e.label}</span>
+        {count > 0 && <span className="font-medium text-text">{count > 1 ? e.carousel(count) : e.single}</span>}
+        {offered && (
+          <label className="ml-auto inline-flex cursor-pointer items-center gap-2 font-semibold text-text">
+            <input type="checkbox" checked={carousel !== null} onChange={(ev) => toggle(ev.target.checked)} className="size-4 accent-[var(--text)]" />
+            {e.isCarousel}
+          </label>
+        )}
+      </div>
+      {!carousel ? (
+        <>
+          <textarea aria-label={e.label} rows={rowsFor(draft.imageText)} value={draft.imageText} onChange={(ev) => onChange({ imageText: ev.target.value })} placeholder={e.placeholder} className={areaCls} />
+          <small className="px-0.5 text-[12.5px] leading-[1.45] text-muted">{e.hint}</small>
+        </>
+      ) : (
+        <div className="grid gap-2.5 rounded-[18px] border border-line-2 p-2.5">
+          <div role="tablist" aria-label={e.slides} className="flex flex-wrap items-center gap-1.5">
+            {slides.map((s, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={i === index}
+                onClick={() => setAt(i)}
+                className={cn(
+                  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-2xs font-semibold tabular-nums transition-colors',
+                  i === index ? 'bg-text text-bg' : 'bg-well text-text hover:bg-glass-3',
+                )}
+              >
+                {e.slide(i + 1)}
+                {!s.text.trim() && <span aria-hidden className={cn('size-1.5 rounded-full', i === index ? 'bg-bg/60' : 'bg-faint')} />}
+              </button>
+            ))}
+            {slides.length < MAX_SLIDES && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSlides([...slides, { text: '' }])
+                  setAt(slides.length)
+                }}
+                className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-dashed border-line-2 px-3 text-2xs font-semibold text-muted hover:text-text"
+              >
+                <Plus size={15} aria-hidden />
+                {e.addSlide}
+              </button>
+            )}
+          </div>
+          {slide && (
+            <div role="tabpanel" className="grid gap-2">
+              <label className="grid gap-1">
+                <span className="flex items-center gap-2 px-0.5 text-2xs font-semibold text-muted">
+                  {e.slideText(index + 1)}
+                  {slides.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSlides(slides.filter((_, i) => i !== index))
+                        setAt(Math.max(0, index - 1))
+                      }}
+                      className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-muted hover:bg-well hover:text-bad"
+                    >
+                      <X size={14} aria-hidden />
+                      {e.removeSlide}
+                    </button>
+                  )}
+                </span>
+                <textarea rows={rowsFor(slide.text, 3)} value={slide.text} onChange={(ev) => editSlide({ text: ev.target.value })} onPaste={onPaste} placeholder={e.slidePlaceholder} className={areaCls} />
+              </label>
+              {carousel.perSlide && (
+                <label className="grid gap-1">
+                  <span className="px-0.5 text-2xs font-semibold text-muted">{e.slideCaption(index + 1)}</span>
+                  <textarea rows={rowsFor(slide.caption ?? '')} value={slide.caption ?? ''} onChange={(ev) => editSlide({ caption: ev.target.value })} placeholder={e.slideCaptionPlaceholder} className={areaCls} />
+                </label>
+              )}
+            </div>
+          )}
+          <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-0.5 pt-2.5 text-2xs font-semibold">
+            <legend className="sr-only">{e.captions}</legend>
+            <span className="text-muted">{e.captions}</span>
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input type="radio" name="cm-captions" checked={!carousel.perSlide} onChange={() => setSlides(slides, false)} className="accent-[var(--text)]" />
+              {e.captionSingle}
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input type="radio" name="cm-captions" checked={!!carousel.perSlide} onChange={() => setSlides(slides, true)} className="accent-[var(--text)]" />
+              {e.captionPerSlide}
+            </label>
+          </fieldset>
+          <small className="px-0.5 text-[12.5px] leading-[1.45] text-muted">{e.carouselHint}</small>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -636,7 +761,7 @@ export function Editor(props: EditorProps) {
           </div>
         </Popover>
 
-        <ImageTextField value={draft.imageText} onChange={(imageText) => onChange({ imageText })} />
+        <ImageTextField draft={draft} nets={nets} onChange={onChange} />
 
         <ul aria-live="polite" className="mt-3 flex min-h-[34px] flex-wrap gap-2 max-mobile:min-h-0">
           {props.issues.map((issue) => (
