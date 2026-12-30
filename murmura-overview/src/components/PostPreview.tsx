@@ -28,34 +28,56 @@ function Item({ item, alt, className, play, length = true }: { item: MediaInfo; 
   )
 }
 
-/** Instagram's feed shows about the first 125 characters, then "… more"; past 2,200 characters it refuses the caption, so that tail shows in red. */
-const IG_FOLD = 125
-const IG_LIMIT = 2200
-function InstagramCaption({ handle, text }: { handle: string; text: string }) {
+/**
+ * Where each network folds a long text behind "… more": Instagram after about
+ * 125 characters or the first line, Facebook after about 250 characters or 3
+ * lines, LinkedIn after about 210 characters or 3 lines. Past the network's
+ * limit (Instagram: 2,200) the tail shows in red, as it will be refused.
+ */
+const FOLD: Partial<Record<NetworkId, { chars: number; lines: number }>> = {
+  instagram: { chars: 125, lines: 1 },
+  facebook: { chars: 250, lines: 3 },
+  linkedin: { chars: 210, lines: 3 },
+  threads: { chars: 500, lines: 6 },
+}
+const LIMIT: Partial<Record<NetworkId, number>> = { instagram: 2200 }
+
+function foldOf(text: string, network: NetworkId) {
+  const f = FOLD[network]
+  if (!f) return null
+  const lines = text.split('\n')
+  let head = lines.slice(0, f.lines).join('\n')
+  if (head.length > f.chars) {
+    const cut = head.slice(0, f.chars)
+    const space = cut.lastIndexOf(' ')
+    head = space > f.chars * 0.6 ? cut.slice(0, space) : cut
+  }
+  head = head.trimEnd()
+  return head.length < text.trimEnd().length ? head : null
+}
+
+/** A post's text as the network shows it: folded behind "… more" when long, the whole of it on a click. */
+function Caption({ text, network, lead, className }: { text: string; network: NetworkId; lead?: ReactNode; className?: string }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
-  const folds = text.length > IG_FOLD || text.includes('\n')
-  const cut = (() => {
-    const first = text.split('\n')[0]!
-    if (first.length <= IG_FOLD) return first.trimEnd()
-    const head = text.slice(0, IG_FOLD)
-    const space = head.lastIndexOf(' ')
-    return (space > IG_FOLD * 0.6 ? head.slice(0, space) : head).trimEnd()
-  })()
-  const more = 'cursor-pointer text-muted hover:text-text'
-  if (!folds) return <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]"><b>{handle}</b> {text}</p>
+  const head = foldOf(text, network)
+  const limit = LIMIT[network]
+  const more = 'cursor-pointer font-medium text-muted hover:text-text'
   return (
-    <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]">
-      <b>{handle}</b>{' '}
-      {open ? (
+    <p className={cn('whitespace-pre-line [overflow-wrap:anywhere]', className)}>
+      {lead}
+      {!head ? (
+        text
+      ) : open ? (
         <>
-          {text.slice(0, IG_LIMIT)}
-          {text.length > IG_LIMIT && <mark className="rounded-sm bg-coral/25 text-bad">{text.slice(IG_LIMIT)}</mark>}{' '}
+          {limit ? text.slice(0, limit) : text}
+          {limit && text.length > limit && <mark className="rounded-sm bg-coral/25 text-bad">{text.slice(limit)}</mark>}{' '}
           <button type="button" onClick={() => setOpen(false)} className={more}>{t.compose.preview.less}</button>
         </>
       ) : (
         <>
-          {cut}
+          {head}
+          {/[.!?:;]$/.test(head) && ' '}
           <button type="button" onClick={() => setOpen(true)} className={more}>{t.compose.preview.more}</button>
         </>
       )}
@@ -220,7 +242,7 @@ export function PostPreview({ view, brand, network, stamp, empty, slides = [] }:
                 @{brand.handle} · {stamp}
               </span>
             </p>
-            <p className="whitespace-pre-line py-1 [overflow-wrap:anywhere]">{text}</p>
+            <Caption text={text} network={network} className="py-1" />
             {doc ? (
               <div className="mb-1 overflow-hidden rounded-2xl border border-line bg-well">
                 <p className="flex items-center gap-2 border-b border-line px-3 py-2 text-[13px]">
@@ -306,13 +328,7 @@ export function PostPreview({ view, brand, network, stamp, empty, slides = [] }:
       </div>
       {network === 'pinterest' && view.title?.trim() && <p className="px-3.5 pb-1 text-[15px] font-bold">{view.title}</p>}
       <p className="px-3.5 pb-1 font-bold">{t.drawer.likes(likes)}</p>
-      {network === 'instagram' ? (
-        <InstagramCaption handle={brand.handle} text={text} />
-      ) : (
-        <p className="whitespace-pre-line px-3.5 pb-3 [overflow-wrap:anywhere]">
-          <b>{brand.handle}</b> {text}
-        </p>
-      )}
+      <Caption text={text} network={network} lead={<><b>{brand.handle}</b> </>} className="px-3.5 pb-3" />
       <p className="px-3.5 pb-3.5 text-[12px] uppercase tracking-[0.04em] text-faint">{stamp}</p>
     </article>
   )
