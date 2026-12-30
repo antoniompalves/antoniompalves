@@ -88,7 +88,11 @@ export function Calendar({ now, hash = '' }: { now: Date; hash?: string }) {
   const weekFirst = dayKey(week[0])
   const weekLast = dayKey(week[6])
   const weekPosts = ws.posts.filter((p) => p.status !== 'draft' && p.scheduledAt.slice(0, 10) >= weekFirst && p.scheduledAt.slice(0, 10) <= weekLast)
-  const drafts = ws.posts.filter((p) => p.status === 'draft').sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+  // Drafts whose day is more than 2 days gone no longer wait for a slot: the moment has passed.
+  const staleBefore = now.getTime() - 2 * 86_400_000
+  const drafts = ws.posts
+    .filter((p) => p.status === 'draft' && Date.parse(p.scheduledAt) >= staleBefore)
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
   const counts = useMemo(() => {
     const m = new Map<string, number>()
     ws.posts.forEach((p) => m.set(p.scheduledAt.slice(0, 10), (m.get(p.scheduledAt.slice(0, 10)) ?? 0) + 1))

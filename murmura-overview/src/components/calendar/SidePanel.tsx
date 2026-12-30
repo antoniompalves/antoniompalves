@@ -97,8 +97,13 @@ interface DraftsCardProps {
   onOpen: (id: string) => void
 }
 
+/** How many drafts the card lists before "Show all". */
+const DRAFTS_SHOWN = 4
+
 export function DraftsCard({ drafts, brands, team, drag, onOpen }: DraftsCardProps) {
   const { t } = useI18n()
+  const [all, setAll] = useState(false)
+  const shown = all ? drafts : drafts.slice(0, DRAFTS_SHOWN)
   return (
     <Card
       title={t.calendar.unscheduledDrafts}
@@ -109,8 +114,9 @@ export function DraftsCard({ drafts, brands, team, drag, onOpen }: DraftsCardPro
       {drafts.length === 0 ? (
         <p className="px-2 py-[18px] text-center text-xs text-muted">{t.calendar.noDrafts}</p>
       ) : (
+        <>
         <ul className="grid gap-1.5">
-          {drafts.map((p) => {
+          {shown.map((p) => {
             const when = new Date(p.scheduledAt)
             return (
               <li key={p.id}>
@@ -127,7 +133,7 @@ export function DraftsCard({ drafts, brands, team, drag, onOpen }: DraftsCardPro
                 >
                   <BrandMark brand={brands.get(p.brandId)!} size="sm" />
                   <span className="min-w-0">
-                    <b className="block truncate text-xs font-semibold max-mobile:text-sm">{p.text}</b>
+                    <b className="block truncate text-xs font-semibold max-mobile:text-sm">{draftTitle(p) || t.compose.untitled}</b>
                     <small className="mt-0.5 block truncate text-[12.5px] text-muted">
                       {t.calendar.pencilled(team.get(p.authorId)?.name.split(' ')[0] ?? '', t.dates.dayLong(when), <span data-time>{t.dates.time(when)}</span>)}
                     </small>
@@ -140,10 +146,23 @@ export function DraftsCard({ drafts, brands, team, drag, onOpen }: DraftsCardPro
             )
           })}
         </ul>
+        {drafts.length > DRAFTS_SHOWN && (
+          <button type="button" onClick={() => setAll(!all)} className="mt-2 w-full cursor-pointer rounded-full py-1.5 text-xs font-semibold text-muted hover:bg-well hover:text-text">
+            {all ? t.calendar.draftsFewer : t.calendar.draftsAll(drafts.length)}
+          </button>
+        )}
+        </>
       )}
     </Card>
   )
 }
+
+/** A draft's first line: its text, else a network version's, the image text or the first slide. */
+const draftTitle = (p: Post) =>
+  [p.text, ...Object.values(p.versions ?? {}), p.imageText, p.carousel?.slides[0]?.text]
+    .find((x) => typeof x === 'string' && x.trim())
+    ?.trim()
+    .split('\n')[0] ?? ''
 
 /* ───────────────────────── this week by network ───────────────────────── */
 

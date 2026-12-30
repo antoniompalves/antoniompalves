@@ -650,6 +650,8 @@ export const ptPT: Messages = {
     dayPosts: (day: string, n: number) => `${day}, ${plural(n, 'publicação', 'publicações')}`,
     unscheduledDrafts: 'Rascunhos por agendar',
     draftsHint: 'Arraste um para o calendário para lhe dar uma hora',
+    draftsAll: (n: number) => `Ver todos (${n})`,
+    draftsFewer: 'Ver menos',
     noDrafts: 'Nenhum rascunho à espera de horário.',
     draftLabel: (text: string) => `Rascunho: ${text}. Arraste para o calendário`,
     pencilled: (author: string, day: string, time: ReactNode) => (

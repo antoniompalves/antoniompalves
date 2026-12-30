@@ -672,6 +672,8 @@ export const en = {
     dayPosts: (day: string, n: number) => `${day}, ${n} posts`,
     unscheduledDrafts: 'Unscheduled drafts',
     draftsHint: 'Drag one onto the calendar to give it a time',
+    draftsAll: (n: number) => `Show all (${n})`,
+    draftsFewer: 'Show fewer',
     noDrafts: 'No drafts waiting for a slot.',
     draftLabel: (text: string) => `Draft: ${text}. Drag onto the calendar`,
     pencilled: (author: string, day: string, time: ReactNode) => (
