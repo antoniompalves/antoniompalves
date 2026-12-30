@@ -1,6 +1,6 @@
 import { HEAT } from './analyticsData'
 import { expiresIn } from './channels'
-import { formatOn, formatProblems, mediaInfo, showsCaption, textOn } from './formats'
+import { MAX_ITEMS, formatOn, formatProblems, mediaInfo, showsCaption, textOn } from './formats'
 import type { FormatProblem } from './formats'
 import type { Carousel, Channel, MediaAsset, NetworkId, Post, PostFormat, Workspace } from './types'
 
@@ -68,6 +68,13 @@ export interface Draft {
  * How many images the image text asks for: "SLIDE 1", "SLIDE 2"… headings when
  * the text has them, else one per paragraph (paragraphs split by a blank line).
  */
+/** The most slides a carousel going to these networks can have: the strictest of them (Facebook takes 10, Instagram and LinkedIn 20). */
+export function slideLimit(nets: NetworkId[]) {
+  const limits = nets.filter((n) => n === 'instagram' || n === 'facebook' || n === 'linkedin').map((n) => MAX_ITEMS[n])
+  const lowest = limits.length ? Math.min(...limits) : MAX_SLIDES
+  return { max: Math.min(lowest, MAX_SLIDES), by: nets.find((n) => (n === 'instagram' || n === 'facebook' || n === 'linkedin') && MAX_ITEMS[n] === lowest) ?? null }
+}
+
 /** Up to 20 slides, as Instagram takes. */
 export const MAX_SLIDES = 20
 
@@ -135,6 +142,8 @@ export type Issue =
   | { key: string; kind: 'mediaLater'; network: NetworkId; video: boolean }
   /** Planning only: a photo stands in as the video's cover; the video itself is posted by hand. */
   | { key: string; kind: 'cover'; network: NetworkId; format: PostFormat }
+  /** A carousel with more slides than the network takes in one post. */
+  | { key: string; kind: 'slides'; network: NetworkId; max: number; count: number }
   | ({ key: string; kind: 'format'; network: NetworkId; format: PostFormat; soft?: boolean } & FormatProblem)
   | { key: string; kind: 'ready'; networks: number }
 
@@ -162,8 +171,10 @@ export function issuesOf(d: Draft, channels: Channel[], now: number, library: Me
       // so problems with the media are reminders; only a missing title still stops it.
       if (mediaLater) {
         const need = NETWORK_SPEC[network].media
-        const soft = all.filter((p) => p.problem !== 'title')
-        for (const p of all) if (p.problem === 'title') out.push({ key: `${network}:title`, kind: 'format', network, format, ...p })
+        // A missing title, or more items than the network takes, still stop it.
+        const hard = (p: FormatProblem) => p.problem === 'title' || p.problem === 'max'
+        const soft = all.filter((p) => !hard(p))
+        for (const p of all) if (hard(p)) out.push({ key: `${network}:${p.problem}`, kind: 'format', network, format, ...p })
         if (!media.length) {
           if (soft.length || need === 'required' || need === 'video') out.push({ key: `${network}:later`, kind: 'mediaLater', network, video: need === 'video' || soft.some((p) => p.problem === 'video') })
         } else if (soft.some((p) => p.problem === 'video') && media.every((m) => m.kind === 'image')) {
@@ -178,6 +189,7 @@ export function issuesOf(d: Draft, channels: Channel[], now: number, library: Me
       if (need === 'required') out.push({ key: `${network}:photo`, kind: 'needsPhoto', network })
       if (need === 'video') out.push({ key: `${network}:video`, kind: 'needsVideo', network })
     }
+  if (d.carousel) for (const network of nets) if (d.carousel.slides.length > MAX_ITEMS[network]) out.push({ key: `${network}:slides`, kind: 'slides', network, max: MAX_ITEMS[network], count: d.carousel.slides.length })
   if (d.at < now + MINUTE) out.push({ key: 'past', kind: 'past' })
   if (d.link.trim() && !parseLink(d.link)) out.push({ key: 'link', kind: 'link' })
   for (const c of channels) if (d.channels.includes(c.id) && c.status === 'expiring') out.push({ key: `exp:${c.id}`, kind: 'expires', network: c.network, days: expiresIn(c, now) })

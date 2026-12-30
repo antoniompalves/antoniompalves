@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, FileText, Hash, Image 
 import { MenuDivider, MenuItem, Popover } from '../Popover'
 import { BrandMark, Button, NetIcon, NetworkGlyph, Segmented, cn } from '../ui'
 import { HashtagPicker, MediaPicker, TemplatePicker } from './Pickers'
-import { ASSIST_ACTIONS, MAX_MEDIA, MAX_SLIDES, NETWORK_SPEC, charsLeft, slidesOf, splitSlides } from '../../data/compose'
+import { ASSIST_ACTIONS, MAX_MEDIA, MAX_SLIDES, NETWORK_SPEC, charsLeft, slideLimit, slidesOf, splitSlides } from '../../data/compose'
 import type { AssistAction, Draft, Issue } from '../../data/compose'
 import { ALT_LIMIT, FORMATS, TITLE_LIMIT, clock, formatOn, hasTitle, isVertical, mediaInfo, showsCaption, textOn } from '../../data/formats'
 import { photo } from '../../data/assets'
@@ -73,6 +73,8 @@ export function issueText(t: Messages, issue: Issue) {
       return i.needsVideo(NETWORK_LABEL[issue.network])
     case 'expires':
       return i.expires(NETWORK_LABEL[issue.network], issue.days)
+    case 'slides':
+      return i.slides(NETWORK_LABEL[issue.network], issue.max, issue.count)
     case 'cover':
       return i.cover(t.compose.formats.on(NETWORK_LABEL[issue.network], issue.format))
     case 'mediaLater':
@@ -130,11 +132,13 @@ function ImageTextField({ draft, nets, onChange }: { draft: Draft; nets: Network
   }
 
   const count = carousel ? slides.length : slidesOf(draft.imageText)
+  const limit = slideLimit(nets)
   return (
     <section className="mt-3 grid gap-1.5" aria-label={e.label}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 text-2xs font-semibold text-muted">
         <span>{e.label}</span>
-        {count > 0 && <span className="font-medium text-text">{count > 1 ? e.carousel(count) : e.single}</span>}
+        {count > 0 && <span className={cn('font-medium', carousel && count > limit.max ? 'text-bad' : 'text-text')}>{count > 1 ? e.carousel(count) : e.single}</span>}
+        {carousel && <span className={cn('font-medium', count > limit.max ? 'text-bad' : 'text-muted')}>{limit.by ? e.limitBy(limit.max, NETWORK_LABEL[limit.by]) : e.limit(limit.max)}</span>}
         {offered && (
           <label className="ml-auto inline-flex cursor-pointer items-center gap-2 font-semibold text-text">
             <input type="checkbox" checked={carousel !== null} onChange={(ev) => toggle(ev.target.checked)} className="size-4 accent-[var(--text)]" />
@@ -159,14 +163,14 @@ function ImageTextField({ draft, nets, onChange }: { draft: Draft; nets: Network
                 onClick={() => setAt(i)}
                 className={cn(
                   'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-2xs font-semibold tabular-nums transition-colors',
-                  i === index ? 'bg-text text-bg' : 'bg-well text-text hover:bg-glass-3',
+                  i >= limit.max ? (i === index ? 'bg-coral text-white' : 'bg-coral/15 text-bad') : i === index ? 'bg-text text-bg' : 'bg-well text-text hover:bg-glass-3',
                 )}
               >
                 {e.slide(i + 1)}
                 {!s.text.trim() && <span aria-hidden className={cn('size-1.5 rounded-full', i === index ? 'bg-bg/60' : 'bg-faint')} />}
               </button>
             ))}
-            {slides.length < MAX_SLIDES && (
+            {slides.length < limit.max && (
               <button
                 type="button"
                 onClick={() => {
